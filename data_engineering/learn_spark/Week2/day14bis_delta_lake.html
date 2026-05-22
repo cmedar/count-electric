@@ -1,0 +1,448 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font-sans);font-size:14px;color:var(--color-text-primary)}
+.tabs{display:flex;gap:2px;border-bottom:0.5px solid var(--color-border-tertiary);margin-bottom:1.25rem;flex-wrap:wrap}
+.tab{padding:8px 14px;font-size:13px;cursor:pointer;border:0.5px solid transparent;border-bottom:none;border-radius:var(--border-radius-md) var(--border-radius-md) 0 0;color:var(--color-text-secondary);background:transparent;transition:all .15s}
+.tab.active{background:var(--color-background-secondary);color:var(--color-text-primary);font-weight:500;border-color:var(--color-border-tertiary)}
+.panel{display:none}.panel.active{display:block}
+code{font-family:var(--font-mono);font-size:12.5px;background:var(--color-background-secondary);padding:1px 5px;border-radius:4px}
+pre{font-family:var(--font-mono);font-size:12px;background:var(--color-background-secondary);padding:12px 14px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-tertiary);overflow-x:auto;line-height:1.6;margin:8px 0 12px}
+.kw{color:#185FA5}.cm{color:#888780}.fn{color:#0F6E56}.st{color:#993C1D}.nb{color:#854F0B}
+h3{font-size:15px;font-weight:500;margin:16px 0 8px}
+h3:first-child{margin-top:0}
+p{line-height:1.6;margin-bottom:8px}
+.pill{display:inline-block;font-size:11px;padding:2px 8px;border-radius:20px;font-weight:500;margin:0 2px 2px 0}
+.pill-blue{background:#E6F1FB;color:#0C447C}
+.pill-green{background:#EAF3DE;color:#27500A}
+.pill-amber{background:#FAEEDA;color:#633806}
+.pill-red{background:#FCEBEB;color:#A32D2D}
+.pill-teal{background:#E1F5EE;color:#085041}
+.pill-purple{background:#EEEDFE;color:#3C3489}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:10px 0}
+.card{background:var(--color-background-secondary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:12px 14px}
+.card-label{font-size:11px;color:var(--color-text-secondary);font-weight:500;text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px}
+table{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0 12px}
+th{text-align:left;font-weight:500;font-size:12px;color:var(--color-text-secondary);padding:6px 8px;border-bottom:0.5px solid var(--color-border-tertiary)}
+td{padding:6px 8px;border-bottom:0.5px solid var(--color-border-tertiary);vertical-align:top;line-height:1.5}
+tr:last-child td{border-bottom:none}
+.warn{background:#FAEEDA;border-left:3px solid #EF9F27;padding:8px 12px;border-radius:0 var(--border-radius-md) var(--border-radius-md) 0;margin:10px 0;font-size:13px;color:#633806}
+.info{background:#E6F1FB;border-left:3px solid #378ADD;padding:8px 12px;border-radius:0 var(--border-radius-md) var(--border-radius-md) 0;margin:10px 0;font-size:13px;color:#0C447C}
+.good{background:#EAF3DE;border-left:3px solid #639922;padding:8px 12px;border-radius:0 var(--border-radius-md) var(--border-radius-md) 0;margin:10px 0;font-size:13px;color:#27500A}
+.danger{background:#FCEBEB;border-left:3px solid #E24B4A;padding:8px 12px;border-radius:0 var(--border-radius-md) var(--border-radius-md) 0;margin:10px 0;font-size:13px;color:#791F1F}
+.oracle{background:#EEEDFE;border-left:3px solid #7B74E0;padding:8px 12px;border-radius:0 var(--border-radius-md) var(--border-radius-md) 0;margin:10px 0;font-size:13px;color:#3C3489}
+.sep{border:none;border-top:0.5px solid var(--color-border-tertiary);margin:16px 0}
+.score-bar{height:4px;background:var(--color-border-tertiary);border-radius:2px;margin-bottom:16px}
+.score-fill{height:100%;background:#639922;border-radius:2px;transition:width .3s}
+.choice{padding:9px 14px;border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);cursor:pointer;font-size:13px;background:var(--color-background-primary);color:var(--color-text-primary);transition:all .15s;text-align:left;display:block;width:100%;margin-bottom:6px}
+.choice:hover:not(.locked){background:var(--color-background-secondary)}
+.choice.correct{background:#EAF3DE;border-color:#639922;color:#173404}
+.choice.wrong{background:#FCEBEB;border-color:#E24B4A;color:#501313}
+.explanation{margin-top:10px;padding:10px 12px;background:var(--color-background-secondary);border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-tertiary);font-size:13px;line-height:1.6}
+.nav-btn{padding:7px 18px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:transparent;cursor:pointer;font-size:13px;color:var(--color-text-primary)}
+.nav-btn:hover{background:var(--color-background-secondary)}
+.q-nav{display:flex;align-items:center;justify-content:space-between;margin-top:14px}
+.q-counter{font-size:12px;color:var(--color-text-secondary)}
+</style>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('origin')">Origin story</div>
+  <div class="tab" onclick="switchTab('txlog')">Transaction log</div>
+  <div class="tab" onclick="switchTab('timetravel')">Time travel</div>
+  <div class="tab" onclick="switchTab('optimize')">OPTIMIZE & ZORDER</div>
+  <div class="tab" onclick="switchTab('dml')">DML & MERGE</div>
+  <div class="tab" onclick="switchTab('schema')">Schema</div>
+  <div class="tab" onclick="switchTab('oracle')">Oracle map</div>
+  <div class="tab" onclick="switchTab('quiz')">Quiz</div>
+</div>
+
+<!-- ORIGIN STORY -->
+<div id="origin" class="panel active">
+  <h3>Why Delta Lake was invented — the Spark gap</h3>
+  <p>Spark gave the world distributed computation at scale. But raw Spark writing Parquet files to S3 or HDFS had a fundamental problem: <strong>no reliability guarantees</strong>. If a job failed halfway through writing, you had partial files. If two jobs wrote to the same table simultaneously, you had corruption. If you needed to fix bad data, you had no rollback.</p>
+  <p>You had computation power but no transactional storage. It was like having Oracle's parallel query engine but no undo tablespace, no redo log, no ACID.</p>
+
+  <div class="oracle">Oracle analogy: raw Parquet on S3 is like writing CSV files to a shared network drive with no Oracle instance managing them. Fast to write, impossible to trust. Delta Lake is what happens when you add Oracle's transaction management discipline to that file system — without the proprietary lock-in.</div>
+
+  <h3>What Delta Lake actually is</h3>
+  <p>Delta Lake is <strong>not a separate system</strong>. It is a storage layer that sits on top of Parquet files. Every Delta table is:</p>
+  <div class="grid2">
+    <div class="card">
+      <div class="card-label">Data files</div>
+      <p>Standard Parquet files, exactly what Spark has always written. Any Parquet reader can open them.</p>
+    </div>
+    <div class="card">
+      <div class="card-label">_delta_log directory</div>
+      <p>A folder of JSON and Parquet checkpoint files that records every operation ever performed on the table. This is the entire Delta Lake innovation.</p>
+    </div>
+  </div>
+
+  <div class="info">The <code>_delta_log</code> is to Delta Lake what Oracle's redo log is to Oracle. Every write, every delete, every schema change — recorded as an ordered sequence of commits. The table's current state is derived by replaying that log.</div>
+
+  <h3>How Delta Lake connects to everything you've studied</h3>
+  <table>
+    <tr><th>Concept studied</th><th>Delta Lake role</th></tr>
+    <tr><td>Spark DataFrames (Days 8–11)</td><td>You read/write Delta tables as DataFrames — same API, same transformations, same window functions</td></tr>
+    <tr><td>Caching (Day 14)</td><td>Delta cache on Databricks caches Delta's Parquet files on local SSD automatically</td></tr>
+    <tr><td>Pandas UDFs (Day 12)</td><td>Applied to Delta table reads — the DataFrame you cache and process is backed by Delta</td></tr>
+    <tr><td>Window functions (Day 13)</td><td>Run over Delta tables — the partitioning on disk (ZORDER) affects how fast those queries run</td></tr>
+    <tr><td>Structured Streaming (Day 16 upcoming)</td><td>Delta Lake is the native sink and source for Structured Streaming — checkpoints and exactly-once guarantees rely on the transaction log</td></tr>
+  </table>
+</div>
+
+<!-- TRANSACTION LOG -->
+<div id="txlog" class="panel">
+  <h3>The _delta_log — Delta's redo log</h3>
+  <p>Every write to a Delta table creates a new numbered JSON file in <code>_delta_log/</code>: <code>00000000000000000000.json</code>, <code>00000000000000000001.json</code>, and so on. Each file is a <strong>commit</strong> — an atomic record of what changed.</p>
+
+  <div class="oracle">Oracle analogy: this is Oracle's redo log. Every DML operation writes to the redo log before touching data files. Delta's transaction log serves the same purpose — it is the source of truth for what the table contains, not the Parquet files themselves.</div>
+
+  <h3>What a commit contains</h3>
+<pre><span class="cm">// Simplified commit entry — 00000000000000000003.json</span>
+{
+  <span class="st">"add"</span>: {
+    <span class="st">"path"</span>: <span class="st">"part-00001-abc.parquet"</span>,
+    <span class="st">"size"</span>: <span class="nb">1048576</span>,
+    <span class="st">"stats"</span>: {<span class="st">"numRecords"</span>: <span class="nb">5000</span>, <span class="st">"minValues"</span>: {...}, <span class="st">"maxValues"</span>: {...}}
+  }
+}
+{
+  <span class="st">"remove"</span>: {
+    <span class="st">"path"</span>: <span class="st">"part-00001-old.parquet"</span>,
+    <span class="st">"deletionTimestamp"</span>: <span class="nb">1700000000000</span>
+  }
+}</pre>
+
+  <p>A commit says: <em>add these files, remove these files</em>. The Parquet files themselves are never modified in place — only added or logically removed. This is the foundation of ACID and time travel.</p>
+
+  <h3>Checkpoints — the rollup</h3>
+  <p>Every 10 commits, Delta writes a <code>.checkpoint.parquet</code> file that consolidates the full table state. Without checkpoints, reading the table state would require replaying every commit from the beginning.</p>
+  <div class="oracle">Oracle analogy: checkpoints in Delta serve the same purpose as Oracle's checkpoint process — periodically flushing the cumulative state so recovery doesn't have to replay the entire redo log from the beginning.</div>
+
+  <h3>ACID in Delta Lake — where each property comes from</h3>
+  <table>
+    <tr><th>Property</th><th>Oracle mechanism</th><th>Delta Lake mechanism</th></tr>
+    <tr><td><strong>Atomicity</strong></td><td>Undo segments — partial writes rolled back</td><td>Commit either fully lands in _delta_log or doesn't — no partial state</td></tr>
+    <tr><td><strong>Consistency</strong></td><td>Constraints, schema enforcement</td><td>Schema enforcement on write — rejects mismatched columns</td></tr>
+    <tr><td><strong>Isolation</strong></td><td>MVCC — readers don't block writers</td><td>Snapshot isolation — readers see a consistent version, writers don't block readers</td></tr>
+    <tr><td><strong>Durability</strong></td><td>Redo log + data files on disk</td><td>Transaction log + Parquet files on object storage (S3/ADLS/GCS)</td></tr>
+  </table>
+
+  <h3>DESCRIBE HISTORY</h3>
+<pre><span class="fn">DESCRIBE HISTORY</span> stops <span class="cm">-- SQL</span>
+
+<span class="cm"># or PySpark</span>
+spark.<span class="fn">sql</span>(<span class="st">"DESCRIBE HISTORY delta.`/mnt/silver/stops`"</span>)
+<span class="cm"># returns: version, timestamp, operation, operationParameters, userName</span></pre>
+  <div class="good">In Tineretului–Română Transit: after each streaming micro-batch writes to your Silver stops table, DESCRIBE HISTORY shows every append with its timestamp, row count, and operation type. Your audit trail is built in — no extra logging needed.</div>
+</div>
+
+<!-- TIME TRAVEL -->
+<div id="timetravel" class="panel">
+  <h3>Time travel — querying the past</h3>
+  <p>Because Delta never modifies Parquet files in place — only adds new ones and logically removes old ones — every historical version of the table is still physically present on disk until you VACUUM it. You can query any past version.</p>
+
+  <div class="oracle">Oracle analogy: Flashback Query — <code>SELECT * FROM stops AS OF TIMESTAMP (SYSTIMESTAMP - INTERVAL '1' HOUR)</code>. Identical concept. Oracle uses undo segments to reconstruct past state; Delta uses the transaction log + retained Parquet files. Delta's version retention is configurable and explicit; Oracle's depends on undo tablespace size.</div>
+
+  <h3>Two syntaxes</h3>
+<pre><span class="cm">-- By version number</span>
+<span class="fn">SELECT</span> * <span class="fn">FROM</span> stops <span class="fn">VERSION AS OF</span> <span class="nb">5</span>
+
+<span class="cm">-- By timestamp</span>
+<span class="fn">SELECT</span> * <span class="fn">FROM</span> stops <span class="fn">TIMESTAMP AS OF</span> <span class="st">'2024-11-01 08:00:00'</span>
+
+<span class="cm"># PySpark equivalents</span>
+df = spark.<span class="fn">read</span>.<span class="fn">format</span>(<span class="st">"delta"</span>).<span class="fn">option</span>(<span class="st">"versionAsOf"</span>, <span class="nb">5</span>).<span class="fn">load</span>(<span class="st">"/mnt/silver/stops"</span>)
+df = spark.<span class="fn">read</span>.<span class="fn">format</span>(<span class="st">"delta"</span>).<span class="fn">option</span>(<span class="st">"timestampAsOf"</span>, <span class="st">"2024-11-01"</span>).<span class="fn">load</span>(...)</pre>
+
+  <h3>RESTORE — rolling back the table</h3>
+<pre><span class="fn">RESTORE TABLE</span> stops <span class="fn">TO VERSION AS OF</span> <span class="nb">3</span>
+<span class="fn">RESTORE TABLE</span> stops <span class="fn">TO TIMESTAMP AS OF</span> <span class="st">'2024-11-01'</span></pre>
+  <div class="oracle">Oracle analogy: <code>FLASHBACK TABLE stops TO TIMESTAMP ...</code> — identical operation, identical purpose. The difference: Oracle Flashback requires Flashback enabled and undo retention configured. Delta RESTORE works as long as the version files haven't been vacuumed.</div>
+
+  <h3>VACUUM — the retention window</h3>
+  <p>Time travel costs disk space — all those old Parquet files stay around. VACUUM removes files that are no longer referenced by any version within the retention window.</p>
+<pre><span class="fn">VACUUM</span> stops                      <span class="cm">-- default: removes files older than 7 days</span>
+<span class="fn">VACUUM</span> stops <span class="fn">RETAIN</span> <span class="nb">168</span> <span class="fn">HOURS</span>    <span class="cm">-- explicit 7-day retention</span>
+<span class="fn">VACUUM</span> stops <span class="fn">RETAIN</span> <span class="nb">0</span> <span class="fn">HOURS</span>     <span class="cm">-- DANGER: removes everything unreferenced immediately</span></pre>
+
+  <div class="danger">VACUUM is irreversible. Files removed by VACUUM are gone — you cannot time-travel past the retention window after vacuuming. The default 7-day retention exists precisely to protect you. Reducing it to 0 for cost savings is a common mistake that destroys time travel capability.</div>
+
+  <div class="warn">There is a safety check: <code>spark.databricks.delta.retentionDurationCheck.enabled = false</code> must be set to VACUUM below 7 days. Databricks put this check in deliberately — it's a red flag if you're disabling it.</div>
+</div>
+
+<!-- OPTIMIZE & ZORDER -->
+<div id="optimize" class="panel">
+  <h3>The small files problem</h3>
+  <p>Spark writes one Parquet file per partition per task. A streaming job writing micro-batches every 30 seconds produces hundreds of tiny files per hour. Tiny files mean thousands of S3/ADLS API calls per query, huge metadata overhead, and slow reads — even if the data itself is small.</p>
+
+  <div class="oracle">Oracle analogy: row chaining and fragmentation after many small INSERTs without proper segment management. In Oracle you'd run <code>ALTER TABLE stops MOVE</code> to rebuild the segment. In Delta you run OPTIMIZE to compact the files.</div>
+
+  <h3>OPTIMIZE — file compaction</h3>
+<pre><span class="fn">OPTIMIZE</span> stops                         <span class="cm">-- compact all small files into ~1GB files</span>
+<span class="fn">OPTIMIZE</span> stops <span class="fn">WHERE</span> date = <span class="st">'2024-11-01'</span> <span class="cm">-- partition-scoped compaction</span></pre>
+
+  <p>OPTIMIZE reads all small Parquet files in the table (or partition), merges them into larger files targeting ~1GB each, writes the new files, and adds a commit to the log marking the old files as removed. The old files remain physically until VACUUM.</p>
+
+  <h3>ZORDER — co-locating related data</h3>
+  <p>OPTIMIZE alone compacts files but doesn't control what data lands where. ZORDER tells Delta to sort and co-locate rows with similar values in the same files — so queries filtering on those columns can skip entire files.</p>
+
+<pre><span class="fn">OPTIMIZE</span> stops <span class="fn">ZORDER BY</span> (route_id, stop_sequence)
+<span class="cm">-- rows with the same route_id now land in the same files</span>
+<span class="cm">-- a query filtering WHERE route_id = '381' skips most files entirely</span></pre>
+
+  <div class="oracle">Oracle analogy: ZORDER is the Delta equivalent of an Oracle Index Organised Table (IOT) or a clustered index in SQL Server — physically ordering data on disk so range scans and equality filters touch fewer blocks. The difference: ZORDER works across multiple columns simultaneously using a space-filling curve; Oracle IOTs only cluster on the primary key.</div>
+
+  <h3>Data skipping — how it works</h3>
+  <p>Every Parquet file in a Delta table has statistics in the transaction log: min value, max value, null count per column. When a query has a filter like <code>WHERE route_id = '381'</code>, Delta checks the file statistics first — if a file's max route_id is '280', it skips the file entirely without opening it.</p>
+
+  <div class="info">ZORDER maximises data skipping by ensuring files contain a narrow range of values for the ZORDERed columns. Without ZORDER, route_id values scatter randomly across files — most files need to be opened. With ZORDER, most queries touch only a few files.</div>
+
+  <h3>Liquid Clustering — the ZORDER successor</h3>
+  <p>Newer Databricks runtimes support Liquid Clustering as a replacement for ZORDER. Instead of a one-time sort at OPTIMIZE time, Liquid Clustering incrementally clusters data on every write. No need to re-run OPTIMIZE after every batch of inserts.</p>
+<pre><span class="cm">-- Define at table creation</span>
+<span class="fn">CREATE TABLE</span> stops
+<span class="fn">CLUSTER BY</span> (route_id, stop_sequence)
+
+<span class="cm">-- Or apply OPTIMIZE to cluster existing data</span>
+<span class="fn">OPTIMIZE</span> stops</pre>
+  <div class="good">For your Tineretului–Română Transit Silver stops table: ZORDER or Liquid Clustering on (route_id, stop_sequence) means every query filtering on line 381 skips all other routes' files. Directly measurable query speedup.</div>
+</div>
+
+<!-- DML & MERGE -->
+<div id="dml" class="panel">
+  <h3>DML on Delta — INSERT, UPDATE, DELETE</h3>
+  <p>Raw Parquet has no UPDATE or DELETE. You'd have to rewrite the entire dataset. Delta adds true DML by writing new Parquet files and marking old ones as removed in the transaction log.</p>
+
+<pre><span class="cm">-- UPDATE</span>
+<span class="fn">UPDATE</span> stops <span class="fn">SET</span> stop_name = <span class="st">'Piața Romană Nord'</span>
+<span class="fn">WHERE</span> stop_id = <span class="st">'1042'</span>
+
+<span class="cm">-- DELETE</span>
+<span class="fn">DELETE FROM</span> stops <span class="fn">WHERE</span> route_id = <span class="st">'999'</span>
+
+<span class="cm"># PySpark DML</span>
+<span class="kw">from</span> delta.tables <span class="kw">import</span> DeltaTable
+dt = DeltaTable.<span class="fn">forPath</span>(spark, <span class="st">"/mnt/silver/stops"</span>)
+dt.<span class="fn">delete</span>(<span class="st">"route_id = '999'"</span>)
+dt.<span class="fn">update</span>(<span class="st">"stop_id = '1042'"</span>, {<span class="st">"stop_name"</span>: <span class="fn">lit</span>(<span class="st">"Piața Romană Nord"</span>)})</pre>
+
+  <h3>MERGE INTO — the upsert workhorse</h3>
+  <p>MERGE is the most powerful and most exam-tested Delta operation. It handles INSERT + UPDATE + DELETE in one atomic statement — the SCD Type 1 pattern that every data warehouse uses.</p>
+
+  <div class="oracle">Oracle analogy: <code>MERGE INTO target USING source ON (condition) WHEN MATCHED THEN UPDATE ... WHEN NOT MATCHED THEN INSERT ...</code> — identical syntax, identical semantics. If you've written Oracle MERGE, you already know Delta MERGE conceptually. The PySpark API wraps the same logic in a fluent builder.</div>
+
+<pre><span class="cm">-- SQL MERGE — identical to Oracle syntax</span>
+<span class="fn">MERGE INTO</span> silver_stops <span class="fn">AS</span> target
+<span class="fn">USING</span> bronze_stops_updates <span class="fn">AS</span> source
+<span class="fn">ON</span> target.stop_id = source.stop_id
+<span class="fn">WHEN MATCHED AND</span> source.stop_name != target.stop_name <span class="fn">THEN</span>
+  <span class="fn">UPDATE SET</span> target.stop_name = source.stop_name,
+             target.updated_at = source.updated_at
+<span class="fn">WHEN NOT MATCHED THEN</span>
+  <span class="fn">INSERT</span> (stop_id, stop_name, lat, lon, updated_at)
+  <span class="fn">VALUES</span> (source.stop_id, source.stop_name, source.lat, source.lon, source.updated_at)
+<span class="fn">WHEN NOT MATCHED BY SOURCE THEN DELETE</span>  <span class="cm">-- removes rows no longer in source</span></pre>
+
+<pre><span class="cm"># PySpark fluent API</span>
+<span class="kw">from</span> delta.tables <span class="kw">import</span> DeltaTable
+
+DeltaTable.<span class="fn">forPath</span>(spark, <span class="st">"/mnt/silver/stops"</span>) \
+  .<span class="fn">alias</span>(<span class="st">"target"</span>) \
+  .<span class="fn">merge</span>(source_df.<span class="fn">alias</span>(<span class="st">"source"</span>), <span class="st">"target.stop_id = source.stop_id"</span>) \
+  .<span class="fn">whenMatchedUpdateAll</span>() \
+  .<span class="fn">whenNotMatchedInsertAll</span>() \
+  .<span class="fn">execute</span>()</pre>
+
+  <div class="good">Count Electric Gold layer: MERGE is how you update the EV registrations table incrementally — new countries inserted, updated registration counts merged in — without rewriting the entire table each run. This is exactly the incremental load pattern from your Oracle ETL days, now on Delta.</div>
+</div>
+
+<!-- SCHEMA -->
+<div id="schema" class="panel">
+  <h3>Schema enforcement vs schema evolution</h3>
+  <p>Delta Lake gives you control over what happens when incoming data doesn't match the table's schema — something raw Parquet has no opinion on at all.</p>
+
+  <div class="oracle">Oracle analogy: schema enforcement is Oracle's table definition acting as a contract — you can't INSERT a VARCHAR2 into a NUMBER column without an error. Schema evolution is like Oracle's <code>ALTER TABLE ADD COLUMN</code> — you're extending the contract deliberately.</div>
+
+  <hr class="sep">
+  <h3>Schema enforcement — the default</h3>
+  <p>By default, Delta rejects any write where the incoming DataFrame has columns that don't match the table schema. This is enforcement — the table is the source of truth.</p>
+
+<pre><span class="cm"># This fails if incoming_df has extra or incompatible columns</span>
+incoming_df.<span class="fn">write</span>.<span class="fn">format</span>(<span class="st">"delta"</span>).<span class="fn">mode</span>(<span class="st">"append"</span>).<span class="fn">save</span>(<span class="st">"/mnt/silver/stops"</span>)
+<span class="cm"># AnalysisException: A schema mismatch detected when writing to the Delta table</span></pre>
+
+  <h3>Schema evolution — opt-in expansion</h3>
+  <p>When you want Delta to automatically add new columns from incoming data, you opt in with <code>mergeSchema</code>. Existing columns are never removed or changed — only new ones are added.</p>
+
+<pre><span class="cm"># Append with new columns allowed</span>
+incoming_df.<span class="fn">write</span>.<span class="fn">format</span>(<span class="st">"delta"</span>) \
+  .<span class="fn">mode</span>(<span class="st">"append"</span>) \
+  .<span class="fn">option</span>(<span class="st">"mergeSchema"</span>, <span class="st">"true"</span>) \
+  .<span class="fn">save</span>(<span class="st">"/mnt/silver/stops"</span>)
+
+<span class="cm"># Overwrite and replace schema entirely</span>
+incoming_df.<span class="fn">write</span>.<span class="fn">format</span>(<span class="st">"delta"</span>) \
+  .<span class="fn">mode</span>(<span class="st">"overwrite"</span>) \
+  .<span class="fn">option</span>(<span class="st">"overwriteSchema"</span>, <span class="st">"true"</span>) \
+  .<span class="fn">save</span>(<span class="st">"/mnt/silver/stops"</span>)</pre>
+
+  <div class="warn"><code>overwriteSchema</code> is destructive — it replaces the entire schema and all data. Use only when you intentionally want to redefine the table from scratch. Equivalent to Oracle's <code>TRUNCATE + ALTER TABLE</code> in one operation.</div>
+
+  <h3>Column mapping — renaming without rewriting</h3>
+  <p>Delta supports renaming and dropping columns without physically rewriting Parquet files, using column mapping mode. The transaction log records the logical-to-physical column name mapping.</p>
+<pre><span class="fn">ALTER TABLE</span> stops <span class="fn">RENAME COLUMN</span> stop_name <span class="fn">TO</span> stop_label
+<span class="fn">ALTER TABLE</span> stops <span class="fn">DROP COLUMN</span> legacy_code</pre>
+
+  <hr class="sep">
+  <h3>Schema summary</h3>
+  <table>
+    <tr><th>Scenario</th><th>Option</th><th>Behaviour</th></tr>
+    <tr><td>Incoming has extra columns</td><td>Default (enforce)</td><td>Write fails with AnalysisException</td></tr>
+    <tr><td>Incoming has extra columns</td><td><code>mergeSchema=true</code></td><td>New columns added to table schema</td></tr>
+    <tr><td>Want to replace schema entirely</td><td><code>overwriteSchema=true</code></td><td>Schema and data replaced — destructive</td></tr>
+    <tr><td>Rename a column</td><td><code>ALTER TABLE RENAME COLUMN</code></td><td>Logical rename, no file rewrite</td></tr>
+  </table>
+</div>
+
+<!-- ORACLE MAP -->
+<div id="oracle" class="panel">
+  <h3>Full Oracle / data warehouse → Delta Lake mapping</h3>
+  <p>You've spent 10+ years in Oracle/MSSQL data warehousing. Almost every concept has a Delta equivalent. The mental models are the same; the mechanisms differ.</p>
+
+  <table>
+    <tr><th>Oracle / DW concept</th><th>Delta Lake equivalent</th><th>Key difference</th></tr>
+    <tr><td>Redo log</td><td><code>_delta_log/</code> transaction log</td><td>Delta log is on object storage (S3/ADLS), readable as JSON — no proprietary format</td></tr>
+    <tr><td>Undo segments</td><td>Old Parquet files retained until VACUUM</td><td>Undo in Oracle is reused storage; Delta retains actual files — simpler but costs disk</td></tr>
+    <tr><td>Flashback Query</td><td><code>VERSION AS OF</code> / <code>TIMESTAMP AS OF</code></td><td>Delta retention window set by VACUUM; Oracle by undo_retention parameter</td></tr>
+    <tr><td>Flashback Table</td><td><code>RESTORE TABLE TO VERSION AS OF</code></td><td>Near-identical operation</td></tr>
+    <tr><td>Checkpoint process</td><td><code>_delta_log/*.checkpoint.parquet</code></td><td>Every 10 commits vs Oracle's configurable checkpoint interval</td></tr>
+    <tr><td>MERGE INTO</td><td><code>MERGE INTO</code> (SQL) / <code>.merge().execute()</code> (PySpark)</td><td>Identical SQL syntax — one of the closest 1:1 maps</td></tr>
+    <tr><td>ALTER TABLE MOVE (defrag)</td><td><code>OPTIMIZE</code></td><td>Delta compacts to ~1GB files; Oracle reorganises segments</td></tr>
+    <tr><td>Index Organised Table / clustered index</td><td><code>ZORDER BY</code> / Liquid Clustering</td><td>ZORDER uses Z-curve across multiple columns; Oracle IOT only on PK</td></tr>
+    <tr><td>Table statistics (for CBO)</td><td>Per-file min/max/null stats in transaction log</td><td>Delta stats are per-file (data skipping); Oracle stats are table/column level (CBO)</td></tr>
+    <tr><td>Schema enforcement (NOT NULL, type constraints)</td><td>Delta schema enforcement on write</td><td>Delta enforces types/nullability; no CHECK constraints in Delta</td></tr>
+    <tr><td>ALTER TABLE ADD COLUMN</td><td><code>mergeSchema=true</code> or <code>ALTER TABLE ADD COLUMN</code></td><td>Delta adds columns lazily — existing files show NULL for new column</td></tr>
+    <tr><td>TRUNCATE TABLE</td><td><code>DELETE FROM table</code> or <code>overwriteSchema=true</code></td><td>Delta DELETE is logged (time-travelable); TRUNCATE in Oracle is not</td></tr>
+    <tr><td>Partitioning (range/list)</td><td>Partition by column on write</td><td>Delta partitioning is directory-based; Oracle is segment-based</td></tr>
+    <tr><td>Materialised view</td><td>Delta table written by a scheduled Spark job</td><td>No automatic refresh — you manage the pipeline; DLT adds automatic refresh</td></tr>
+    <tr><td>Audit trail / change log</td><td><code>DESCRIBE HISTORY</code></td><td>Built-in, no triggers needed — every operation logged automatically</td></tr>
+  </table>
+
+  <hr class="sep">
+  <h3>The data warehouse medallion in Oracle terms</h3>
+  <div class="grid3">
+    <div class="card">
+      <div class="card-label">Bronze = staging tables</div>
+      <p>Raw data landed as-is. In Oracle: external tables or staging schema. In Delta: append-only, schema-on-read, Auto Loader writes here.</p>
+    </div>
+    <div class="card">
+      <div class="card-label">Silver = conformed / cleansed</div>
+      <p>Validated, deduplicated, typed. In Oracle: your ODS or integration layer. In Delta: MERGE handles upserts, expectations catch bad data.</p>
+    </div>
+    <div class="card">
+      <div class="card-label">Gold = presentation layer</div>
+      <p>Aggregated, business-ready. In Oracle: your star schema fact/dimension tables. In Delta: ZORDER on query columns, OPTIMIZE run regularly.</p>
+    </div>
+  </div>
+</div>
+
+<!-- QUIZ -->
+<div id="quiz" class="panel">
+  <div class="score-bar"><div class="score-fill" id="score-fill" style="width:0%"></div></div>
+  <div id="quiz-container"></div>
+</div>
+
+<script>
+const questions=[
+  {
+    q:"What are the two physical components that make up every Delta Lake table?",
+    choices:["A metadata catalog entry and an ORC file directory","Parquet data files and the _delta_log transaction log directory","A checkpoint file and a schema registry entry","A manifest file and columnar index blocks"],
+    answer:1,
+    exp:"Every Delta table is Parquet files plus the _delta_log directory. The Parquet files hold the actual data — identical to what plain Spark writes. The _delta_log holds ordered JSON commit files (and periodic checkpoint Parquet files) that record every operation. The log is the entire Delta Lake innovation — it's what gives you ACID, time travel, and schema enforcement."
+  },
+  {
+    q:"You run VACUUM stops RETAIN 0 HOURS. What is the consequence for time travel?",
+    choices:["Time travel is unaffected — the transaction log is preserved","All Parquet files not referenced by the current version are deleted immediately — time travel into the past is destroyed","Only files older than 30 days are removed","VACUUM on 0 hours is blocked by default and requires a config override"],
+    answer:3,
+    exp:"Both C and D are partially true — VACUUM with 0 hours requires spark.databricks.delta.retentionDurationCheck.enabled=false to override the safety check, AND it destroys time travel by deleting all unreferenced Parquet files immediately. The correct full answer is D — it is blocked by default AND would destroy time travel if the check were overridden."
+  },
+  {
+    q:"What is the Oracle equivalent of Delta Lake's ZORDER BY (route_id, stop_sequence)?",
+    choices:["A B-tree index on route_id","A range partition on stop_sequence","An Index Organised Table or clustered index — physically ordering data on disk for faster range scans","A materialised view refreshed on commit"],
+    answer:2,
+    exp:"ZORDER physically co-locates rows with similar values in the same Parquet files using a Z-order space-filling curve. The closest Oracle equivalent is an IOT (Index Organised Table) or SQL Server clustered index — both physically order data on disk so range/equality filters touch fewer blocks. ZORDER extends this to multiple columns simultaneously, which Oracle IOTs can't do."
+  },
+  {
+    q:"You write a new DataFrame to a Delta table and get: AnalysisException: A schema mismatch detected. The incoming DataFrame has a new column the table doesn't have. What is the minimal fix?",
+    choices:["Add .option('overwriteSchema', 'true') to replace the schema entirely","Add .option('mergeSchema', 'true') to allow the new column to be added","Cast the new column to StringType first","Drop the new column from the incoming DataFrame before writing"],
+    answer:1,
+    exp:"mergeSchema=true is the minimal, non-destructive fix — it extends the existing table schema to include the new column without touching existing data. overwriteSchema=true would replace the entire schema and all data — destructive. The new column appears as NULL in existing rows after the merge."
+  },
+  {
+    q:"DESCRIBE HISTORY on a Delta table is most analogous to which Oracle feature?",
+    choices:["V$SQL — query execution history","DBA_AUDIT_TRAIL — DDL/DML audit trail recorded automatically per operation","V$DATAFILE — data file metadata","ALL_TABLES — table statistics"],
+    answer:1,
+    exp:"DESCRIBE HISTORY returns a log of every operation on the table — version number, timestamp, operation type (WRITE, MERGE, DELETE, OPTIMIZE), user, and parameters. This maps to Oracle's DBA_AUDIT_TRAIL — a per-operation audit log. The difference: Delta's history is automatic with zero configuration; Oracle auditing requires explicit AUDIT statements or Unified Auditing policy setup."
+  },
+  {
+    q:"After running OPTIMIZE on a Delta table, what happens to the old small Parquet files that were compacted?",
+    choices:["They are deleted immediately","They are moved to a _archive/ subdirectory","They are logically removed in the transaction log but physically remain on disk until VACUUM","They are compressed in place"],
+    answer:2,
+    exp:"OPTIMIZE writes new compacted Parquet files and adds a commit to the _delta_log marking the old files as 'removed'. But the old files are not physically deleted — they remain on disk and are accessible for time travel until VACUUM removes them. This is Delta's immutable file pattern: files are only ever added or logically removed, never modified in place."
+  },
+  {
+    q:"In the context of the Medallion architecture, which Delta operation is most appropriate for the Bronze → Silver promotion step where you need to upsert records?",
+    choices:["OPTIMIZE with ZORDER","RESTORE TABLE TO VERSION","MERGE INTO — matching on a business key, updating changed records and inserting new ones","VACUUM with 0 hours retention"],
+    answer:2,
+    exp:"The Bronze → Silver step typically involves deduplication and upserting — new records inserted, existing records updated if changed. MERGE INTO is exactly this pattern: match on a business key (e.g. stop_id), update when matched and changed, insert when not matched. This is identical to Oracle's MERGE INTO, which you'd use in the same ODS/staging-to-conformed promotion step."
+  },
+  {
+    q:"What is the key difference between how Delta Lake retains old data versions (for time travel) vs how Oracle handles Flashback Query?",
+    choices:["Delta uses undo tablespace; Oracle uses retained Parquet files","Delta retains actual Parquet files on object storage until VACUUM; Oracle reconstructs past state from undo segments with a configurable retention window","They are identical — both use a transaction log replay mechanism","Delta time travel only works for 24 hours; Oracle Flashback works indefinitely"],
+    answer:1,
+    exp:"Delta retains the actual old Parquet files on object storage — they physically exist and can be read directly. Time travel window is controlled by when you run VACUUM. Oracle reconstructs past row versions on-the-fly from undo segments, with retention controlled by the undo_retention parameter and undo tablespace size. Delta's approach is simpler to reason about; Oracle's is more space-efficient since undo is reused storage."
+  }
+];
+
+let current=0,answered=new Array(questions.length).fill(null);
+function renderQ(){
+  const {q,choices,answer,exp}=questions[current];
+  const av=answered[current];
+  const score=answered.filter((v,i)=>v===questions[i].answer).length;
+  const ta=answered.filter(v=>v!==null).length;
+  document.getElementById('score-fill').style.width=ta?Math.round(score/ta*100)+'%':'0%';
+  document.getElementById('quiz-container').innerHTML=`
+    <div style="padding:6px 0 12px">
+      <div style="font-size:14px;font-weight:500;margin-bottom:12px;line-height:1.5">${current+1}. ${q}</div>
+      <div>${choices.map((c,i)=>{
+        let cls='choice';
+        if(av!==null){cls+=' locked';if(i===answer)cls+=' correct';else if(i===av&&i!==answer)cls+=' wrong';}
+        return `<button class="${cls}" onclick="pick(${i})">${c}</button>`;
+      }).join('')}</div>
+      <div class="explanation" style="display:${av!==null?'block':'none'}">${exp}</div>
+      <div class="q-nav">
+        <span class="q-counter">${current+1} / ${questions.length}</span>
+        <button class="nav-btn" onclick="nextQ()" style="display:${av!==null?'inline-block':'none'}">Next →</button>
+      </div>
+    </div>`;
+}
+function pick(i){if(answered[current]!==null)return;answered[current]=i;renderQ();}
+function nextQ(){
+  if(current<questions.length-1){current++;renderQ();}
+  else{
+    const score=answered.filter((v,i)=>v===questions[i].answer).length;
+    document.getElementById('score-fill').style.width=Math.round(score/questions.length*100)+'%';
+    document.getElementById('quiz-container').innerHTML=`<div style="padding:1rem 0;text-align:center"><p style="font-size:22px;font-weight:500;margin-bottom:8px">${score}/${questions.length}</p><p style="color:var(--color-text-secondary);margin-bottom:16px">${score>=7?'Delta Lake solid — Structured Streaming next.':score>=5?'Good — review the transaction log and VACUUM behaviour.':'Re-read the Transaction log and Time travel tabs before moving on.'}</p><button class="nav-btn" onclick="restart()">Restart quiz</button></div>`;
+  }
+}
+function restart(){current=0;answered=new Array(questions.length).fill(null);renderQ();}
+function switchTab(id){
+  const ids=['origin','txlog','timetravel','optimize','dml','schema','oracle','quiz'];
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',ids[i]===id));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+renderQ();
+</script>

@@ -1360,12 +1360,18 @@ df.<span class="fn">groupBy</span>(<span class="str">"route_id"</span>).<span cl
 <section class="tab-panel" id="panel-delta">
   <div class="section-links">
     <a href="#delta-props">Properties</a>
+    <a href="#delta-acid">ACID table</a>
+    <a href="#delta-txlog">Transaction log</a>
     <a href="#delta-history">DESCRIBE HISTORY</a>
     <a href="#delta-travel">Time Travel</a>
+    <a href="#delta-restore">RESTORE TABLE</a>
     <a href="#delta-optimize">OPTIMIZE &amp; ZORDER</a>
     <a href="#delta-vacuum">VACUUM</a>
+    <a href="#delta-dml">UPDATE / DELETE</a>
     <a href="#delta-merge">MERGE INTO</a>
+    <a href="#delta-schema">Schema evolution</a>
     <a href="#delta-vs">Delta vs Parquet</a>
+    <a href="#delta-oracle">Oracle &#8594; Delta</a>
   </div>
 
   <h2>Delta Lake</h2>
@@ -1390,12 +1396,45 @@ df.<span class="fn">groupBy</span>(<span class="str">"route_id"</span>).<span cl
     </div>
   </div>
 
+  <h3 id="delta-acid">ACID — how each property is achieved</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Property</th><th>Oracle mechanism</th><th>Delta Lake mechanism</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>Atomicity</strong></td><td>Undo segments — partial writes rolled back</td><td>Commit either fully lands in _delta_log or doesn't — no partial state</td></tr>
+        <tr><td><strong>Consistency</strong></td><td>Constraints, schema enforcement</td><td>Schema enforcement on write — rejects mismatched columns</td></tr>
+        <tr><td><strong>Isolation</strong></td><td>MVCC — readers don't block writers</td><td>Snapshot isolation — readers see a consistent version; writers don't block readers</td></tr>
+        <tr><td><strong>Durability</strong></td><td>Redo log + data files on disk</td><td>Transaction log + Parquet files on object storage (S3/ADLS/GCS)</td></tr>
+      </tbody>
+    </table>
+  </div>
+
   <h3 id="delta-history">DESCRIBE HISTORY</h3>
   <pre><span class="cm">-- View full version history</span>
 <span class="kw">DESCRIBE HISTORY</span> employees;
 
 <span class="cm">-- Columns: version, timestamp, operation, operationParameters, userMetadata</span>
 <span class="cm">-- Example operations: WRITE, UPDATE, DELETE, MERGE, OPTIMIZE, VACUUM END</span></pre>
+
+  <h3 id="delta-txlog">Transaction log — _delta_log</h3>
+  <p>Every Delta table has a <code>_delta_log/</code> directory alongside its Parquet files. Each write creates a numbered JSON commit file. Files are <strong>never modified in place</strong> — Delta only ever adds new files and marks old ones as removed in the log.</p>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Component</th><th>Purpose</th><th>Oracle analogy</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>*.json</code> commit files</td><td>Records which files were added or removed in each operation</td><td>Redo log entries</td></tr>
+        <tr><td><code>*.checkpoint.parquet</code></td><td>Every 10 commits, consolidates full table state — avoids replaying from the beginning</td><td>Oracle checkpoint process</td></tr>
+        <tr><td>Parquet data files</td><td>The actual data — identical to plain Spark Parquet, any Parquet reader can open them</td><td>Data files / tablespace</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="callout info">
+    <strong>Why immutability matters:</strong> An UPDATE doesn't change an existing Parquet file — it writes a new file with the changed rows and marks the old one as removed. The old file physically stays on disk until VACUUM. This immutability is what makes ACID and time travel possible on object storage.
+  </div>
 
   <h3 id="delta-travel">Time Travel — Querying Past Versions</h3>
   <pre><span class="cm">-- SQL: by version number</span>
@@ -1413,6 +1452,13 @@ df = spark.read.<span class="fn">format</span>(<span class="str">"delta"</span>)
 
   <div class="callout warn">
     <strong>Exam trap:</strong> Time travel only works <em>within</em> the data retention window. After running VACUUM, old data files are deleted and older versions become inaccessible even though the transaction log still references them.
+  </div>
+
+  <h3 id="delta-restore">RESTORE TABLE</h3>
+  <pre><span class="kw">RESTORE TABLE</span> stops <span class="kw">TO VERSION AS OF</span> <span class="num">3</span>
+<span class="kw">RESTORE TABLE</span> stops <span class="kw">TO TIMESTAMP AS OF</span> <span class="str">'2024-11-01'</span></pre>
+  <div class="callout info">
+    <strong>RESTORE vs time-travel query:</strong> <code>VERSION AS OF</code> in a SELECT <em>reads</em> a past version without changing the table. <code>RESTORE TABLE</code> <em>makes</em> the past version the current version — it rolls the table back and records the restore as a new commit in the transaction log. Requires the version files to still exist (not vacuumed).
   </div>
 
   <h3 id="delta-optimize">OPTIMIZE and ZORDER BY</h3>
@@ -1433,6 +1479,10 @@ df = spark.read.<span class="fn">format</span>(<span class="str">"delta"</span>)
       <div class="card-title">ZORDER BY</div>
       <div class="card-body">Re-orders data within files by the specified column(s) to maximise data skipping. Only helps queries that <em>filter</em> on the Z-ordered column(s). Best for high-cardinality filter columns.</div>
     </div>
+  </div>
+
+  <div class="callout info">
+    <strong>Liquid Clustering (newer Databricks runtimes):</strong> Replaces ZORDER. Define at table creation with <code>CLUSTER BY (route_id, stop_sequence)</code> — incrementally clusters data on every write instead of requiring a full re-OPTIMIZE after each batch. Run <code>OPTIMIZE</code> to cluster existing data. No need to choose columns upfront with partitioning.
   </div>
 
   <h3 id="delta-vacuum">VACUUM</h3>
@@ -1467,6 +1517,20 @@ spark.conf.<span class="fn">set</span>(<span class="str">"spark.databricks.delta
     </table>
   </div>
 
+  <h3 id="delta-dml">UPDATE and DELETE</h3>
+  <pre><span class="cm">-- SQL</span>
+<span class="kw">UPDATE</span> stops <span class="kw">SET</span> stop_name = <span class="str">'Piața Romană Nord'</span> <span class="kw">WHERE</span> stop_id = <span class="str">'1042'</span>
+<span class="kw">DELETE FROM</span> stops <span class="kw">WHERE</span> route_id = <span class="str">'999'</span>
+
+<span class="cm"># PySpark DeltaTable API</span>
+<span class="kw">from</span> delta.tables <span class="kw">import</span> DeltaTable
+dt = DeltaTable.<span class="fn">forPath</span>(spark, <span class="str">"/mnt/silver/stops"</span>)
+dt.<span class="fn">delete</span>(<span class="str">"route_id = '999'"</span>)
+dt.<span class="fn">update</span>(<span class="str">"stop_id = '1042'"</span>, {<span class="str">"stop_name"</span>: <span class="fn">lit</span>(<span class="str">"Piața Romană Nord"</span>)})</pre>
+  <div class="callout info">
+    <strong>How it works:</strong> Neither UPDATE nor DELETE ever modifies a Parquet file in place. Delta writes new files with the changed rows and marks old files as removed in the transaction log. This is how DML is possible on object storage (S3/ADLS) which doesn't support in-place edits.
+  </div>
+
   <h3 id="delta-merge">MERGE INTO (Upsert)</h3>
   <pre><span class="kw">MERGE INTO</span> target t
 <span class="kw">USING</span> source s <span class="kw">ON</span> t.id <span class="op">=</span> s.id
@@ -1487,6 +1551,25 @@ target.<span class="fn">alias</span>(<span class="str">"t"</span>).<span class="
  .<span class="fn">whenNotMatchedInsertAll</span>() \
  .<span class="fn">execute</span>()</pre>
 
+  <h3 id="delta-schema">Schema evolution</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Scenario</th><th>Option</th><th>Behaviour</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Incoming has extra columns</td><td>Default (enforce)</td><td>Write fails with AnalysisException</td></tr>
+        <tr><td>Incoming has extra columns</td><td><code>.option("mergeSchema","true")</code></td><td>New columns added; existing rows show NULL for new column</td></tr>
+        <tr><td>Replace schema entirely</td><td><code>.option("overwriteSchema","true")</code></td><td>Schema and data replaced — destructive</td></tr>
+        <tr><td>Rename a column</td><td><code>ALTER TABLE RENAME COLUMN old TO new</code></td><td>Logical rename — no Parquet file rewrite</td></tr>
+        <tr><td>Drop a column</td><td><code>ALTER TABLE DROP COLUMN col</code></td><td>Logical drop — no Parquet file rewrite (requires column mapping mode)</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="callout warn">
+    <strong>overwriteSchema is destructive</strong> — it replaces the entire schema and all data. Use only when you intentionally want to redefine the table from scratch. Think of it as Oracle's <code>TRUNCATE + ALTER TABLE</code> in one operation.
+  </div>
+
   <h3 id="delta-vs">Delta Lake vs Plain Parquet</h3>
   <div class="table-wrap">
     <table>
@@ -1501,6 +1584,32 @@ target.<span class="fn">alias</span>(<span class="str">"t"</span>).<span class="
         <tr><td>Schema evolution</td><td>Manual</td><td><span class="tag tag-green">Yes</span> — mergeSchema/overwriteSchema</td></tr>
         <tr><td>Transaction log</td><td>None</td><td><code>_delta_log/</code> directory of JSON + checkpoint files</td></tr>
         <tr><td>Data skipping</td><td>Column stats in footer</td><td>Min/max stats per file in transaction log</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 id="delta-oracle">Oracle / Data Warehouse &#8594; Delta Lake map</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Oracle / DW concept</th><th>Delta Lake equivalent</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Redo log</td><td><code>_delta_log/</code> — ordered JSON commit files on object storage</td></tr>
+        <tr><td>Undo segments</td><td>Old Parquet files retained until VACUUM</td></tr>
+        <tr><td>Flashback Query</td><td><code>VERSION AS OF</code> / <code>TIMESTAMP AS OF</code></td></tr>
+        <tr><td>FLASHBACK TABLE</td><td><code>RESTORE TABLE TO VERSION AS OF</code></td></tr>
+        <tr><td>Checkpoint process</td><td><code>*.checkpoint.parquet</code> every 10 commits</td></tr>
+        <tr><td>MERGE INTO</td><td><code>MERGE INTO</code> — identical SQL syntax</td></tr>
+        <tr><td>ALTER TABLE MOVE (defrag)</td><td><code>OPTIMIZE</code> — compacts to ~1 GB files</td></tr>
+        <tr><td>IOT / clustered index</td><td><code>ZORDER BY</code> / Liquid Clustering</td></tr>
+        <tr><td>Table statistics (CBO)</td><td>Per-file min/max/null stats in transaction log (data skipping)</td></tr>
+        <tr><td>ALTER TABLE ADD COLUMN</td><td><code>mergeSchema=true</code> or <code>ALTER TABLE ADD COLUMN</code></td></tr>
+        <tr><td>TRUNCATE TABLE</td><td><code>DELETE FROM table</code> — logged, time-travelable</td></tr>
+        <tr><td>Audit trail</td><td><code>DESCRIBE HISTORY</code> — automatic, zero config</td></tr>
+        <tr><td>Staging tables (Bronze)</td><td>Append-only Delta table, raw data as-is</td></tr>
+        <tr><td>ODS / conformed (Silver)</td><td>Delta table with MERGE-based upserts and schema enforcement</td></tr>
+        <tr><td>Star schema (Gold)</td><td>Delta table with OPTIMIZE + ZORDER on query columns</td></tr>
       </tbody>
     </table>
   </div>

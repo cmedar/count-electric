@@ -81,7 +81,7 @@
       <span class="deck-icon">⚡</span>
       <span>
         <span class="deck-name">Daily Quick Checks</span>
-        <span class="deck-sub">64 questions · Days 8 – 14</span>
+        <span class="deck-sub">72 questions · Days 8 – 14+</span>
       </span>
     </button>
   </div>
@@ -331,7 +331,7 @@ const decks = {
   },
 
   daily: {
-    headerSub: "64 questions · Days 8 – 14 · added as the week progresses",
+    headerSub: "72 questions · Days 8 – 14+ · added as the week progresses",
     passScore: null,
     topics: [
       { id:"d8-agg", label:"Day 8 · Aggregations", day:"Day 8",
@@ -664,6 +664,66 @@ const decks = {
                   "Interactive notebook exploration with many .show() calls on a cleaned DataFrame"],
             ans:2,
             exp:"<strong>C.</strong> If a DataFrame is consumed by only one action — read once, written once — there is nothing to reuse. Caching wastes memory allocation and the time to write to cache on first access. Caching only pays off when the same computed result is needed by multiple downstream actions." }
+        ]
+      },
+      { id:"d14bis-delta", label:"Day 14+ · Delta Lake", day:"Day 14+",
+        questions:[
+          { q:"What are the two physical components that make up every Delta Lake table?",
+            opts:["A metadata catalog entry and an ORC file directory",
+                  "Parquet data files and the _delta_log transaction log directory",
+                  "A checkpoint file and a schema registry entry",
+                  "A manifest file and columnar index blocks"],
+            ans:1,
+            exp:"<strong>B.</strong> Every Delta table is Parquet files plus the <code>_delta_log</code> directory. The Parquet files hold the actual data. The <code>_delta_log</code> holds ordered JSON commit files and periodic checkpoint files recording every operation. The log is the entire Delta Lake innovation — it provides ACID, time travel, and schema enforcement." },
+          { q:"You run VACUUM stops RETAIN 0 HOURS. What is the primary consequence?",
+            opts:["Time travel is unaffected — the transaction log is preserved",
+                  "All unreferenced Parquet files are deleted immediately",
+                  "Only files older than 30 days are removed",
+                  "VACUUM with 0 hours is blocked by default and requires a config override to run"],
+            ans:3,
+            exp:"<strong>D.</strong> Delta prevents accidental data loss: <code>VACUUM RETAIN 0 HOURS</code> is blocked unless you set <code>spark.databricks.delta.retentionDurationCheck.enabled = false</code> first. If you override the check, all unreferenced Parquet files are removed immediately — destroying time travel into any prior version." },
+          { q:"What is the Oracle equivalent of Delta Lake's ZORDER BY (route_id, stop_sequence)?",
+            opts:["A B-tree index on route_id",
+                  "A range partition on stop_sequence",
+                  "An Index Organised Table or clustered index — physically co-locating related rows on disk for faster range scans",
+                  "A materialised view refreshed on commit"],
+            ans:2,
+            exp:"<strong>C.</strong> ZORDER physically co-locates rows with similar values in the same Parquet files using a Z-order curve. The closest Oracle equivalent is an IOT (Index Organised Table) or SQL Server clustered index — both physically order data on disk so range/equality filters touch fewer blocks. ZORDER extends this to multiple columns simultaneously, which Oracle IOTs cannot." },
+          { q:"You write a DataFrame to a Delta table and get AnalysisException: schema mismatch — the incoming DataFrame has a new column. What is the minimal non-destructive fix?",
+            opts:["Add .option('overwriteSchema', 'true') to replace the schema entirely",
+                  "Add .option('mergeSchema', 'true') to allow the new column to be added",
+                  "Cast the new column to StringType first",
+                  "Drop the new column from the DataFrame before writing"],
+            code:true, ans:1,
+            exp:"<strong>B.</strong> <code>mergeSchema=true</code> extends the existing table schema to include the new column — non-destructive, existing data untouched, existing rows show NULL for the new column. <code>overwriteSchema=true</code> replaces the entire schema and all data — destructive." },
+          { q:"DESCRIBE HISTORY on a Delta table is most analogous to which Oracle feature?",
+            opts:["V$SQL — query execution history",
+                  "DBA_AUDIT_TRAIL — a per-operation audit log recorded automatically",
+                  "V$DATAFILE — data file metadata",
+                  "ALL_TABLES — table statistics"],
+            ans:1,
+            exp:"<strong>B.</strong> <code>DESCRIBE HISTORY</code> returns every operation on the table — version, timestamp, operation type (WRITE, MERGE, DELETE, OPTIMIZE), and user. This maps to <code>DBA_AUDIT_TRAIL</code>. Key difference: Delta history is automatic with zero configuration; Oracle auditing requires explicit <code>AUDIT</code> statements or a Unified Auditing policy." },
+          { q:"After running OPTIMIZE on a Delta table, what happens to the old small Parquet files that were compacted?",
+            opts:["They are deleted immediately",
+                  "They are moved to a _archive/ subdirectory",
+                  "They are logically marked as removed in the transaction log but physically remain until VACUUM",
+                  "They are compressed in place"],
+            ans:2,
+            exp:"<strong>C.</strong> OPTIMIZE writes new compacted files and adds a commit to <code>_delta_log</code> marking the old files as removed. The old files are NOT physically deleted — they remain on disk for time travel until VACUUM removes them. This is Delta's immutable file pattern: files are only ever added or logically removed, never modified in place." },
+          { q:"In the Medallion architecture, which Delta operation is most appropriate for the Bronze to Silver step where you need to upsert records?",
+            opts:["OPTIMIZE with ZORDER",
+                  "RESTORE TABLE TO VERSION",
+                  "MERGE INTO — matching on a business key, updating changed records and inserting new ones",
+                  "VACUUM with 0 hours retention"],
+            ans:2,
+            exp:"<strong>C.</strong> Bronze to Silver typically involves deduplication and upserting — new records inserted, existing updated if changed. MERGE INTO is exactly this pattern: match on a business key (e.g. stop_id), update when matched and changed, insert when not matched. This is identical to Oracle's MERGE INTO used for ODS staging-to-conformed promotion." },
+          { q:"What is the key difference between Delta Lake time travel and Oracle Flashback Query?",
+            opts:["Delta uses undo tablespace; Oracle uses retained Parquet files",
+                  "Delta retains actual Parquet files on object storage until VACUUM; Oracle reconstructs past state from undo segments with a configurable retention window",
+                  "They are identical — both use transaction log replay",
+                  "Delta time travel only works for 24 hours; Oracle Flashback works indefinitely"],
+            ans:1,
+            exp:"<strong>B.</strong> Delta retains the actual old Parquet files on object storage — they physically exist and are readable directly. Time travel window is controlled by when you run VACUUM. Oracle reconstructs past row versions on-the-fly from undo segments, with retention controlled by <code>undo_retention</code> and tablespace size. Delta's approach is simpler; Oracle's reuses storage more efficiently." }
         ]
       }
     ]

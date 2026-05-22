@@ -11,11 +11,12 @@ Core concepts for the Databricks Certified Data Engineer Associate exam.
 | 12 | `day_12.ipynb` | Row-at-a-time UDFs, Pandas (vectorized) UDFs, SQL registration, when not to use UDFs |
 | 13 | `day_13.ipynb` | Window spec (`partitionBy`, `orderBy`, `rowsBetween`), ranking (`rank`, `dense_rank`, `row_number`), navigation (`lag`, `lead`), running aggregations |
 | 14 | `day_14.ipynb` | `cache()` vs `persist()`, storage levels (`MEMORY_ONLY`, `MEMORY_AND_DISK`, `DISK_ONLY`), `unpersist()`, when caching helps vs hurts |
+| 14+ | `day14bis_delta_lake.html` | Delta Lake deep-dive: transaction log (`_delta_log`), ACID table, RESTORE TABLE, UPDATE/DELETE DML, schema enforcement vs evolution (RENAME/DROP), Liquid Clustering, Oracle→Delta 15-concept map |
 
 ## Interactive Resources
 
 | Resource | Link |
 |----------|------|
 | Quiz — cert deck (24 questions, 80% to pass) | [week2_quiz.html](https://cmedar.github.io/count-electric/data_engineering/learn_spark/Week2/week2_quiz.html) |
-| Quiz — daily deck (64 questions, Days 8–14) | [week2_quiz.html](https://cmedar.github.io/count-electric/data_engineering/learn_spark/Week2/week2_quiz.html) (switch deck in the UI) |
+| Quiz — daily deck (72 questions, Days 8–14+) | [week2_quiz.html](https://cmedar.github.io/count-electric/data_engineering/learn_spark/Week2/week2_quiz.html) (switch deck in the UI) |
 | Recap cheatsheet | [week2_recap.html](https://cmedar.github.io/count-electric/data_engineering/learn_spark/Week2/week2_recap.html) |

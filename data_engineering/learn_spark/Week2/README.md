@@ -16,5 +16,6 @@ Core concepts for the Databricks Certified Data Engineer Associate exam.
 
 | Resource | Link |
 |----------|------|
-| Quiz (24 cert questions) | [week2_quiz.html](https://cmedar.github.io/count-electric/data_engineering/learn_spark/Week2/week2_quiz.html) |
+| Quiz — cert deck (24 questions, 80% to pass) | [week2_quiz.html](https://cmedar.github.io/count-electric/data_engineering/learn_spark/Week2/week2_quiz.html) |
+| Quiz — daily deck (64 questions, Days 8–14) | [week2_quiz.html](https://cmedar.github.io/count-electric/data_engineering/learn_spark/Week2/week2_quiz.html) (switch deck in the UI) |
 | Recap cheatsheet | [week2_recap.html](https://cmedar.github.io/count-electric/data_engineering/learn_spark/Week2/week2_recap.html) |

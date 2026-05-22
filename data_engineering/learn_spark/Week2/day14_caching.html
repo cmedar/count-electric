@@ -1,0 +1,332 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font-sans);font-size:14px;color:var(--color-text-primary)}
+.tabs{display:flex;gap:2px;border-bottom:0.5px solid var(--color-border-tertiary);margin-bottom:1.25rem;flex-wrap:wrap}
+.tab{padding:8px 14px;font-size:13px;cursor:pointer;border:0.5px solid transparent;border-bottom:none;border-radius:var(--border-radius-md) var(--border-radius-md) 0 0;color:var(--color-text-secondary);background:transparent;transition:all .15s}
+.tab.active{background:var(--color-background-secondary);color:var(--color-text-primary);font-weight:500;border-color:var(--color-border-tertiary)}
+.panel{display:none}.panel.active{display:block}
+code{font-family:var(--font-mono);font-size:12.5px;background:var(--color-background-secondary);padding:1px 5px;border-radius:4px}
+pre{font-family:var(--font-mono);font-size:12px;background:var(--color-background-secondary);padding:12px 14px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-tertiary);overflow-x:auto;line-height:1.6;margin:8px 0 12px}
+.kw{color:#185FA5}.cm{color:#888780}.fn{color:#0F6E56}.st{color:#993C1D}.nb{color:#854F0B}
+h3{font-size:15px;font-weight:500;margin:16px 0 8px}
+h3:first-child{margin-top:0}
+p{line-height:1.6;margin-bottom:8px}
+.pill{display:inline-block;font-size:11px;padding:2px 8px;border-radius:20px;font-weight:500;margin:0 2px 2px 0}
+.pill-blue{background:#E6F1FB;color:#0C447C}
+.pill-green{background:#EAF3DE;color:#27500A}
+.pill-amber{background:#FAEEDA;color:#633806}
+.pill-red{background:#FCEBEB;color:#A32D2D}
+.pill-teal{background:#E1F5EE;color:#085041}
+.pill-purple{background:#EEEDFE;color:#3C3489}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:10px 0}
+.card{background:var(--color-background-secondary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:12px 14px}
+.card-label{font-size:11px;color:var(--color-text-secondary);font-weight:500;text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px}
+table{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0 12px}
+th{text-align:left;font-weight:500;font-size:12px;color:var(--color-text-secondary);padding:6px 8px;border-bottom:0.5px solid var(--color-border-tertiary)}
+td{padding:6px 8px;border-bottom:0.5px solid var(--color-border-tertiary);vertical-align:top;line-height:1.5}
+tr:last-child td{border-bottom:none}
+.warn{background:#FAEEDA;border-left:3px solid #EF9F27;padding:8px 12px;border-radius:0 var(--border-radius-md) var(--border-radius-md) 0;margin:10px 0;font-size:13px;color:#633806}
+.info{background:#E6F1FB;border-left:3px solid #378ADD;padding:8px 12px;border-radius:0 var(--border-radius-md) var(--border-radius-md) 0;margin:10px 0;font-size:13px;color:#0C447C}
+.good{background:#EAF3DE;border-left:3px solid #639922;padding:8px 12px;border-radius:0 var(--border-radius-md) var(--border-radius-md) 0;margin:10px 0;font-size:13px;color:#27500A}
+.danger{background:#FCEBEB;border-left:3px solid #E24B4A;padding:8px 12px;border-radius:0 var(--border-radius-md) var(--border-radius-md) 0;margin:10px 0;font-size:13px;color:#791F1F}
+.sep{border:none;border-top:0.5px solid var(--color-border-tertiary);margin:16px 0}
+.score-bar{height:4px;background:var(--color-border-tertiary);border-radius:2px;margin-bottom:16px}
+.score-fill{height:100%;background:#639922;border-radius:2px;transition:width .3s}
+.choice{padding:9px 14px;border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);cursor:pointer;font-size:13px;background:var(--color-background-primary);color:var(--color-text-primary);transition:all .15s;text-align:left;display:block;width:100%;margin-bottom:6px}
+.choice:hover:not(.locked){background:var(--color-background-secondary)}
+.choice.correct{background:#EAF3DE;border-color:#639922;color:#173404}
+.choice.wrong{background:#FCEBEB;border-color:#E24B4A;color:#501313}
+.explanation{margin-top:10px;padding:10px 12px;background:var(--color-background-secondary);border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-tertiary);font-size:13px;line-height:1.6;display:none}
+.nav-btn{padding:7px 18px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:transparent;cursor:pointer;font-size:13px;color:var(--color-text-primary)}
+.nav-btn:hover{background:var(--color-background-secondary)}
+.q-nav{display:flex;align-items:center;justify-content:space-between;margin-top:14px}
+.q-counter{font-size:12px;color:var(--color-text-secondary)}
+</style>
+
+<h2 class="sr-only">Day 14 study reference: caching and persistence in Spark/Databricks with quiz</h2>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('basics')">cache vs persist</div>
+  <div class="tab" onclick="switchTab('levels')">Storage levels</div>
+  <div class="tab" onclick="switchTab('lifecycle')">Lifecycle</div>
+  <div class="tab" onclick="switchTab('when')">When to cache</div>
+  <div class="tab" onclick="switchTab('delta')">Delta Lake angle</div>
+  <div class="tab" onclick="switchTab('quiz')">Quiz</div>
+</div>
+
+<div id="basics" class="panel active">
+  <h3>The core idea</h3>
+  <p>Spark is lazy. Every transformation builds a recipe — a DAG of instructions. Nothing executes until an action is called. Without caching, if you call two actions on the same DataFrame, Spark replays the entire recipe twice: reads the source again, re-applies all transformations.</p>
+  <p>Caching tells Spark: after computing this DataFrame the first time, <em>hold the result</em> so subsequent actions can skip the recipe replay.</p>
+
+  <div class="info">Oracle analogy: a materialised view. You compute a result once and store it. Subsequent queries hit the materialised result, not the underlying base tables. The difference: in Spark caching is in-memory (or disk), not persistent storage — it evaporates when the cluster dies.</div>
+
+  <hr class="sep">
+  <h3>cache() vs persist()</h3>
+  <div class="grid2">
+    <div class="card">
+      <div class="card-label">cache()</div>
+      <p>Shorthand. Always uses <code>MEMORY_AND_DISK</code> storage level. No configuration options. One line.</p>
+<pre style="margin-top:8px"><span class="fn">df</span>.<span class="fn">cache</span>()</pre>
+    </div>
+    <div class="card">
+      <div class="card-label">persist()</div>
+      <p>Full control. You choose the storage level explicitly. Use this when you have a reason to deviate from the default.</p>
+<pre style="margin-top:8px"><span class="kw">from</span> pyspark <span class="kw">import</span> StorageLevel
+<span class="fn">df</span>.<span class="fn">persist</span>(StorageLevel.MEMORY_ONLY)</pre>
+    </div>
+  </div>
+
+  <div class="warn"><code>cache()</code> and <code>persist()</code> are lazy too — calling them does not immediately compute and store the DataFrame. The data is cached on the first action that triggers computation. Until then, the cache is empty.</div>
+
+  <h3>The lazy trap in practice</h3>
+<pre><span class="fn">df</span>.<span class="fn">cache</span>()                    <span class="cm"># marks df as cacheable — nothing stored yet</span>
+<span class="fn">df</span>.<span class="fn">count</span>()                    <span class="cm"># first action: computes df AND fills the cache</span>
+<span class="fn">df</span>.<span class="fn">filter</span>(...)<span class="fn">.show</span>()         <span class="cm"># second action: reads from cache — fast</span></pre>
+
+  <div class="good">Pattern: call <code>.cache()</code> then immediately call <code>.count()</code> to force materialisation. This is idiomatic in notebooks — you see the count as confirmation the cache is warm.</div>
+</div>
+
+<div id="levels" class="panel">
+  <h3>Storage levels</h3>
+  <p>A storage level is a combination of three binary flags: <em>use memory</em>, <em>use disk</em>, <em>deserialised vs serialised</em>. Plus a replication factor.</p>
+
+  <table>
+    <tr><th>Level</th><th>Memory</th><th>Disk</th><th>Serialised</th><th>Use when</th></tr>
+    <tr><td><code>MEMORY_ONLY</code></td><td>Yes</td><td>No</td><td>No (Java objects)</td><td>Dataset fits comfortably in memory; speed is top priority</td></tr>
+    <tr><td><code>MEMORY_AND_DISK</code></td><td>Yes</td><td>Spill</td><td>No / Yes on disk</td><td>Default via <code>cache()</code>. Safe general-purpose choice</td></tr>
+    <tr><td><code>MEMORY_ONLY_SER</code></td><td>Yes</td><td>No</td><td>Yes (bytes)</td><td>Memory is tight; willing to pay CPU for serialisation to save RAM</td></tr>
+    <tr><td><code>MEMORY_AND_DISK_SER</code></td><td>Yes</td><td>Spill</td><td>Yes</td><td>Large datasets, tight memory, want disk fallback</td></tr>
+    <tr><td><code>DISK_ONLY</code></td><td>No</td><td>Yes</td><td>Yes</td><td>Dataset too large for memory; repeated reads still cheaper than recompute</td></tr>
+    <tr><td><code>OFF_HEAP</code></td><td>Off-heap</td><td>No</td><td>Yes</td><td>Avoid GC pressure on very large objects; advanced tuning</td></tr>
+  </table>
+
+  <h3>The serialised vs deserialised tradeoff</h3>
+  <div class="grid2">
+    <div class="card">
+      <div class="card-label">Deserialised (default in memory)</div>
+      <p>Stored as live Java objects. Access is instant — no deserialisation step. Uses more RAM. GC pressure is higher.</p>
+    </div>
+    <div class="card">
+      <div class="card-label">Serialised (_SER levels)</div>
+      <p>Stored as compact byte arrays. Uses less RAM — roughly 2-5× smaller. Costs CPU to deserialise on each access.</p>
+    </div>
+  </div>
+
+  <h3>Replication</h3>
+  <p>Any level can be suffixed with <code>_2</code> (e.g. <code>MEMORY_AND_DISK_2</code>) to store two copies across two executors. Protects against executor loss. Doubles the storage cost. Rarely needed unless fault tolerance during a long job matters more than cost.</p>
+
+  <hr class="sep">
+  <h3>In Databricks specifically</h3>
+  <div class="info">Databricks uses Delta Lake caching (the "Delta cache") separately from Spark's RDD/DataFrame cache. The Delta cache automatically caches recently read Parquet/Delta files in fast local NVMe SSD on the worker nodes. It is transparent — you don't call <code>cache()</code> for it. Spark's <code>cache()</code>/<code>persist()</code> caches the <em>computed DataFrame</em> in executor memory. These are two different caching layers.</div>
+</div>
+
+<div id="lifecycle" class="panel">
+  <h3>Cache lifecycle</h3>
+  <p>Cached data does not live forever. Understanding eviction and cleanup is as important as knowing how to cache.</p>
+
+  <h3>unpersist()</h3>
+<pre><span class="fn">df</span>.<span class="fn">unpersist</span>()               <span class="cm"># release cache, free memory immediately</span>
+<span class="fn">df</span>.<span class="fn">unpersist</span>(blocking=<span class="kw">True</span>)  <span class="cm"># wait until eviction is confirmed before continuing</span></pre>
+
+  <div class="warn">If you never call <code>unpersist()</code>, Spark holds the cache until the SparkSession ends or memory pressure forces eviction. In a long-running notebook this silently consumes executor memory across all cells — a common cause of mysterious slowdowns mid-session.</div>
+
+  <h3>Automatic eviction</h3>
+  <p>Spark uses an LRU (least recently used) eviction policy. When executor memory fills up, the least recently accessed cached partition is evicted first. For <code>MEMORY_AND_DISK</code> levels, evicted partitions spill to disk rather than disappearing. For <code>MEMORY_ONLY</code>, evicted partitions are simply dropped — Spark recomputes them on next access.</p>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="card-label">MEMORY_ONLY eviction</div>
+      <p>Partition dropped. Recomputed from scratch on next access. Expensive if the original computation was costly.</p>
+    </div>
+    <div class="card">
+      <div class="card-label">MEMORY_AND_DISK eviction</div>
+      <p>Partition spills to disk. Next access reads from disk — slower than memory, but much faster than recompute.</p>
+    </div>
+  </div>
+
+  <h3>Spark UI — Storage tab</h3>
+  <p>The Spark UI Storage tab shows every cached RDD/DataFrame: storage level, fraction cached, memory used, disk used. Essential for diagnosing cache waste. In Databricks, accessible via the cluster's Spark UI link.</p>
+
+  <h3>Notebook session pattern — clean up after yourself</h3>
+<pre><span class="cm"># Good notebook hygiene</span>
+df_silver = spark.<span class="fn">read</span>.<span class="fn">delta</span>(<span class="st">"/mnt/silver/stops"</span>)
+df_silver.<span class="fn">cache</span>()
+df_silver.<span class="fn">count</span>()               <span class="cm"># warm the cache</span>
+
+<span class="cm"># ... multiple transformations using df_silver ...</span>
+
+df_silver.<span class="fn">unpersist</span>()           <span class="cm"># done — release before moving on</span></pre>
+</div>
+
+<div id="when" class="panel">
+  <h3>When caching helps</h3>
+  <p>Caching has a cost: memory pressure, potential spill to disk, cache warming time. It only pays off in specific situations.</p>
+
+  <table>
+    <tr><th>Situation</th><th>Cache?</th><th>Why</th></tr>
+    <tr><td>DataFrame used in 2+ actions in the same job</td><td><span class="pill pill-green">Yes</span></td><td>Avoids replaying expensive transforms twice</td></tr>
+    <tr><td>Iterative ML training loop (multiple passes over data)</td><td><span class="pill pill-green">Yes</span></td><td>Each iteration re-reads the same data — cache saves repeated source reads</td></tr>
+    <tr><td>Expensive join result reused downstream</td><td><span class="pill pill-green">Yes</span></td><td>Join is the expensive step — cache the output, not the inputs</td></tr>
+    <tr><td>Interactive exploration / notebook development</td><td><span class="pill pill-green">Yes</span></td><td>Each cell re-triggers computation — cache the filtered/cleaned base DataFrame</td></tr>
+    <tr><td>DataFrame used in only one action</td><td><span class="pill pill-red">No</span></td><td>Nothing to reuse — cache cost is pure waste</td></tr>
+    <tr><td>DataFrame read directly from Delta Lake</td><td><span class="pill pill-amber">Usually no</span></td><td>Delta cache already handles file-level caching on Databricks</td></tr>
+    <tr><td>Very large DataFrame, tight memory</td><td><span class="pill pill-amber">Careful</span></td><td>Cache may evict other data or spill heavily — measure before committing</td></tr>
+    <tr><td>Streaming DataFrame</td><td><span class="pill pill-red">No</span></td><td>Not supported on streaming DataFrames</td></tr>
+  </table>
+
+  <h3>When caching hurts</h3>
+  <div class="danger">
+    <p style="margin-bottom:6px"><strong>The one-action trap:</strong> caching a DataFrame you only use once wastes the memory allocation and the time to write it to cache on first access — net negative.</p>
+    <p style="margin-bottom:6px"><strong>The stale cache trap:</strong> if the underlying data changes (e.g. new Delta files written), the cached DataFrame does not update. You're querying a snapshot. Call <code>unpersist()</code> and re-cache after writes.</p>
+    <p><strong>The eviction cascade:</strong> caching a very large DataFrame can evict smaller cached DataFrames that were more useful, degrading overall job performance.</p>
+  </div>
+
+  <h3>Decision rule</h3>
+  <p>Ask two questions:</p>
+  <p><strong>1.</strong> Will this DataFrame be consumed by more than one action? If no — don't cache.<br>
+  <strong>2.</strong> Is recomputing this DataFrame more expensive than reading from cache? If the source is a fast Delta read — Delta cache likely handles it already. If the source involves a complex join chain, a UDF, or an external API call — cache the result.</p>
+
+  <div class="good">Tineretului–Română Transit: the GTFS static data (stops, routes, trips) is small and read repeatedly across multiple Silver transformations. Cache it after the initial read. The streaming Bronze layer — never cache, streaming DataFrames don't support it.</div>
+</div>
+
+<div id="delta" class="panel">
+  <h3>Two caching layers in Databricks</h3>
+  <p>This distinction trips up exam candidates. There are two completely separate caching mechanisms on Databricks, with different purposes, APIs, and storage locations.</p>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="card-label">Spark cache — DataFrame cache</div>
+      <p>What <code>cache()</code> and <code>persist()</code> do. Caches the <em>computed result</em> of a DataFrame transformation in executor JVM memory (or disk). You control it explicitly. Evicted on session end or memory pressure.</p>
+    </div>
+    <div class="card">
+      <div class="card-label">Delta cache — file cache</div>
+      <p>Automatic. Caches raw Parquet/Delta <em>files</em> on worker local SSD (NVMe). Managed by Databricks runtime. No API to call. Persists across jobs on the same cluster.</p>
+    </div>
+  </div>
+
+  <table>
+    <tr><th></th><th>Spark cache</th><th>Delta cache</th></tr>
+    <tr><td>API</td><td><code>df.cache()</code> / <code>df.persist()</code></td><td>Automatic</td></tr>
+    <tr><td>What is stored</td><td>Computed DataFrame (post-transform)</td><td>Raw Parquet/Delta files (pre-transform)</td></tr>
+    <tr><td>Storage location</td><td>Executor JVM heap (or disk)</td><td>Worker local SSD</td></tr>
+    <tr><td>Survives job end</td><td>No (session-scoped)</td><td>Yes (cluster-scoped)</td></tr>
+    <tr><td>Works with streaming</td><td>No</td><td>No</td></tr>
+    <tr><td>Manual eviction</td><td><code>unpersist()</code></td><td>Not exposed</td></tr>
+  </table>
+
+  <div class="info">Exam tip: questions about "caching in Databricks" almost always mean the Spark DataFrame cache unless they explicitly say "Delta cache" or "disk cache." Know the distinction but don't conflate them.</div>
+
+  <h3>Practical consequence for your projects</h3>
+  <p>In Count Electric: reading the EV registrations Delta table multiple times in one notebook — Delta cache handles the file reads automatically. You'd only add <code>cache()</code> if you do a heavy join or aggregation and then fan out into multiple downstream computations from that result.</p>
+</div>
+
+<div id="quiz" class="panel">
+  <div class="score-bar"><div class="score-fill" id="score-fill" style="width:0%"></div></div>
+  <div id="quiz-container"></div>
+</div>
+
+<script>
+const questions=[
+  {
+    q:"You call df.cache() on a DataFrame. When is the data actually written to the cache?",
+    choices:["Immediately when cache() is called","On the next transformation applied to df","On the first action triggered on df after cache()","When the SparkSession is created"],
+    answer:2,
+    exp:"cache() and persist() are lazy — they mark the DataFrame as cacheable but store nothing immediately. The data is computed and written to cache on the first action (count, show, write, etc.) that triggers execution. Until then the cache is empty."
+  },
+  {
+    q:"What is the difference between cache() and persist()?",
+    choices:["cache() uses MEMORY_ONLY; persist() uses MEMORY_AND_DISK","cache() is shorthand for persist(MEMORY_AND_DISK); persist() lets you specify the storage level","cache() works on DataFrames only; persist() works on RDDs only","cache() is synchronous; persist() is asynchronous"],
+    answer:1,
+    exp:"cache() is exactly equivalent to persist(StorageLevel.MEMORY_AND_DISK) — it's a convenience shorthand. persist() gives you full control to specify any StorageLevel. Both work on DataFrames and RDDs."
+  },
+  {
+    q:"You cache a DataFrame with MEMORY_ONLY and memory fills up. What happens to the evicted partition?",
+    choices:["It spills to disk automatically","It is dropped — Spark recomputes it from the lineage on next access","An OutOfMemoryError is thrown","The job pauses until memory is freed"],
+    answer:1,
+    exp:"MEMORY_ONLY has no disk fallback. When memory fills up and a partition is evicted under LRU policy, it is simply dropped. On next access Spark recomputes it by replaying the lineage from source. MEMORY_AND_DISK avoids this by spilling evicted partitions to disk instead of dropping them."
+  },
+  {
+    q:"Which storage level stores data as serialised byte arrays in memory, with no disk fallback?",
+    choices:["MEMORY_ONLY","MEMORY_AND_DISK","MEMORY_ONLY_SER","DISK_ONLY"],
+    answer:2,
+    exp:"MEMORY_ONLY_SER stores data serialised (compact byte arrays) in memory only. It uses significantly less RAM than MEMORY_ONLY (which stores Java objects) but costs CPU on every access to deserialise. Use it when memory is tight but you still want to avoid disk I/O."
+  },
+  {
+    q:"In Databricks, what does the Delta cache store, and where?",
+    choices:["Computed DataFrame results in executor JVM heap","Raw Parquet/Delta files on worker local SSD, automatically","Aggregation results in the driver memory","Shuffle output on HDFS"],
+    answer:1,
+    exp:"The Delta cache (also called disk cache) is a Databricks-specific layer that automatically caches raw Parquet and Delta files on the worker's local NVMe SSD. It is transparent — no API to call. It caches file blocks, not computed DataFrames. It persists across jobs on the same cluster, unlike Spark's DataFrame cache which is session-scoped."
+  },
+  {
+    q:"You have a notebook that reads a Delta table, applies an expensive 4-way join, then feeds the result to three different aggregations. Where is caching most beneficial?",
+    choices:["Cache the raw Delta table reads before the join","Cache the result of the 4-way join, before the three aggregations","Cache each of the three aggregation results","Do not cache — Delta cache handles everything"],
+    answer:1,
+    exp:"Cache the result after the expensive operation — the 4-way join — so the three downstream aggregations reuse it without replaying the join. Caching the raw reads is less valuable because the Delta cache already handles file-level caching. Caching the aggregation outputs is wasteful if each is only used once."
+  },
+  {
+    q:"You cache a DataFrame, run several analyses, then the underlying Delta table gets updated with new data. What should you do?",
+    choices:["The cache auto-refreshes when Delta files change","Call df.refresh() to sync the cache","Call df.unpersist() and re-read the table to get fresh data","Nothing — Spark detects stale caches automatically"],
+    answer:2,
+    exp:"Cached DataFrames are snapshots — they do not update when source data changes. There is no auto-refresh or df.refresh() method. You must explicitly call unpersist() to release the stale cache, then re-read the source to get fresh data. This is a common source of subtle data quality bugs in long-running notebooks."
+  },
+  {
+    q:"Which of these situations is caching most likely to hurt rather than help?",
+    choices:["An iterative ML training loop reading the same DataFrame 20 times","A DataFrame used in a join followed by three downstream aggregations","A DataFrame read once and written to a Delta table in a single action","Interactive notebook exploration with many .show() calls on a cleaned DataFrame"],
+    answer:2,
+    exp:"If a DataFrame is consumed by only one action — read once, written once — there is nothing to reuse. Caching it wastes memory allocation and the time to write to cache on first access. Caching only pays off when the same computed result is needed by multiple downstream actions."
+  }
+];
+
+let current=0,answered=new Array(questions.length).fill(null);
+
+function renderQ(){
+  const {q,choices,answer,exp}=questions[current];
+  const av=answered[current];
+  const score=answered.filter((v,i)=>v===questions[i].answer).length;
+  const ta=answered.filter(v=>v!==null).length;
+  document.getElementById('score-fill').style.width=ta?Math.round(score/ta*100)+'%':'0%';
+  document.getElementById('quiz-container').innerHTML=`
+    <div style="padding:6px 0 12px">
+      <div style="font-size:14px;font-weight:500;margin-bottom:12px;line-height:1.5">${current+1}. ${q}</div>
+      <div>${choices.map((c,i)=>{
+        let cls='choice';
+        if(av!==null){cls+=' locked';if(i===answer)cls+=' correct';else if(i===av&&i!==answer)cls+=' wrong';}
+        return `<button class="${cls}" onclick="pick(${i})">${c}</button>`;
+      }).join('')}</div>
+      <div class="explanation" id="expl" style="display:${av!==null?'block':'none'}">${exp}</div>
+      <div class="q-nav">
+        <span class="q-counter">${current+1} / ${questions.length}</span>
+        <button class="nav-btn" onclick="nextQ()" style="display:${av!==null?'inline-block':'none'}">Next →</button>
+      </div>
+    </div>`;
+}
+
+function pick(i){
+  if(answered[current]!==null)return;
+  answered[current]=i;
+  renderQ();
+}
+
+function nextQ(){
+  if(current<questions.length-1){current++;renderQ();}
+  else{
+    const score=answered.filter((v,i)=>v===questions[i].answer).length;
+    document.getElementById('score-fill').style.width=Math.round(score/questions.length*100)+'%';
+    document.getElementById('quiz-container').innerHTML=`<div style="padding:1rem 0;text-align:center"><p style="font-size:22px;font-weight:500;margin-bottom:8px">${score}/${questions.length}</p><p style="color:var(--color-text-secondary);margin-bottom:16px">${score>=7?'Caching solid — DLT next.':score>=5?'Good — review the Delta cache distinction and the lazy trap.':'Re-read the cache vs persist and Delta angle tabs before moving on.'}</p><button class="nav-btn" onclick="restart()">Restart quiz</button></div>`;
+  }
+}
+
+function restart(){current=0;answered=new Array(questions.length).fill(null);renderQ();}
+
+function switchTab(id){
+  const ids=['basics','levels','lifecycle','when','delta','quiz'];
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',ids[i]===id));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+renderQ();
+</script>

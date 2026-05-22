@@ -423,6 +423,8 @@ df.<span class="fn">rollup</span>(<span class="str">"dept"</span>, <span class="
     <a href="#win-agg">Running Aggregates</a>
     <a href="#win-ntile">ntile &amp; QUALIFY</a>
     <a href="#win-frame">Default Frame</a>
+    <a href="#win-topn">Top-N pattern</a>
+    <a href="#win-oracle">Oracle &#8594; Spark</a>
   </div>
 
   <h2>Window Functions</h2>
@@ -538,6 +540,42 @@ spark.<span class="fn">sql</span>(<span class="str">"""
 
   <div class="callout info">
     <strong>Key insight:</strong> Adding <code>ORDER BY</code> to a window spec changes the frame from "whole partition" to "up to current row". This is why <code>SUM OVER</code> without ORDER BY gives the total, but with ORDER BY gives a running total.
+  </div>
+
+  <h3 id="win-topn">Top-N per group — exam pattern</h3>
+  <pre><span class="kw">from</span> pyspark.sql.functions <span class="kw">import</span> col, row_number
+
+w = Window.<span class="fn">partitionBy</span>(<span class="str">"route_id"</span>).<span class="fn">orderBy</span>(F.<span class="fn">col</span>(<span class="str">"delay_sec"</span>).<span class="fn">desc</span>())
+
+(df
+  .<span class="fn">withColumn</span>(<span class="str">"rn"</span>, F.<span class="fn">row_number</span>().<span class="fn">over</span>(w))
+  .<span class="fn">filter</span>(F.<span class="fn">col</span>(<span class="str">"rn"</span>) &lt;= <span class="num">3</span>)          <span class="cm"># top 3 most delayed per route</span>
+  .<span class="fn">drop</span>(<span class="str">"rn"</span>)
+)</pre>
+  <div class="callout warn">
+    <strong>row_number vs rank for top-N:</strong> Use <code>row_number()</code>, not <code>rank()</code>. If two rows tie at position 3, <code>rank()</code> assigns both rank 3 — filtering <code>rank &lt;= 3</code> returns 4 rows for that partition. <code>row_number()</code> always guarantees exactly N rows.
+  </div>
+
+  <h3 id="win-oracle">Oracle / SQL &#8594; Spark mapping</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Oracle / MSSQL SQL</th><th>Spark Python equivalent</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>RANK() OVER (...)</code></td><td><code>F.rank().over(w)</code></td></tr>
+        <tr><td><code>DENSE_RANK() OVER (...)</code></td><td><code>F.dense_rank().over(w)</code></td></tr>
+        <tr><td><code>ROW_NUMBER() OVER (...)</code></td><td><code>F.row_number().over(w)</code></td></tr>
+        <tr><td><code>LAG(col, 1) OVER (...)</code></td><td><code>F.lag("col", 1).over(w)</code></td></tr>
+        <tr><td><code>LEAD(col, 1) OVER (...)</code></td><td><code>F.lead("col", 1).over(w)</code></td></tr>
+        <tr><td><code>SUM(col) OVER (...)</code></td><td><code>F.sum("col").over(w)</code></td></tr>
+        <tr><td><code>ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW</code></td><td><code>.rowsBetween(Window.unboundedPreceding, Window.currentRow)</code></td></tr>
+        <tr><td><code>ROWS BETWEEN 3 PRECEDING AND CURRENT ROW</code></td><td><code>.rowsBetween(-3, Window.currentRow)</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="callout info">
+    <strong>Key structural difference:</strong> Oracle writes the spec inline per function: <code>RANK() OVER (PARTITION BY x ORDER BY y)</code>. Spark builds a reusable <code>Window</code> object and attaches it with <code>.over(w)</code>. The same <code>w</code> can be shared across <code>row_number()</code>, <code>lag()</code>, and <code>sum()</code> in the same chain.
   </div>
 </section>
 
@@ -1480,6 +1518,9 @@ target.<span class="fn">alias</span>(<span class="str">"t"</span>).<span class="
     <a href="#udf-decision">Decision rule</a>
     <a href="#udf-sqlreg">SQL registration</a>
     <a href="#udf-cache">Caching &amp; Persist</a>
+    <a href="#udf-delta-cache">Spark vs Delta cache</a>
+    <a href="#udf-eviction">Cache eviction</a>
+    <a href="#udf-when-cache">When to cache</a>
   </div>
 
   <h2>UDFs &amp; Caching</h2>
@@ -1693,6 +1734,63 @@ df.<span class="fn">unpersist</span>()</pre>
 
   <div class="callout warn">
     <strong>Exam trap:</strong> Calling <code>df.cache()</code> alone does <em>not</em> materialize the cache. It just marks the DataFrame to be cached. The cache is populated on the <em>first action</em> (e.g. <code>count()</code>, <code>collect()</code>, <code>show()</code>) that triggers computation.
+  </div>
+
+  <h3 id="udf-delta-cache">Spark cache vs Delta cache — two separate layers</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th></th><th>Spark cache (<code>cache()</code> / <code>persist()</code>)</th><th>Delta cache (Databricks)</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>What is stored</td><td>Computed DataFrame (post-transform)</td><td>Raw Parquet / Delta files (pre-transform)</td></tr>
+        <tr><td>Storage location</td><td>Executor JVM heap (or disk)</td><td>Worker local NVMe SSD</td></tr>
+        <tr><td>API</td><td><code>df.cache()</code> / <code>df.persist()</code></td><td>Automatic — no API</td></tr>
+        <tr><td>Survives job end</td><td><span class="tag tag-red">No</span> — session-scoped</td><td><span class="tag tag-green">Yes</span> — cluster-scoped</td></tr>
+        <tr><td>Works with streaming</td><td><span class="tag tag-red">No</span></td><td><span class="tag tag-red">No</span></td></tr>
+        <tr><td>Manual eviction</td><td><code>unpersist()</code></td><td>Not exposed</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="callout info">
+    <strong>Exam tip:</strong> Questions about "caching in Databricks" almost always mean the Spark DataFrame cache unless they explicitly say "Delta cache" or "disk cache." Know the distinction — the Delta cache is file-level and automatic; the Spark cache is result-level and explicit.
+  </div>
+
+  <h3 id="udf-eviction">Cache eviction — MEMORY_ONLY vs MEMORY_AND_DISK</h3>
+  <div class="card-grid">
+    <div class="card red">
+      <div class="card-title">MEMORY_ONLY evicted</div>
+      <div class="card-body">Partition is <strong>dropped</strong>. Spark recomputes it from lineage on next access. Expensive if the original computation was costly.</div>
+    </div>
+    <div class="card green">
+      <div class="card-title">MEMORY_AND_DISK evicted</div>
+      <div class="card-body">Partition <strong>spills to disk</strong>. Next access reads from disk — slower than memory but much faster than recompute. This is the default via <code>cache()</code>.</div>
+    </div>
+  </div>
+  <div class="callout warn">
+    <strong>LRU eviction:</strong> Spark evicts the least recently accessed partition first. If you never call <code>unpersist()</code>, cached data silently consumes executor memory across all cells in a long-running notebook — a common cause of mysterious slowdowns.
+  </div>
+
+  <h3 id="udf-when-cache">When to cache — decision guide</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Situation</th><th>Cache?</th><th>Why</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>DataFrame used in 2+ actions in the same job</td><td><span class="tag tag-green">Yes</span></td><td>Avoids replaying expensive transforms</td></tr>
+        <tr><td>Iterative ML training loop (multiple passes over data)</td><td><span class="tag tag-green">Yes</span></td><td>Each iteration re-reads the same data</td></tr>
+        <tr><td>Expensive join result reused downstream</td><td><span class="tag tag-green">Yes</span></td><td>Cache the output, not the inputs</td></tr>
+        <tr><td>Interactive notebook exploration</td><td><span class="tag tag-green">Yes</span></td><td>Each cell re-triggers computation</td></tr>
+        <tr><td>DataFrame used in only one action</td><td><span class="tag tag-red">No</span></td><td>Nothing to reuse — pure waste</td></tr>
+        <tr><td>Reading directly from Delta Lake on Databricks</td><td><span class="tag tag-orange">Usually no</span></td><td>Delta cache handles file-level caching automatically</td></tr>
+        <tr><td>Very large DataFrame, tight executor memory</td><td><span class="tag tag-orange">Careful</span></td><td>May evict other caches or spill heavily — measure first</td></tr>
+        <tr><td>Streaming DataFrame</td><td><span class="tag tag-red">No</span></td><td>Not supported on streaming DataFrames</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="callout warn">
+    <strong>Three cache traps:</strong> (1) <em>One-action trap</em> — caching a DataFrame you use once wastes memory. (2) <em>Stale cache trap</em> — if the underlying data changes, the cached snapshot does not update; call <code>unpersist()</code> and re-read. (3) <em>Eviction cascade</em> — caching a very large DataFrame can evict smaller cached DataFrames that were more useful.
   </div>
 </section>
 

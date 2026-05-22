@@ -1,0 +1,377 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font-sans);font-size:14px;color:var(--color-text-primary)}
+.tabs{display:flex;gap:2px;border-bottom:0.5px solid var(--color-border-tertiary);margin-bottom:1.25rem;flex-wrap:wrap}
+.tab{padding:8px 14px;font-size:13px;cursor:pointer;border:0.5px solid transparent;border-bottom:none;border-radius:var(--border-radius-md) var(--border-radius-md) 0 0;color:var(--color-text-secondary);background:transparent;transition:all .15s}
+.tab.active{background:var(--color-background-secondary);color:var(--color-text-primary);font-weight:500;border-color:var(--color-border-tertiary)}
+.panel{display:none}.panel.active{display:block}
+code{font-family:var(--font-mono);font-size:12.5px;background:var(--color-background-secondary);padding:1px 5px;border-radius:4px}
+pre{font-family:var(--font-mono);font-size:12px;background:var(--color-background-secondary);padding:12px 14px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-tertiary);overflow-x:auto;line-height:1.6;margin:8px 0 12px}
+.kw{color:#185FA5}.cm{color:#888780}.fn{color:#0F6E56}.st{color:#993C1D}.nb{color:#854F0B}
+h3{font-size:15px;font-weight:500;margin:16px 0 8px}
+h3:first-child{margin-top:0}
+p{line-height:1.6;margin-bottom:8px}
+.pill{display:inline-block;font-size:11px;padding:2px 8px;border-radius:20px;font-weight:500;margin:0 2px 2px 0}
+.pill-blue{background:#E6F1FB;color:#0C447C}
+.pill-green{background:#EAF3DE;color:#27500A}
+.pill-amber{background:#FAEEDA;color:#633806}
+.pill-red{background:#FCEBEB;color:#A32D2D}
+.pill-teal{background:#E1F5EE;color:#085041}
+.pill-purple{background:#EEEDFE;color:#3C3489}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.card{background:var(--color-background-secondary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:12px 14px}
+.card-label{font-size:11px;color:var(--color-text-secondary);font-weight:500;text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px}
+table{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0 12px}
+th{text-align:left;font-weight:500;font-size:12px;color:var(--color-text-secondary);padding:6px 8px;border-bottom:0.5px solid var(--color-border-tertiary)}
+td{padding:6px 8px;border-bottom:0.5px solid var(--color-border-tertiary);vertical-align:top;line-height:1.5}
+tr:last-child td{border-bottom:none}
+.warn{background:#FAEEDA;border-left:3px solid #EF9F27;padding:8px 12px;border-radius:0 var(--border-radius-md) var(--border-radius-md) 0;margin:10px 0;font-size:13px;color:#633806}
+.info{background:#E6F1FB;border-left:3px solid #378ADD;padding:8px 12px;border-radius:0 var(--border-radius-md) var(--border-radius-md) 0;margin:10px 0;font-size:13px;color:#0C447C}
+.good{background:#EAF3DE;border-left:3px solid #639922;padding:8px 12px;border-radius:0 var(--border-radius-md) var(--border-radius-md) 0;margin:10px 0;font-size:13px;color:#27500A}
+.sep{border:none;border-top:0.5px solid var(--color-border-tertiary);margin:16px 0}
+.hl{background:#FAEEDA;color:#633806;font-family:var(--font-mono);font-size:12px;padding:1px 5px;border-radius:4px}
+.score-bar{height:4px;background:var(--color-border-tertiary);border-radius:2px;margin-bottom:16px}
+.score-fill{height:100%;background:#639922;border-radius:2px;transition:width .3s}
+.choice{padding:9px 14px;border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);cursor:pointer;font-size:13px;background:var(--color-background-primary);color:var(--color-text-primary);transition:all .15s;text-align:left;display:block;width:100%;margin-bottom:6px}
+.choice:hover:not(.locked){background:var(--color-background-secondary)}
+.choice.correct{background:#EAF3DE;border-color:#639922;color:#173404}
+.choice.wrong{background:#FCEBEB;border-color:#E24B4A;color:#501313}
+.explanation{margin-top:10px;padding:10px 12px;background:var(--color-background-secondary);border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-tertiary);font-size:13px;line-height:1.6;display:none}
+.nav-btn{padding:7px 18px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:transparent;cursor:pointer;font-size:13px;color:var(--color-text-primary)}
+.nav-btn:hover{background:var(--color-background-secondary)}
+.q-nav{display:flex;align-items:center;justify-content:space-between;margin-top:14px}
+.q-counter{font-size:12px;color:var(--color-text-secondary)}
+</style>
+
+<h2 class="sr-only">Day 13 study reference: window functions in Spark/Databricks with quiz</h2>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('window-spec')">Window spec</div>
+  <div class="tab" onclick="switchTab('ranking')">Ranking</div>
+  <div class="tab" onclick="switchTab('navigation')">Navigation</div>
+  <div class="tab" onclick="switchTab('running')">Running aggs</div>
+  <div class="tab" onclick="switchTab('oracle')">Oracle map</div>
+  <div class="tab" onclick="switchTab('quiz')">Quiz</div>
+</div>
+
+<div id="window-spec" class="panel active">
+  <h3>What a window function actually is</h3>
+  <p>A window function computes a value for each row <em>using a set of related rows</em> — without collapsing them like <code>groupBy</code> does. Every input row survives in the output; it just gets a new column computed from its neighbourhood.</p>
+  <div class="info">Oracle/MSSQL analogy: identical concept — <code>OVER (PARTITION BY ... ORDER BY ... ROWS BETWEEN ...)</code>. Spark's API is the same idea, just expressed in Python objects instead of SQL keywords.</div>
+
+  <h3>Building the window spec</h3>
+<pre><span class="kw">from</span> pyspark.sql.window <span class="kw">import</span> Window
+<span class="kw">from</span> pyspark.sql.functions <span class="kw">import</span> rank, lag, sum, avg
+
+w = (Window
+     .<span class="fn">partitionBy</span>(<span class="st">"route_id"</span>)        <span class="cm"># like GROUP BY — defines the neighbourhood</span>
+     .<span class="fn">orderBy</span>(<span class="st">"arrival_time"</span>)        <span class="cm"># required for ranking & navigation</span>
+     .<span class="fn">rowsBetween</span>(                    <span class="cm"># frame boundary (optional)</span>
+         Window.unboundedPreceding,   <span class="cm"># from first row of partition</span>
+         Window.currentRow            <span class="cm"># to current row</span>
+     )
+)</pre>
+
+  <h3>The three parts of a window spec</h3>
+  <table>
+    <tr><th>Part</th><th>Method</th><th>Purpose</th><th>Required?</th></tr>
+    <tr><td>Partition</td><td><code>partitionBy()</code></td><td>Divides data into independent groups — like PARTITION BY in SQL</td><td>Recommended (omit = whole dataset is one window)</td></tr>
+    <tr><td>Order</td><td><code>orderBy()</code></td><td>Defines row sequence within each partition</td><td>Required for ranking & navigation; optional for plain aggregations</td></tr>
+    <tr><td>Frame</td><td><code>rowsBetween()</code> / <code>rangeBetween()</code></td><td>Defines which rows around current row to include</td><td>Optional — defaults differ by function type</td></tr>
+  </table>
+
+  <h3>Frame boundaries — the constants</h3>
+<pre><span class="cm"># Special constants on Window</span>
+Window.unboundedPreceding   <span class="cm"># = start of partition</span>
+Window.unboundedFollowing   <span class="cm"># = end of partition</span>
+Window.currentRow           <span class="cm"># = this row</span>
+
+<span class="cm"># Or use integers for relative offsets</span>
+.<span class="fn">rowsBetween</span>(-<span class="nb">2</span>, <span class="nb">0</span>)   <span class="cm"># 2 rows before current to current (rolling 3-row)</span>
+.<span class="fn">rowsBetween</span>(-<span class="nb">1</span>, <span class="nb">1</span>)   <span class="cm"># 1 before, current, 1 after (centred)</span></pre>
+
+  <h3>rowsBetween vs rangeBetween</h3>
+  <div class="grid2">
+    <div class="card">
+      <div class="card-label">rowsBetween</div>
+      <p>Physical rows — counts actual rows regardless of value. Always deterministic.</p>
+    </div>
+    <div class="card">
+      <div class="card-label">rangeBetween</div>
+      <p>Value range — includes all rows whose ORDER BY value falls within the numeric range. Ties included automatically.</p>
+    </div>
+  </div>
+  <div class="warn">When you use <code>orderBy</code> without an explicit frame, aggregation functions default to <code>rangeBetween(unboundedPreceding, currentRow)</code> — a running total. This surprises people. Ranking functions ignore the frame entirely.</div>
+</div>
+
+<div id="ranking" class="panel">
+  <h3>The three ranking functions</h3>
+  <p>All require <code>orderBy()</code> in the window spec. All ignore the frame.</p>
+
+<pre><span class="kw">from</span> pyspark.sql.functions <span class="kw">import</span> rank, dense_rank, row_number
+
+w = Window.<span class="fn">partitionBy</span>(<span class="st">"route_id"</span>).<span class="fn">orderBy</span>(<span class="st">"delay_sec"</span>)
+
+df.<span class="fn">withColumn</span>(<span class="st">"rank"</span>,         <span class="fn">rank</span>().<span class="fn">over</span>(w))
+  .<span class="fn">withColumn</span>(<span class="st">"dense_rank"</span>,   <span class="fn">dense_rank</span>().<span class="fn">over</span>(w))
+  .<span class="fn">withColumn</span>(<span class="st">"row_number"</span>,   <span class="fn">row_number</span>().<span class="fn">over</span>(w))</pre>
+
+  <h3>How they differ on ties</h3>
+  <p>Given delays of 30, 30, 60 seconds for route 381:</p>
+  <table>
+    <tr><th>delay_sec</th><th>rank()</th><th>dense_rank()</th><th>row_number()</th></tr>
+    <tr><td>30</td><td>1</td><td>1</td><td>1</td></tr>
+    <tr><td>30</td><td>1</td><td>1</td><td>2</td></tr>
+    <tr><td>60</td><td>3</td><td>2</td><td>3</td></tr>
+  </table>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="card-label">rank()</div>
+      <p>Ties get same rank. Next rank skips — gaps exist. <span class="pill pill-amber">1,1,3</span></p>
+    </div>
+    <div class="card">
+      <div class="card-label">dense_rank()</div>
+      <p>Ties get same rank. Next rank is consecutive — no gaps. <span class="pill pill-green">1,1,2</span></p>
+    </div>
+  </div>
+  <div class="card" style="margin-top:10px">
+    <div class="card-label">row_number()</div>
+    <p>Always unique, always sequential. Ties broken arbitrarily (non-deterministic without a tiebreaker in <code>orderBy</code>). <span class="pill pill-blue">1,2,3</span></p>
+  </div>
+
+  <hr class="sep">
+  <h3>Classic exam pattern: top-N per group</h3>
+<pre><span class="kw">from</span> pyspark.sql.functions <span class="kw">import</span> col
+
+w = Window.<span class="fn">partitionBy</span>(<span class="st">"route_id"</span>).<span class="fn">orderBy</span>(col(<span class="st">"delay_sec"</span>).<span class="fn">desc</span>())
+
+(df
+  .<span class="fn">withColumn</span>(<span class="st">"rn"</span>, <span class="fn">row_number</span>().<span class="fn">over</span>(w))
+  .<span class="fn">filter</span>(col(<span class="st">"rn"</span>) <= <span class="nb">3</span>)          <span class="cm"># top 3 most delayed per route</span>
+  .<span class="fn">drop</span>(<span class="st">"rn"</span>)
+)</pre>
+  <div class="good">Tineretului–Română Transit: top 3 most delayed trips per route per hour — classic window + filter pattern, directly useful for your Gold layer dashboard.</div>
+</div>
+
+<div id="navigation" class="panel">
+  <h3>lag and lead — looking backwards and forwards</h3>
+  <p><code>lag</code> looks back N rows. <code>lead</code> looks forward N rows. Both require <code>orderBy()</code>. Both return NULL at partition boundaries by default, or a default value you supply.</p>
+
+<pre><span class="kw">from</span> pyspark.sql.functions <span class="kw">import</span> lag, lead
+
+w = Window.<span class="fn">partitionBy</span>(<span class="st">"trip_id"</span>).<span class="fn">orderBy</span>(<span class="st">"stop_sequence"</span>)
+
+df.<span class="fn">withColumn</span>(<span class="st">"prev_arrival"</span>,  <span class="fn">lag</span>(<span class="st">"arrival_time"</span>,  <span class="nb">1</span>).<span class="fn">over</span>(w))
+  .<span class="fn">withColumn</span>(<span class="st">"next_arrival"</span>,  <span class="fn">lead</span>(<span class="st">"arrival_time"</span>, <span class="nb">1</span>).<span class="fn">over</span>(w))
+  .<span class="fn">withColumn</span>(<span class="st">"prev_or_zero"</span>, <span class="fn">lag</span>(<span class="st">"delay_sec"</span>, <span class="nb">1</span>, <span class="nb">0</span>).<span class="fn">over</span>(w))
+<span class="cm">#                                                  ^ default if no prior row</span></pre>
+
+  <h3>Signature</h3>
+<pre><span class="fn">lag</span>(col, offset=<span class="nb">1</span>, default=<span class="kw">None</span>)
+<span class="fn">lead</span>(col, offset=<span class="nb">1</span>, default=<span class="kw">None</span>)</pre>
+
+  <h3>What you can compute with lag/lead</h3>
+  <table>
+    <tr><th>Use case</th><th>Pattern</th></tr>
+    <tr><td>Time between stops</td><td><code>arrival_time - lag(arrival_time).over(w)</code></td></tr>
+    <tr><td>Delay change trip-to-trip</td><td><code>delay_sec - lag(delay_sec).over(w)</code></td></tr>
+    <tr><td>Is this the last stop?</td><td><code>lead(stop_id).over(w).isNull()</code></td></tr>
+    <tr><td>Session detection</td><td><code>lag(event_time).over(w)</code> then check gap > threshold</td></tr>
+  </table>
+
+  <div class="info">Oracle equivalent: identical syntax — <code>LAG(arrival_time, 1) OVER (PARTITION BY trip_id ORDER BY stop_sequence)</code>. This is one of the closest 1:1 mappings between Oracle and Spark.</div>
+
+  <hr class="sep">
+  <h3>Boundary behaviour — the trap</h3>
+  <div class="warn">At partition boundaries, <code>lag</code> on the first row and <code>lead</code> on the last row return NULL (or your default). If you then do arithmetic on that NULL — e.g. <code>arrival_time - lag(...)</code> — the result is NULL too. Always handle with <code>coalesce</code> or a default value.</div>
+
+<pre><span class="kw">from</span> pyspark.sql.functions <span class="kw">import</span> coalesce, lit
+
+df.<span class="fn">withColumn</span>(<span class="st">"gap_sec"</span>,
+    coalesce(
+        col(<span class="st">"arrival_time"</span>) - <span class="fn">lag</span>(<span class="st">"arrival_time"</span>, <span class="nb">1</span>).<span class="fn">over</span>(w),
+        <span class="fn">lit</span>(<span class="nb">0</span>)
+    )
+)</pre>
+</div>
+
+<div id="running" class="panel">
+  <h3>Running aggregations</h3>
+  <p>Any standard aggregation function (<code>sum</code>, <code>avg</code>, <code>min</code>, <code>max</code>, <code>count</code>) becomes a running/rolling aggregation when applied <code>.over(w)</code> with a frame.</p>
+
+  <h3>Running total (cumulative sum)</h3>
+<pre>w_cum = (Window
+    .<span class="fn">partitionBy</span>(<span class="st">"route_id"</span>)
+    .<span class="fn">orderBy</span>(<span class="st">"arrival_time"</span>)
+    .<span class="fn">rowsBetween</span>(Window.unboundedPreceding, Window.currentRow)
+)
+
+df.<span class="fn">withColumn</span>(<span class="st">"cumulative_delay"</span>, <span class="fn">sum</span>(<span class="st">"delay_sec"</span>).<span class="fn">over</span>(w_cum))</pre>
+
+  <h3>Rolling average (last N rows)</h3>
+<pre>w_roll = (Window
+    .<span class="fn">partitionBy</span>(<span class="st">"route_id"</span>)
+    .<span class="fn">orderBy</span>(<span class="st">"arrival_time"</span>)
+    .<span class="fn">rowsBetween</span>(-<span class="nb">2</span>, Window.currentRow)   <span class="cm"># current + 2 prior = 3-row rolling</span>
+)
+
+df.<span class="fn">withColumn</span>(<span class="st">"rolling_avg_delay"</span>, <span class="fn">avg</span>(<span class="st">"delay_sec"</span>).<span class="fn">over</span>(w_roll))</pre>
+
+  <h3>Running min/max</h3>
+<pre>df.<span class="fn">withColumn</span>(<span class="st">"worst_delay_so_far"</span>, <span class="fn">max</span>(<span class="st">"delay_sec"</span>).<span class="fn">over</span>(w_cum))
+  .<span class="fn">withColumn</span>(<span class="st">"best_delay_so_far"</span>,  <span class="fn">min</span>(<span class="st">"delay_sec"</span>).<span class="fn">over</span>(w_cum))</pre>
+
+  <hr class="sep">
+  <h3>Default frame — the hidden gotcha</h3>
+  <div class="warn">If you write <code>orderBy()</code> but no <code>rowsBetween()</code>/<code>rangeBetween()</code>, Spark defaults to <code>rangeBetween(unboundedPreceding, currentRow)</code>. For <code>sum</code> this gives a running total — which might be what you want, but surprises people who expected a partition-wide total. For a partition-wide total, use <code>rowsBetween(unboundedPreceding, unboundedFollowing)</code>.</div>
+
+  <table>
+    <tr><th>Intent</th><th>Frame</th></tr>
+    <tr><td>Running total up to current row</td><td><code>rowsBetween(unboundedPreceding, currentRow)</code></td></tr>
+    <tr><td>Whole partition total on every row</td><td><code>rowsBetween(unboundedPreceding, unboundedFollowing)</code></td></tr>
+    <tr><td>Rolling N rows</td><td><code>rowsBetween(-N+1, currentRow)</code></td></tr>
+    <tr><td>Centred window</td><td><code>rowsBetween(-N, N)</code></td></tr>
+  </table>
+
+  <div class="good">Count Electric use case: rolling 7-day average of new EV registrations per country — <code>partitionBy("country").orderBy("date").rowsBetween(-6, 0)</code>. Clean Gold layer metric, no UDF needed.</div>
+</div>
+
+<div id="oracle" class="panel">
+  <h3>Oracle / MSSQL → Spark mapping</h3>
+  <p>Window functions are one of the best-preserved concepts across platforms. The logic is identical; only the syntax wrapper differs.</p>
+
+  <table>
+    <tr><th>Oracle SQL</th><th>Spark equivalent</th></tr>
+    <tr><td><code>RANK() OVER (...)</code></td><td><code>rank().over(w)</code></td></tr>
+    <tr><td><code>DENSE_RANK() OVER (...)</code></td><td><code>dense_rank().over(w)</code></td></tr>
+    <tr><td><code>ROW_NUMBER() OVER (...)</code></td><td><code>row_number().over(w)</code></td></tr>
+    <tr><td><code>LAG(col, 1) OVER (...)</code></td><td><code>lag("col", 1).over(w)</code></td></tr>
+    <tr><td><code>LEAD(col, 1) OVER (...)</code></td><td><code>lead("col", 1).over(w)</code></td></tr>
+    <tr><td><code>SUM(col) OVER (...)</code></td><td><code>sum("col").over(w)</code></td></tr>
+    <tr><td><code>AVG(col) OVER (...)</code></td><td><code>avg("col").over(w)</code></td></tr>
+    <tr><td><code>PARTITION BY x</code></td><td><code>.partitionBy("x")</code></td></tr>
+    <tr><td><code>ORDER BY y</code></td><td><code>.orderBy("y")</code></td></tr>
+    <tr><td><code>ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW</code></td><td><code>.rowsBetween(Window.unboundedPreceding, Window.currentRow)</code></td></tr>
+    <tr><td><code>ROWS BETWEEN 2 PRECEDING AND CURRENT ROW</code></td><td><code>.rowsBetween(-2, Window.currentRow)</code></td></tr>
+  </table>
+
+  <hr class="sep">
+  <h3>Key difference: Spark separates spec from function</h3>
+  <p>In Oracle you write everything inline: <code>RANK() OVER (PARTITION BY x ORDER BY y)</code>. In Spark you build the spec as a reusable object and attach it with <code>.over(w)</code>. Same window spec can be reused across multiple function calls — cleaner for complex pipelines.</p>
+<pre>w = Window.<span class="fn">partitionBy</span>(<span class="st">"route_id"</span>).<span class="fn">orderBy</span>(<span class="st">"arrival_time"</span>)
+
+df.<span class="fn">withColumn</span>(<span class="st">"rn"</span>,    <span class="fn">row_number</span>().<span class="fn">over</span>(w))
+  .<span class="fn">withColumn</span>(<span class="st">"prev"</span>,  <span class="fn">lag</span>(<span class="st">"delay_sec"</span>).<span class="fn">over</span>(w))
+  .<span class="fn">withColumn</span>(<span class="st">"cumsum"</span>, <span class="fn">sum</span>(<span class="st">"delay_sec"</span>).<span class="fn">over</span>(w))
+<span class="cm"># w defined once, used three times</span></pre>
+</div>
+
+<div id="quiz" class="panel">
+  <div class="score-bar"><div class="score-fill" id="score-fill" style="width:0%"></div></div>
+  <div id="quiz-container"></div>
+</div>
+
+<script>
+const questions = [
+  {
+    q:"You write Window.partitionBy('route_id').orderBy('arrival_time') with no frame clause, then apply sum('delay_sec').over(w). What does Spark compute?",
+    choices:["Sum of all delay_sec values in the entire DataFrame","Sum of all delay_sec values within the route_id partition (partition total)","A running cumulative sum up to the current row within each partition","A rolling 3-row average"],
+    answer:2,
+    exp:"When orderBy() is present but no frame is specified, aggregation functions default to rangeBetween(unboundedPreceding, currentRow) — a running total up to the current row. To get a partition-wide total on every row, you must explicitly set rowsBetween(unboundedPreceding, unboundedFollowing)."
+  },
+  {
+    q:"Given delays [30, 30, 60] ordered ascending for one partition, what does dense_rank() return for the three rows?",
+    choices:["1, 1, 3","1, 2, 3","1, 1, 2","2, 2, 3"],
+    answer:2,
+    exp:"dense_rank() assigns the same rank to ties and uses consecutive integers with no gaps. Both 30s get rank 1, then 60 gets rank 2. Compare to rank() which would give 1,1,3 (skipping 2 after the tie)."
+  },
+  {
+    q:"You need a unique sequential number per row within each trip_id, ordered by stop_sequence. Which function do you use?",
+    choices:["rank()","dense_rank()","row_number()","count().over(w)"],
+    answer:2,
+    exp:"row_number() always produces a unique integer per row — no ties, no gaps. rank() and dense_rank() assign the same value to ties. For a guaranteed unique row identifier within a partition, row_number() is the correct choice."
+  },
+  {
+    q:"lag('arrival_time', 1).over(w) on the first row of a partition returns:",
+    choices:["0","The last row's value from the previous partition","NULL (or the default value if supplied)","An exception is raised"],
+    answer:2,
+    exp:"lag() on the first row of a partition has no prior row to look back to, so it returns NULL by default. You can supply a third argument as a default value — lag('col', 1, 0) — to replace that NULL with 0. Arithmetic on the NULL result (e.g. subtraction) will also produce NULL."
+  },
+  {
+    q:"What is the Spark equivalent of Oracle's ROWS BETWEEN 3 PRECEDING AND CURRENT ROW?",
+    choices:[".rowsBetween(-3, 0)",".rowsBetween(Window.unboundedPreceding, 3)",".rangeBetween(-3, Window.currentRow)",".rowsBetween(-3, Window.currentRow)"],
+    answer:3,
+    exp:"Window.currentRow is the constant for the current row position. Negative integers represent rows before the current row. So rowsBetween(-3, Window.currentRow) means: include 3 rows before current row through current row — a 4-row rolling window. Using plain 0 also works for currentRow, but Window.currentRow is more explicit and readable."
+  },
+  {
+    q:"You want the worst (maximum) delay seen so far for each trip, cumulatively ordered by stop_sequence. Which frame do you use with max('delay_sec').over(w)?",
+    choices:[".rowsBetween(Window.unboundedPreceding, Window.unboundedFollowing)",".rowsBetween(-1, Window.currentRow)",".rowsBetween(Window.unboundedPreceding, Window.currentRow)",".rangeBetween(0, Window.unboundedFollowing)"],
+    answer:2,
+    exp:"unboundedPreceding to currentRow gives you everything from the start of the partition up to the current row — a cumulative/running calculation. Applying max() over this frame gives the maximum seen so far at each row. unboundedPreceding to unboundedFollowing would give the overall max for the whole partition on every row."
+  },
+  {
+    q:"In a top-3-per-route query, why is row_number() preferred over rank() for the filter step?",
+    choices:["row_number() is faster than rank()","rank() requires a rangeBetween frame","rank() can produce more than 3 rows per partition when ties exist at position 3","row_number() handles NULLs better"],
+    answer:2,
+    exp:"If two rows tie at position 3, rank() assigns both rank 3 — so filtering rank <= 3 returns 4 rows for that partition. row_number() always assigns a unique value, so filtering rn <= 3 guarantees exactly 3 rows. The tradeoff: row_number() breaks ties arbitrarily, so add a tiebreaker column to orderBy() for deterministic results."
+  },
+  {
+    q:"What is the key structural difference between how Oracle and Spark express window functions?",
+    choices:["Oracle supports lag/lead; Spark does not","Spark requires a separate Window spec object reused via .over(w); Oracle writes the spec inline per function call","Spark window functions require a UDF wrapper","Oracle uses rowsBetween; Spark uses only rangeBetween"],
+    answer:1,
+    exp:"In Oracle you write RANK() OVER (PARTITION BY x ORDER BY y) inline. In Spark you build a Window spec as a reusable Python object (w = Window.partitionBy().orderBy()) and attach it to any function with .over(w). The same spec can be used by row_number(), lag(), sum() etc. in the same chain — cleaner for complex pipelines."
+  }
+];
+
+let current=0, answered=new Array(questions.length).fill(null);
+
+function renderQ(){
+  const {q,choices,answer,exp}=questions[current];
+  const av=answered[current];
+  const score=answered.filter((v,i)=>v===questions[i].answer).length;
+  const ta=answered.filter(v=>v!==null).length;
+  document.getElementById('score-fill').style.width=ta?Math.round(score/ta*100)+'%':'0%';
+  document.getElementById('quiz-container').innerHTML=`
+    <div style="padding:6px 0 12px">
+      <div style="font-size:14px;font-weight:500;margin-bottom:12px;line-height:1.5">${current+1}. ${q}</div>
+      <div>${choices.map((c,i)=>{
+        let cls='choice';
+        if(av!==null){cls+=' locked';if(i===answer)cls+=' correct';else if(i===av&&i!==answer)cls+=' wrong';}
+        return `<button class="${cls}" onclick="pick(${i})">${c}</button>`;
+      }).join('')}</div>
+      <div class="explanation" id="expl" style="display:${av!==null?'block':'none'}">${exp}</div>
+      <div class="q-nav">
+        <span class="q-counter">${current+1} / ${questions.length}</span>
+        <button class="nav-btn" onclick="nextQ()" style="display:${av!==null?'inline-block':'none'}">Next →</button>
+      </div>
+    </div>`;
+}
+
+function pick(i){
+  if(answered[current]!==null)return;
+  answered[current]=i;
+  renderQ();
+}
+
+function nextQ(){
+  if(current<questions.length-1){current++;renderQ();}
+  else{
+    const score=answered.filter((v,i)=>v===questions[i].answer).length;
+    document.getElementById('score-fill').style.width=Math.round(score/questions.length*100)+'%';
+    document.getElementById('quiz-container').innerHTML=`<div style="padding:1rem 0;text-align:center"><p style="font-size:22px;font-weight:500;margin-bottom:8px">${score}/${questions.length}</p><p style="color:var(--color-text-secondary);margin-bottom:16px">${score>=7?'Window functions solid — DLT next.':score>=5?'Good — review the frame defaults and rank vs row_number distinction.':'Re-read the Window spec and Ranking tabs before moving on.'}</p><button class="nav-btn" onclick="restart()">Restart quiz</button></div>`;
+  }
+}
+
+function restart(){current=0;answered=new Array(questions.length).fill(null);renderQ();}
+
+function switchTab(id){
+  const ids=['window-spec','ranking','navigation','running','oracle','quiz'];
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',ids[i]===id));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+renderQ();
+</script>

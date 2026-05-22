@@ -81,7 +81,7 @@
       <span class="deck-icon">⚡</span>
       <span>
         <span class="deck-name">Daily Quick Checks</span>
-        <span class="deck-sub">40+ questions · Days 8 – 11</span>
+        <span class="deck-sub">64 questions · Days 8 – 14</span>
       </span>
     </button>
   </div>
@@ -331,7 +331,7 @@ const decks = {
   },
 
   daily: {
-    headerSub: "48 questions · Days 8 – 12 · added as the week progresses",
+    headerSub: "64 questions · Days 8 – 14 · added as the week progresses",
     passScore: null,
     topics: [
       { id:"d8-agg", label:"Day 8 · Aggregations", day:"Day 8",
@@ -527,7 +527,7 @@ const decks = {
             ans:2,
             exp:"<strong>C.</strong> <code>explode()</code> is the Parquet equivalent of an Oracle 1-to-many JOIN — it takes the array in one cell and produces one row per element, matching the shape of the normalized Oracle result. <code>collect_list()</code> is the inverse: packs one row per phone back into an array (GROUP BY → collect)." }
         ]
-      }
+      },
       { id:"d12-udf", label:"Day 12 · UDFs", day:"Day 12",
         questions:[
           { q:"@udf(returnType=StringType()) wraps a function that returns None for null input. What does Spark do when it encounters a NULL row?",
@@ -562,6 +562,108 @@ const decks = {
             opts:["Yes — Arrow keeps execution inside the JVM boundary","No — both Python UDFs and Pandas UDFs break whole-stage codegen","Only unregistered UDFs break whole-stage codegen","Whole-stage codegen only applies to joins, not UDFs"],
             ans:1,
             exp:"<strong>B.</strong> Whole-stage codegen fuses multiple Spark operators into a single JVM bytecode method. Any Python UDF — including Pandas UDFs — breaks this fusion because execution must leave the JVM and enter the Python interpreter. Arrow reduces serialisation cost, but the codegen boundary break is the same." }
+        ]
+      },
+      { id:"d13-win", label:"Day 13 · Window Functions", day:"Day 13",
+        questions:[
+          { q:"You write Window.partitionBy('route_id').orderBy('arrival_time') with no frame clause, then apply F.sum('delay_sec').over(w). What does Spark compute?",
+            opts:["Sum of all delay_sec values in the entire DataFrame",
+                  "Sum of all delay_sec values within the route_id partition (partition total)",
+                  "A running cumulative sum up to the current row within each partition",
+                  "A rolling 3-row average"],
+            ans:2,
+            exp:"<strong>C.</strong> When <code>orderBy()</code> is present but no frame is specified, aggregation functions default to <code>rangeBetween(unboundedPreceding, currentRow)</code> — a running total up to the current row. To get a partition-wide total on every row, explicitly set <code>rowsBetween(unboundedPreceding, unboundedFollowing)</code>." },
+          { q:"Given delays [30, 30, 60] ordered ascending in one partition, what does dense_rank() return for the three rows?",
+            opts:["1, 1, 3","1, 2, 3","1, 1, 2","2, 2, 3"],
+            ans:2,
+            exp:"<strong>C.</strong> <code>dense_rank()</code> assigns the same rank to ties with no gaps. Both 30s get rank 1, then 60 gets rank 2. Compare: <code>rank()</code> gives 1,1,3 (skips 2 after the tie); <code>row_number()</code> gives 1,2,3 (always unique)." },
+          { q:"You need a unique sequential number per row within each trip_id, ordered by stop_sequence. Which function guarantees uniqueness?",
+            opts:["rank()","dense_rank()","row_number()","count().over(w)"],
+            code:true, ans:2,
+            exp:"<strong>C.</strong> <code>row_number()</code> always produces a unique integer per row — no ties, no gaps. <code>rank()</code> and <code>dense_rank()</code> assign the same value to ties. For a guaranteed unique identifier within a partition, <code>row_number()</code> is the correct choice." },
+          { q:"lag('arrival_time', 1).over(w) on the FIRST row of a partition returns:",
+            opts:["0","The last value from the previous partition","NULL (or the default value if supplied as a third argument)","An exception is raised"],
+            code:true, ans:2,
+            exp:"<strong>C.</strong> <code>lag()</code> on the first row of a partition has no prior row, so it returns NULL by default. Supply a third argument — <code>lag('col', 1, 0)</code> — to replace NULL with 0. Arithmetic on the NULL result also produces NULL — use <code>coalesce()</code> to guard against this." },
+          { q:"What is the Spark equivalent of Oracle's ROWS BETWEEN 3 PRECEDING AND CURRENT ROW?",
+            opts:[".rowsBetween(-3, 0)",".rowsBetween(Window.unboundedPreceding, 3)",".rangeBetween(-3, Window.currentRow)",".rowsBetween(-3, Window.currentRow)"],
+            code:true, ans:3,
+            exp:"<strong>D.</strong> <code>Window.currentRow</code> is the constant for the current row. Negative integers are rows before current. <code>rowsBetween(-3, Window.currentRow)</code> = 3 rows before through current = a 4-row rolling window. Using plain <code>0</code> also works for <code>currentRow</code>, but the constant is more explicit." },
+          { q:"You want the worst (maximum) delay seen so far per trip, cumulative by stop_sequence. Which frame do you use with max('delay_sec').over(w)?",
+            opts:[".rowsBetween(Window.unboundedPreceding, Window.unboundedFollowing)",".rowsBetween(-1, Window.currentRow)",".rowsBetween(Window.unboundedPreceding, Window.currentRow)",".rangeBetween(0, Window.unboundedFollowing)"],
+            code:true, ans:2,
+            exp:"<strong>C.</strong> <code>unboundedPreceding</code> to <code>currentRow</code> gives everything from the start of the partition through the current row — a cumulative calculation. <code>max()</code> over this frame gives the worst delay seen so far. <code>unboundedPreceding</code> to <code>unboundedFollowing</code> would give the overall max for the whole partition on every row." },
+          { q:"In a top-3-per-route query, why is row_number() preferred over rank() for the filter step?",
+            opts:["row_number() is faster than rank()",
+                  "rank() requires a rangeBetween frame",
+                  "rank() can produce more than 3 rows per partition when ties exist at position 3",
+                  "row_number() handles NULLs better"],
+            ans:2,
+            exp:"<strong>C.</strong> If two rows tie at position 3, <code>rank()</code> assigns both rank 3 — filtering <code>rank &lt;= 3</code> returns 4 rows for that partition. <code>row_number()</code> always assigns a unique value, so filtering <code>rn &lt;= 3</code> guarantees exactly 3 rows. Add a tiebreaker column to <code>orderBy()</code> for deterministic results." },
+          { q:"What is the key structural difference between how Oracle and Spark express window functions?",
+            opts:["Oracle supports lag/lead; Spark does not",
+                  "Spark builds a reusable Window spec object attached via .over(w); Oracle writes the spec inline per function call",
+                  "Spark window functions require a UDF wrapper",
+                  "Oracle uses rowsBetween; Spark uses only rangeBetween"],
+            code:true, ans:1,
+            exp:"<strong>B.</strong> In Oracle you write <code>RANK() OVER (PARTITION BY x ORDER BY y)</code> inline. In Spark you build a reusable <code>Window</code> spec object and attach it with <code>.over(w)</code>. The same spec can be shared across <code>row_number()</code>, <code>lag()</code>, and <code>sum()</code> in the same chain — cleaner for complex pipelines." }
+        ]
+      },
+      { id:"d14-cache", label:"Day 14 · Caching", day:"Day 14",
+        questions:[
+          { q:"You call df.cache(). When is the data actually written to the cache?",
+            opts:["Immediately when cache() is called",
+                  "On the next transformation applied to df",
+                  "On the first action triggered on df after cache()",
+                  "When the SparkSession is created"],
+            code:true, ans:2,
+            exp:"<strong>C.</strong> <code>cache()</code> and <code>persist()</code> are lazy — they mark the DataFrame as cacheable but store nothing immediately. The data is computed and written to cache on the first action (<code>count</code>, <code>show</code>, <code>write</code>, etc.) that triggers execution. Idiomatic pattern: <code>df.cache(); df.count()</code> to force immediate materialisation." },
+          { q:"What is the difference between df.cache() and df.persist()?",
+            opts:["cache() uses MEMORY_ONLY; persist() uses MEMORY_AND_DISK",
+                  "cache() is shorthand for persist(MEMORY_AND_DISK); persist() lets you specify the storage level",
+                  "cache() works on DataFrames only; persist() works on RDDs only",
+                  "cache() is synchronous; persist() is asynchronous"],
+            code:true, ans:1,
+            exp:"<strong>B.</strong> <code>cache()</code> is exactly equivalent to <code>persist(StorageLevel.MEMORY_AND_DISK)</code> — a convenience shorthand. <code>persist()</code> gives full control to specify any <code>StorageLevel</code>. Both work on DataFrames and RDDs." },
+          { q:"You cache with MEMORY_ONLY and executor memory fills up. What happens to the evicted partition?",
+            opts:["It spills to disk automatically",
+                  "It is dropped — Spark recomputes it from lineage on next access",
+                  "An OutOfMemoryError is thrown",
+                  "The job pauses until memory is freed"],
+            ans:1,
+            exp:"<strong>B.</strong> <code>MEMORY_ONLY</code> has no disk fallback. When memory fills and a partition is evicted under LRU policy, it is dropped. On next access Spark recomputes it from lineage. <code>MEMORY_AND_DISK</code> avoids this by spilling evicted partitions to disk instead of dropping them." },
+          { q:"Which storage level stores data as serialised byte arrays in memory with no disk fallback?",
+            opts:["MEMORY_ONLY","MEMORY_AND_DISK","MEMORY_ONLY_SER","DISK_ONLY"],
+            ans:2,
+            exp:"<strong>C.</strong> <code>MEMORY_ONLY_SER</code> stores data as compact byte arrays in memory only. It uses significantly less RAM than <code>MEMORY_ONLY</code> (which stores Java objects) but costs CPU on every access to deserialise. Use it when memory is tight but you want to avoid disk I/O." },
+          { q:"In Databricks, what does the Delta cache store and where?",
+            opts:["Computed DataFrame results in executor JVM heap",
+                  "Raw Parquet/Delta files on worker local SSD, automatically",
+                  "Aggregation results in driver memory",
+                  "Shuffle output on HDFS"],
+            ans:1,
+            exp:"<strong>B.</strong> The Delta cache is a Databricks-specific layer that automatically caches raw Parquet and Delta files on worker local NVMe SSD. It is transparent — no API to call. It persists across jobs on the same cluster, unlike Spark's DataFrame cache which is session-scoped." },
+          { q:"You read a Delta table, run an expensive 4-way join, then feed the result to three aggregations. Where is caching most beneficial?",
+            opts:["Cache the raw Delta table reads before the join",
+                  "Cache the result of the 4-way join before the three aggregations",
+                  "Cache each of the three aggregation results",
+                  "Do not cache — Delta cache handles everything"],
+            ans:1,
+            exp:"<strong>B.</strong> Cache after the expensive step — the 4-way join — so the three downstream aggregations reuse it without replaying the join. Caching the raw Delta reads is less valuable because the Delta cache handles file-level caching. Caching aggregation outputs is wasteful if each is used only once." },
+          { q:"You cache a DataFrame, run analyses, then the underlying Delta table gets new data. What should you do?",
+            opts:["The cache auto-refreshes when Delta files change",
+                  "Call df.refresh() to sync the cache",
+                  "Call df.unpersist() and re-read the table to get fresh data",
+                  "Nothing — Spark detects stale caches automatically"],
+            code:true, ans:2,
+            exp:"<strong>C.</strong> Cached DataFrames are snapshots — they do not update when source data changes. There is no auto-refresh or <code>df.refresh()</code>. You must call <code>unpersist()</code> to release the stale cache, then re-read the source. This is a common cause of subtle data quality bugs in long-running notebooks." },
+          { q:"Which situation is caching most likely to HURT rather than help?",
+            opts:["An iterative ML training loop reading the same DataFrame 20 times",
+                  "A DataFrame used in a join followed by three downstream aggregations",
+                  "A DataFrame read once and written to Delta in a single action",
+                  "Interactive notebook exploration with many .show() calls on a cleaned DataFrame"],
+            ans:2,
+            exp:"<strong>C.</strong> If a DataFrame is consumed by only one action — read once, written once — there is nothing to reuse. Caching wastes memory allocation and the time to write to cache on first access. Caching only pays off when the same computed result is needed by multiple downstream actions." }
         ]
       }
     ]

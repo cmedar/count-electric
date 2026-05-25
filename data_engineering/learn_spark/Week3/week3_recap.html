@@ -1,0 +1,1185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Week 3 Cheatsheet — Batch Pipelines, Performance &amp; Structured Streaming</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f5f4ed;
+    --bg2: #eae9e2;
+    --ink: #3d3d3a;
+    --muted: #73726c;
+    --accent: #e06c2b;
+    --blue: #2563eb;
+    --green: #16a34a;
+    --red: #dc2626;
+    --purple: #7c3aed;
+    --teal: #0891b2;
+    --border: #d4d2ca;
+    --code-bg: #282c34;
+    --code-fg: #abb2bf;
+    --tab-active: #e06c2b;
+    --color-border-secondary: #d4d2ca;
+    --color-text-info: #0891b2;
+    --color-border-info: #0891b2;
+    --color-background-info: #e0f7fa;
+    --color-background-primary: #fff;
+    --color-background-secondary: #f5f4ed;
+    --color-text-primary: #3d3d3a;
+    --color-text-secondary: #73726c;
+    --color-text-tertiary: #a0a09a;
+    --color-text-danger: #dc2626;
+    --color-text-success: #16a34a;
+    --color-border-success: #16a34a;
+    --color-border-danger: #dc2626;
+    --color-background-success: #f0fdf4;
+    --border-radius-md: 6px;
+    --font-mono: 'Fira Code', 'Cascadia Code', Menlo, monospace;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  header {
+    background: var(--ink);
+    color: #f5f4ed;
+    padding: 20px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  header h1 { font-size: 1.3rem; font-weight: 700; letter-spacing: -0.02em; }
+  header p  { font-size: 0.82rem; color: #aaa; }
+  .badge {
+    background: var(--accent);
+    color: #fff;
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 2px 10px;
+    border-radius: 20px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  /* Tab bar */
+  .tabs {
+    display: flex;
+    gap: 0;
+    background: var(--bg2);
+    border-bottom: 2px solid var(--border);
+    padding: 0 24px;
+    overflow-x: auto;
+  }
+  .tab-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 14px 20px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--muted);
+    white-space: nowrap;
+    border-bottom: 3px solid transparent;
+    margin-bottom: -2px;
+    transition: color 0.15s, border-color 0.15s;
+  }
+  .tab-btn:hover { color: var(--ink); }
+  .tab-btn.active { color: var(--tab-active); border-bottom-color: var(--tab-active); }
+
+  /* Content */
+  .tab-panel { display: none; padding: 28px 32px 48px; max-width: 960px; }
+  .tab-panel.active { display: block; }
+
+  h2 { font-size: 1.25rem; font-weight: 700; margin-bottom: 16px; color: var(--ink); }
+  h3 { font-size: 1rem; font-weight: 700; margin: 24px 0 10px; color: var(--ink); }
+  p  { margin-bottom: 10px; color: var(--ink); font-size: 0.93rem; }
+
+  /* Cards */
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+  .card {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 18px;
+  }
+  .card-title {
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .card-body { font-size: 0.9rem; }
+  .card.accent { border-left: 4px solid var(--accent); }
+  .card.blue   { border-left: 4px solid var(--blue); }
+  .card.green  { border-left: 4px solid var(--green); }
+  .card.purple { border-left: 4px solid var(--purple); }
+  .card.teal   { border-left: 4px solid var(--teal); }
+  .card.red    { border-left: 4px solid var(--red); }
+
+  /* Comparison tables */
+  .table-wrap { overflow-x: auto; margin-bottom: 24px; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  th {
+    background: var(--bg2);
+    padding: 10px 14px;
+    text-align: left;
+    font-weight: 700;
+    color: var(--ink);
+    font-size: 0.82rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  td { padding: 9px 14px; border-top: 1px solid var(--border); vertical-align: top; }
+  tr:hover td { background: #fafaf7; }
+  .tag {
+    display: inline-block;
+    padding: 1px 8px;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+  .tag-green  { background: #dcfce7; color: #15803d; }
+  .tag-red    { background: #fee2e2; color: #b91c1c; }
+  .tag-blue   { background: #dbeafe; color: #1d4ed8; }
+  .tag-orange { background: #ffedd5; color: #c2410c; }
+  .tag-purple { background: #ede9fe; color: #6d28d9; }
+
+  /* Code blocks */
+  pre {
+    background: var(--code-bg);
+    color: var(--code-fg);
+    border-radius: 8px;
+    padding: 16px 18px;
+    font-family: "Fira Code", "Cascadia Code", "JetBrains Mono", Menlo, monospace;
+    font-size: 0.82rem;
+    line-height: 1.65;
+    overflow-x: auto;
+    margin-bottom: 16px;
+  }
+  .kw   { color: #c678dd; }
+  .fn   { color: #61afef; }
+  .str  { color: #98c379; }
+  .num  { color: #d19a66; }
+  .cm   { color: #5c6370; font-style: italic; }
+  .op   { color: #56b6c2; }
+  .cls  { color: #e5c07b; }
+
+  /* Callout boxes */
+  .callout {
+    border-left: 4px solid var(--accent);
+    background: #fff7f0;
+    border-radius: 0 8px 8px 0;
+    padding: 12px 16px;
+    margin-bottom: 16px;
+    font-size: 0.9rem;
+  }
+  .callout.info  { border-color: var(--blue);   background: #eff6ff; }
+  .callout.warn  { border-color: #f59e0b;        background: #fffbeb; }
+  .callout.tip   { border-color: var(--green);   background: #f0fdf4; }
+  .callout strong { font-weight: 700; }
+
+  /* Exam tip pills */
+  .tip-list { list-style: none; display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+  .tip-list li {
+    display: block;
+    position: relative;
+    padding: 10px 14px 10px 32px;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 0.9rem;
+    line-height: 1.6;
+  }
+  .tip-list li::before {
+    content: "\2192";
+    position: absolute;
+    left: 12px;
+    top: 11px;
+    color: var(--accent);
+    font-weight: 700;
+    font-size: 0.85rem;
+  }
+
+  /* Section quick-links */
+  .section-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 22px;
+  }
+  .section-links a {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 3px 12px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--muted);
+    text-decoration: none;
+    transition: background 0.12s;
+  }
+  .section-links a:hover { background: #e0dfda; color: var(--ink); }
+
+  /* Memory anchor offset */
+  [id] { scroll-margin-top: 16px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Week 3 Cheatsheet &#8212; Batch Pipelines, Performance &amp; Structured Streaming</h1>
+    <p>Medallion Architecture &#183; Spark UI &#183; Memory &#183; Pandas API on Spark &#183; Streaming &#183; Stateful &#183; Exam Tips</p>
+  </div>
+  <span class="badge">Databricks Certified DE Associate</span>
+</header>
+
+<nav class="tabs" role="tablist">
+  <button class="tab-btn active" role="tab" onclick="switchTab('med')">Medallion</button>
+  <button class="tab-btn" role="tab" onclick="switchTab('ui')">Spark UI</button>
+  <button class="tab-btn" role="tab" onclick="switchTab('mem')">Memory</button>
+  <button class="tab-btn" role="tab" onclick="switchTab('pandas')">Pandas API</button>
+  <button class="tab-btn" role="tab" onclick="switchTab('stream')">Streaming</button>
+  <button class="tab-btn" role="tab" onclick="switchTab('stateful')">Stateful</button>
+  <button class="tab-btn" role="tab" onclick="switchTab('tips')">Exam Tips</button>
+</nav>
+
+<!-- ===========================================================
+     TAB 1: Medallion Architecture
+=========================================================== -->
+<section class="tab-panel active" id="panel-med">
+  <div class="section-links">
+    <a href="#med-layers">Bronze / Silver / Gold</a>
+    <a href="#med-idempotent">Idempotent writes</a>
+    <a href="#med-schema">Schema enforcement</a>
+    <a href="#med-dedup">Deduplication</a>
+    <a href="#med-compare">Layer comparison</a>
+  </div>
+
+  <h2>Medallion Architecture</h2>
+
+  <h3 id="med-layers">The Three Layers</h3>
+  <div class="card-grid">
+    <div class="card accent">
+      <div class="card-title">Bronze (Raw)</div>
+      <div class="card-body">Exact copy of source data. Append-only. Schema-on-read. No transformations. Preserves history for reprocessing.</div>
+    </div>
+    <div class="card blue">
+      <div class="card-title">Silver (Cleaned)</div>
+      <div class="card-body">Validated, type-cast, deduplicated. Schema enforced. Joins are resolved here. Quality checks applied.</div>
+    </div>
+    <div class="card green">
+      <div class="card-title">Gold (Aggregated)</div>
+      <div class="card-body">Business-level aggregations, KPIs, denormalized. Optimized for BI tools and reporting. Read-heavy.</div>
+    </div>
+  </div>
+
+  <div class="callout info">
+    <strong>Key principle:</strong> Each layer is a <em>read-optimized</em> view of the previous. Bronze survives source outages; Silver enables downstream teams; Gold drives dashboards.
+  </div>
+
+  <h3 id="med-idempotent">Idempotent Writes</h3>
+  <p>An idempotent pipeline produces the same result whether run once or multiple times. The pattern uses <code>overwrite</code> mode combined with <code>partitionBy</code>.</p>
+  <pre><span class="cm"># Overwrite only the affected partitions — not the whole table</span>
+df.<span class="fn">write</span> \
+  .<span class="fn">mode</span>(<span class="str">"overwrite"</span>) \
+  .<span class="fn">partitionBy</span>(<span class="str">"year"</span>, <span class="str">"month"</span>) \
+  .<span class="fn">parquet</span>(<span class="str">"/mnt/silver/orders"</span>)
+
+<span class="cm"># Delta: MERGE is the preferred idempotent pattern</span>
+<span class="kw">from</span> delta.tables <span class="kw">import</span> DeltaTable
+target = DeltaTable.<span class="fn">forPath</span>(spark, <span class="str">"/mnt/silver/orders"</span>)
+target.<span class="fn">alias</span>(<span class="str">"t"</span>).<span class="fn">merge</span>(
+    df.<span class="fn">alias</span>(<span class="str">"s"</span>),
+    <span class="str">"t.order_id = s.order_id"</span>
+).<span class="fn">whenMatchedUpdateAll</span>().<span class="fn">whenNotMatchedInsertAll</span>().<span class="fn">execute</span>()</pre>
+
+  <div class="callout warn">
+    <strong>Trap:</strong> <code>mode("overwrite")</code> alone on a non-partitioned table <em>replaces the whole table</em> on every run. Always combine with <code>partitionBy</code> or use Delta MERGE.
+  </div>
+
+  <h3 id="med-schema">Schema Enforcement vs Evolution</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Feature</th><th>Default Behavior</th><th>How to change</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Schema enforcement</td>
+          <td><span class="tag tag-green">ON</span> — writes fail if schema doesn't match</td>
+          <td>Set <code>mergeSchema=True</code> to allow evolution</td>
+        </tr>
+        <tr>
+          <td>Schema evolution</td>
+          <td><span class="tag tag-red">OFF</span> — new columns are rejected</td>
+          <td><code>.option("mergeSchema","true")</code> or <code>spark.databricks.delta.schema.autoMerge=true</code></td>
+        </tr>
+        <tr>
+          <td>Column rename</td>
+          <td>Not supported by default</td>
+          <td>Enable column mapping: <code>ALTER TABLE ... SET TBLPROPERTIES ('delta.columnMapping.mode'='name')</code></td>
+        </tr>
+        <tr>
+          <td>Schema-on-read</td>
+          <td>Bronze layer raw formats (JSON, CSV)</td>
+          <td>Use <code>spark.read.schema(schema).json(...)</code> or infer at query time</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 id="med-dedup">Deduplication with row_number()</h3>
+  <pre><span class="kw">from</span> pyspark.sql <span class="kw">import</span> functions <span class="kw">as</span> F, Window
+
+w = Window.<span class="fn">partitionBy</span>(<span class="str">"order_id"</span>).<span class="fn">orderBy</span>(F.<span class="fn">desc</span>(<span class="str">"updated_at"</span>))
+
+silver_df = bronze_df \
+  .<span class="fn">withColumn</span>(<span class="str">"rn"</span>, F.<span class="fn">row_number</span>().<span class="fn">over</span>(w)) \
+  .<span class="fn">filter</span>(<span class="str">"rn = 1"</span>) \
+  .<span class="fn">drop</span>(<span class="str">"rn"</span>)</pre>
+
+  <div class="callout tip">
+    <strong>Why row_number() not dropDuplicates():</strong> <code>dropDuplicates()</code> keeps an arbitrary row when there are duplicates. <code>row_number()</code> lets you pick the <em>latest</em> (or any deterministic) version.
+  </div>
+
+  <h3 id="med-compare">Layer Comparison Table</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Property</th><th>Bronze</th><th>Silver</th><th>Gold</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Write mode</td><td>Append-only</td><td>Overwrite / MERGE</td><td>Overwrite / MERGE</td></tr>
+        <tr><td>Schema</td><td>Schema-on-read</td><td>Enforced</td><td>Enforced</td></tr>
+        <tr><td>Duplicates</td><td>Allowed</td><td>Removed</td><td>N/A (aggregated)</td></tr>
+        <tr><td>Latency</td><td>Lowest</td><td>Medium</td><td>Highest (most joins)</td></tr>
+        <tr><td>Consumers</td><td>Reprocessing pipelines</td><td>Data engineers</td><td>BI tools, analysts</td></tr>
+        <tr><td>Storage format</td><td>Raw (JSON/CSV) or Delta</td><td>Delta</td><td>Delta</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ===========================================================
+     TAB 2: Spark UI
+=========================================================== -->
+<section class="tab-panel" id="panel-ui">
+  <div class="section-links">
+    <a href="#ui-tabs">UI Tabs overview</a>
+    <a href="#ui-plan">explain() modes</a>
+    <a href="#ui-nodes">Physical plan nodes</a>
+    <a href="#ui-aqe">AQE</a>
+    <a href="#ui-skew">Data skew</a>
+  </div>
+
+  <h2>Spark UI &amp; Performance Debugging</h2>
+
+  <h3 id="ui-tabs">Spark UI Tabs</h3>
+  <div class="card-grid">
+    <div class="card accent">
+      <div class="card-title">Jobs</div>
+      <div class="card-body">One job per action (<code>count()</code>, <code>write()</code>). Shows duration and stages. Entry point for performance drill-down.</div>
+    </div>
+    <div class="card blue">
+      <div class="card-title">Stages</div>
+      <div class="card-body">One stage per shuffle boundary. Shows task distribution, spill, skew. Click to see the DAG and stage metrics.</div>
+    </div>
+    <div class="card green">
+      <div class="card-title">Tasks</div>
+      <div class="card-body">Lowest level. Shows per-task time, records read/written, shuffle read/write bytes, GC time. Key for skew detection.</div>
+    </div>
+    <div class="card purple">
+      <div class="card-title">SQL / DataFrame</div>
+      <div class="card-body">Query plan visualization with metrics. Shows Exchange, Sort, BroadcastHashJoin nodes and their row counts.</div>
+    </div>
+    <div class="card teal">
+      <div class="card-title">Storage</div>
+      <div class="card-body">Cached RDDs and DataFrames. Shows storage level, fraction cached, size in memory vs disk.</div>
+    </div>
+    <div class="card red">
+      <div class="card-title">Executors</div>
+      <div class="card-body">Per-executor memory, GC time, tasks completed/failed. Use to spot memory pressure or lost executors.</div>
+    </div>
+  </div>
+
+  <div class="callout info">
+    <strong>Exam focus:</strong> The <strong>Tasks</strong> tab reveals data skew — look for one task taking 10&#215; longer than others with far more records.
+  </div>
+
+  <h3 id="ui-plan">explain() Modes</h3>
+  <pre><span class="cm"># simple — just the physical plan (default)</span>
+df.<span class="fn">explain</span>()
+
+<span class="cm"># extended — both logical and physical plans</span>
+df.<span class="fn">explain</span>(<span class="str">"extended"</span>)
+
+<span class="cm"># formatted — human-readable indented physical plan with stats</span>
+df.<span class="fn">explain</span>(<span class="str">"formatted"</span>)   <span class="cm"># most readable for debugging</span>
+
+<span class="cm"># codegen — generated Java code for each WholeStageCodegen node</span>
+df.<span class="fn">explain</span>(<span class="str">"codegen"</span>)
+
+<span class="cm"># cost — physical plan + estimated row counts and sizes</span>
+df.<span class="fn">explain</span>(<span class="str">"cost"</span>)</pre>
+
+  <h3 id="ui-nodes">Physical Plan Nodes</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Node</th><th>Meaning</th><th>Performance signal</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>Exchange</code></td>
+          <td>Shuffle — data moves across the network between stages</td>
+          <td>Count them: every Exchange is a potential bottleneck</td>
+        </tr>
+        <tr>
+          <td><code>BroadcastHashJoin</code></td>
+          <td>Small table broadcast to all executors, no shuffle needed</td>
+          <td><span class="tag tag-green">Fast</span> — ideal for small dimension tables</td>
+        </tr>
+        <tr>
+          <td><code>SortMergeJoin</code></td>
+          <td>Both sides sorted then merged — requires shuffle + sort</td>
+          <td><span class="tag tag-orange">Slower</span> — two Exchanges in plan</td>
+        </tr>
+        <tr>
+          <td><code>HashAggregate</code></td>
+          <td>Partial aggregation within each partition before shuffle</td>
+          <td>Two phases: partial + final (look for two HashAggregates)</td>
+        </tr>
+        <tr>
+          <td><code>Filter</code></td>
+          <td>Predicate push-down applied early</td>
+          <td>Should appear close to scan for efficiency</td>
+        </tr>
+        <tr>
+          <td><code>Project</code></td>
+          <td>Column selection / computation</td>
+          <td>Benign — just column pruning</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout warn">
+    <strong>Exchange = shuffle:</strong> Every Exchange node means a stage boundary and network I/O. Reducing Exchange count (via broadcast joins or partition-aware writes) is the primary tuning lever.
+  </div>
+
+  <h3 id="ui-aqe">Adaptive Query Execution (AQE)</h3>
+  <p>AQE is <strong>on by default in Spark 3.x</strong> (<code>spark.sql.adaptive.enabled=true</code>). It re-optimizes the plan at runtime using actual statistics collected after each shuffle.</p>
+  <div class="card-grid">
+    <div class="card green">
+      <div class="card-title">Coalesce small partitions</div>
+      <div class="card-body">Merges many small post-shuffle partitions into fewer, larger ones. Avoids task scheduling overhead.</div>
+    </div>
+    <div class="card blue">
+      <div class="card-title">Convert SMJ &#8594; BHJ</div>
+      <div class="card-body">If one side of a join is smaller than <code>spark.sql.adaptive.autoBroadcastJoinThreshold</code> at runtime, AQE converts SortMergeJoin to BroadcastHashJoin.</div>
+    </div>
+    <div class="card accent">
+      <div class="card-title">Skew join optimization</div>
+      <div class="card-body">Splits skewed partitions into smaller sub-tasks and replicates the other side to handle them. Requires <code>spark.sql.adaptive.skewJoin.enabled=true</code>.</div>
+    </div>
+  </div>
+
+  <div class="callout">
+    <strong>AQE limits:</strong> Cannot eliminate shuffles that were already planned. Cannot help with Cartesian products or skew caused by <code>null</code> keys if not handled in SQL. Static plans (RDD API) are unaffected.
+  </div>
+
+  <h3 id="ui-skew">Detecting &amp; Fixing Data Skew</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Signal</th><th>Where to look</th><th>Fix</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>One task 10&#215; slower</td>
+          <td>Tasks tab — sort by Duration</td>
+          <td>Enable AQE skew join or salt the join key</td>
+        </tr>
+        <tr>
+          <td>Large shuffle read on one task</td>
+          <td>Tasks tab — Shuffle Read Size/Records</td>
+          <td>Salt: <code>concat(key, (rand()*N).cast("int"))</code></td>
+        </tr>
+        <tr>
+          <td>Spill to disk</td>
+          <td>Stages tab — Spill (Memory) column</td>
+          <td>Increase executor memory or reduce partition size</td>
+        </tr>
+        <tr>
+          <td>OOM on one executor</td>
+          <td>Executors tab — failed tasks</td>
+          <td>Check for null key skew, filter before join</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ===========================================================
+     TAB 3: Memory
+=========================================================== -->
+<section class="tab-panel" id="panel-mem">
+  <div class="section-links">
+    <a href="#mem-layout">Executor memory layout</a>
+    <a href="#mem-unified">Unified Memory Model</a>
+    <a href="#mem-accum">Accumulators</a>
+    <a href="#mem-kryo">Serialization</a>
+    <a href="#mem-tuning">Tuning reference</a>
+  </div>
+
+  <h2>Executor Memory &amp; Tuning</h2>
+
+  <h3 id="mem-layout">Executor Memory Layout</h3>
+  <p>Each executor JVM divides its heap into three regions:</p>
+  <div class="card-grid">
+    <div class="card red">
+      <div class="card-title">Reserved Memory</div>
+      <div class="card-body">Fixed <strong>300 MB</strong>. Used by Spark internals. Not configurable.</div>
+    </div>
+    <div class="card blue">
+      <div class="card-title">Unified Memory</div>
+      <div class="card-body"><code>spark.memory.fraction</code> &#215; (heap &#8722; 300 MB). Default <strong>0.6</strong>. Shared between execution and storage dynamically.</div>
+    </div>
+    <div class="card accent">
+      <div class="card-title">User Memory</div>
+      <div class="card-body">(1 &#8722; 0.6) &#215; (heap &#8722; 300 MB) = <strong>40%</strong> of usable heap. For UDF data structures, Spark internals, Python objects.</div>
+    </div>
+  </div>
+
+  <pre><span class="cm"># Memory formula</span>
+usable = executor_memory &#8722; 300MB
+unified = usable &#215; spark.memory.fraction          <span class="cm"># default 0.6</span>
+user    = usable &#215; (1 &#8722; spark.memory.fraction)   <span class="cm"># default 0.4</span>
+
+<span class="cm"># Within unified memory</span>
+storage_initial = unified &#215; spark.memory.storageFraction  <span class="cm"># default 0.5</span>
+<span class="cm"># Execution can borrow from storage (evicts cached data)</span>
+<span class="cm"># Storage can borrow from execution only if execution is idle</span></pre>
+
+  <h3 id="mem-unified">Unified Memory Model — Dynamic Borrowing</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Region</th><th>Purpose</th><th>Can borrow?</th><th>Eviction?</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Execution</strong></td>
+          <td>Shuffle buffers, sort, join hash tables</td>
+          <td><span class="tag tag-green">Yes</span> — borrows from Storage</td>
+          <td>Spills to disk (not evicted)</td>
+        </tr>
+        <tr>
+          <td><strong>Storage</strong></td>
+          <td>Cached RDDs and DataFrames</td>
+          <td><span class="tag tag-orange">Limited</span> — borrows only if execution is idle</td>
+          <td><span class="tag tag-red">Evicted</span> when execution needs space</td>
+        </tr>
+        <tr>
+          <td><strong>User</strong></td>
+          <td>UDF data structures, Py4J objects</td>
+          <td><span class="tag tag-red">No</span></td>
+          <td>OOM if exceeded</td>
+        </tr>
+        <tr>
+          <td><strong>Reserved</strong></td>
+          <td>Spark system objects</td>
+          <td><span class="tag tag-red">No</span></td>
+          <td>Fixed — OOM if exceeded</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout warn">
+    <strong>Execution beats Storage:</strong> When Spark needs shuffle memory and storage is using borrowed execution space, cached data is <em>evicted</em> (not spilled) to free that memory. Cached RDDs may silently disappear under memory pressure.
+  </div>
+
+  <h3 id="mem-accum">Accumulators</h3>
+  <pre><span class="cm"># Create and use an accumulator</span>
+bad_rows = spark.<span class="fn">sparkContext</span>.<span class="fn">accumulator</span>(<span class="num">0</span>)
+
+<span class="kw">def</span> <span class="fn">count_bad</span>(row):
+    <span class="kw">global</span> bad_rows
+    <span class="kw">if</span> row.amount <span class="op">&lt;</span> <span class="num">0</span>:
+        bad_rows <span class="op">+=</span> <span class="num">1</span>
+    <span class="kw">return</span> row.amount <span class="op">&gt;=</span> <span class="num">0</span>
+
+<span class="cm"># Reliable in actions</span>
+df.<span class="fn">filter</span>(count_bad).count()          <span class="cm"># accumulator updated once per task</span>
+<span class="fn">print</span>(bad_rows.value)                   <span class="cm"># read only from driver</span></pre>
+
+  <div class="callout warn">
+    <strong>Double-counting trap:</strong> Accumulators in <em>transformations</em> (e.g., <code>map()</code>, <code>filter()</code>) can be incremented more than once per record if a task is retried. Only accumulators used in <em>actions</em> are guaranteed to run exactly once.
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Property</th><th>Behavior</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Write access</td><td>Tasks only (write-only from executors)</td></tr>
+        <tr><td>Read access</td><td>Driver only (<code>acc.value</code>)</td></tr>
+        <tr><td>Reliable use</td><td>Inside actions (guaranteed once-per-record)</td></tr>
+        <tr><td>Unreliable use</td><td>Inside transformations (task retries cause double-counting)</td></tr>
+        <tr><td>Lazy evaluation</td><td>Not updated until action forces execution</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 id="mem-kryo">Kryo Serialization</h3>
+  <pre><span class="cm"># Enable Kryo for RDD-based operations (not needed for DataFrame API)</span>
+spark = SparkSession.<span class="fn">builder</span> \
+  .<span class="fn">config</span>(<span class="str">"spark.serializer"</span>, <span class="str">"org.apache.spark.serializer.KryoSerializer"</span>) \
+  .<span class="fn">config</span>(<span class="str">"spark.kryo.registrationRequired"</span>, <span class="str">"false"</span>) \
+  .<span class="fn">getOrCreate</span>()</pre>
+
+  <div class="callout info">
+    <strong>Kryo vs Java serializer:</strong> Kryo is 10&#215; faster and produces smaller buffers. Use it for RDD pipelines with custom classes. The DataFrame/Dataset API already uses Tungsten (binary encoding) internally — Kryo does not help for DataFrame operations.
+  </div>
+
+  <h3 id="mem-tuning">Memory Tuning Reference</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Config</th><th>Default</th><th>When to change</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>spark.executor.memory</code></td><td>1g</td><td>Increase if OOM on heap; start with 4–8g for large joins</td></tr>
+        <tr><td><code>spark.memory.fraction</code></td><td>0.6</td><td>Raise (e.g. 0.7) if shuffle/join spills; lower if UDFs need more user memory</td></tr>
+        <tr><td><code>spark.memory.storageFraction</code></td><td>0.5</td><td>Raise if cached DataFrames are evicted under shuffle pressure</td></tr>
+        <tr><td><code>spark.executor.memoryOverhead</code></td><td>10% of executor memory</td><td>Increase for Python UDFs, pandas UDFs, or native (off-heap) operations</td></tr>
+        <tr><td><code>spark.sql.shuffle.partitions</code></td><td>200</td><td>Tune to ~128 MB/partition; lower for small data, higher for large</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ===========================================================
+     TAB 4: Pandas API on Spark
+=========================================================== -->
+<section class="tab-panel" id="panel-pandas">
+  <div class="section-links">
+    <a href="#pandas-import">Import &amp; basics</a>
+    <a href="#pandas-convert">Conversions</a>
+    <a href="#pandas-diff">ops_on_diff_frames</a>
+    <a href="#pandas-limits">Key limitations</a>
+    <a href="#pandas-vs">vs Native pandas</a>
+  </div>
+
+  <h2>Pandas API on Spark</h2>
+
+  <h3 id="pandas-import">Import &amp; Basics</h3>
+  <pre><span class="cm"># Formerly "Koalas" — merged into PySpark 3.2+</span>
+<span class="kw">import</span> pyspark.pandas <span class="kw">as</span> ps
+
+<span class="cm"># Create a Spark pandas DataFrame</span>
+psdf = ps.<span class="fn">DataFrame</span>({<span class="str">"a"</span>: [<span class="num">1</span>, <span class="num">2</span>, <span class="num">3</span>], <span class="str">"b"</span>: [<span class="num">4</span>, <span class="num">5</span>, <span class="num">6</span>]})
+
+<span class="cm"># Read from a file (backed by Spark, not local pandas)</span>
+psdf = ps.<span class="fn">read_csv</span>(<span class="str">"/mnt/data/sales.csv"</span>)</pre>
+
+  <div class="callout info">
+    <strong>History:</strong> The Pandas API on Spark was originally the open-source <em>Koalas</em> library (by Databricks). It was donated to Apache Spark and merged as <code>pyspark.pandas</code> in Spark 3.2.
+  </div>
+
+  <h3 id="pandas-convert">Converting Between APIs</h3>
+  <pre><span class="cm"># Pandas-on-Spark DataFrame  &#8594;  Spark DataFrame</span>
+sdf = psdf.<span class="fn">to_spark</span>()
+
+<span class="cm"># Spark DataFrame  &#8594;  Pandas-on-Spark DataFrame</span>
+psdf = sdf.<span class="fn">to_pandas_on_spark</span>()
+<span class="cm"># or:</span>
+psdf = ps.<span class="fn">from_pandas</span>(sdf.<span class="fn">toPandas</span>())   <span class="cm"># avoid: collects to driver first</span>
+
+<span class="cm"># Pandas-on-Spark DataFrame  &#8594;  local pandas (COLLECTS to driver!)</span>
+pdf = psdf.<span class="fn">to_pandas</span>()   <span class="cm"># use only on small data</span></pre>
+
+  <div class="callout warn">
+    <strong>to_pandas() collects all data to the driver.</strong> Only use it when the result is small enough to fit in driver memory. For large DataFrames, stay in Spark and write to storage.
+  </div>
+
+  <h3 id="pandas-diff">ops_on_diff_frames</h3>
+  <pre><span class="cm"># Operations across DataFrames from different origins are disabled by default</span>
+ps.<span class="fn">set_option</span>(<span class="str">"compute.ops_on_diff_frames"</span>, <span class="kw">True</span>)  <span class="cm"># enable</span>
+
+<span class="cm"># Example: combining two separately-created DataFrames</span>
+psdf1 = ps.<span class="fn">DataFrame</span>({<span class="str">"x"</span>: [<span class="num">1</span>, <span class="num">2</span>]})
+psdf2 = ps.<span class="fn">DataFrame</span>({<span class="str">"y"</span>: [<span class="num">3</span>, <span class="num">4</span>]})
+
+<span class="cm"># This raises ValueError unless ops_on_diff_frames=True:</span>
+combined = psdf1.<span class="fn">assign</span>(y=psdf2[<span class="str">"y"</span>])</pre>
+
+  <div class="callout warn">
+    <strong>Performance cost:</strong> Enabling <code>ops_on_diff_frames</code> triggers a <em>full shuffle</em> to align indexes. Default is <code>False</code> to prevent accidental expensive operations.
+  </div>
+
+  <h3 id="pandas-limits">Key Limitations</h3>
+  <div class="card-grid">
+    <div class="card red">
+      <div class="card-title">Row order not guaranteed</div>
+      <div class="card-body">Spark DataFrames are unordered. <code>psdf.iloc[0]</code> works but is expensive and non-deterministic across runs.</div>
+    </div>
+    <div class="card red">
+      <div class="card-title">apply() uses Pandas UDF</div>
+      <div class="card-body"><code>psdf.apply(func)</code> serializes data to Pandas, applies func, and returns. Performance depends on Python UDF overhead.</div>
+    </div>
+    <div class="card accent">
+      <div class="card-title">Index overhead</div>
+      <div class="card-body">Pandas-on-Spark adds a default index column. Cross-DataFrame ops require index alignment (hence ops_on_diff_frames cost).</div>
+    </div>
+    <div class="card blue">
+      <div class="card-title">Not all pandas APIs exist</div>
+      <div class="card-body">Some methods raise <code>PandasNotImplementedError</code>. Check the <a href="https://spark.apache.org/docs/latest/api/python/reference/pyspark.pandas/index.html">PySpark pandas API reference</a>.</div>
+    </div>
+  </div>
+
+  <h3 id="pandas-vs">Pandas-on-Spark vs Native pandas</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Feature</th><th>Native pandas</th><th>Pandas API on Spark</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Execution engine</td><td>Single-node, in-memory</td><td>Distributed Spark cluster</td></tr>
+        <tr><td>Data scale</td><td>Up to ~10 GB (RAM limit)</td><td>Petabyte scale</td></tr>
+        <tr><td>Row order</td><td>Preserved</td><td>Not guaranteed</td></tr>
+        <tr><td>Index</td><td>Flexible (int, str, multi)</td><td>Added overhead; alignment requires shuffle</td></tr>
+        <tr><td>apply() semantics</td><td>Row-at-a-time Python</td><td>Pandas UDF (batched, serialized)</td></tr>
+        <tr><td>API coverage</td><td>Full</td><td>Most common ops — some gaps</td></tr>
+        <tr><td>Import</td><td><code>import pandas as pd</code></td><td><code>import pyspark.pandas as ps</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ===========================================================
+     TAB 5: Structured Streaming
+=========================================================== -->
+<section class="tab-panel" id="panel-stream">
+  <div class="section-links">
+    <a href="#stream-model">Unbounded table model</a>
+    <a href="#stream-modes">Output modes</a>
+    <a href="#stream-triggers">Triggers</a>
+    <a href="#stream-checkpoint">checkpointLocation</a>
+    <a href="#stream-sinks">Sinks</a>
+  </div>
+
+  <h2>Structured Streaming</h2>
+
+  <h3 id="stream-model">The Unbounded Table Model</h3>
+  <p>Spark Streaming treats an infinite data stream as an ever-growing table. Each new batch of data is a set of new rows appended to that table.</p>
+  <pre><span class="cm"># Read a streaming source (e.g., Delta table with readStream)</span>
+stream_df = spark.readStream \
+  .<span class="fn">format</span>(<span class="str">"delta"</span>) \
+  .<span class="fn">load</span>(<span class="str">"/mnt/bronze/events"</span>)
+
+<span class="cm"># Apply transformations (same API as batch)</span>
+result = stream_df.<span class="fn">groupBy</span>(<span class="str">"user_id"</span>).<span class="fn">count</span>()
+
+<span class="cm"># Write to sink</span>
+query = result.writeStream \
+  .<span class="fn">format</span>(<span class="str">"delta"</span>) \
+  .<span class="fn">outputMode</span>(<span class="str">"complete"</span>) \
+  .<span class="fn">option</span>(<span class="str">"checkpointLocation"</span>, <span class="str">"/mnt/checkpoints/user_counts"</span>) \
+  .<span class="fn">start</span>(<span class="str">"/mnt/gold/user_counts"</span>)
+
+query.<span class="fn">awaitTermination</span>()</pre>
+
+  <div class="callout warn">
+    <strong>No inferSchema on streaming:</strong> <code>spark.readStream.json(path)</code> requires an explicit schema. <code>inferSchema=True</code> is not supported for streaming sources — it would require reading all data upfront.
+  </div>
+
+  <h3 id="stream-modes">Output Modes</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Mode</th><th>What is written</th><th>Requires aggregation?</th><th>Requires watermark?</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>append</strong></td>
+          <td>Only new rows added since last trigger</td>
+          <td>No (default for non-agg queries)</td>
+          <td>Yes, if used with aggregation</td>
+        </tr>
+        <tr>
+          <td><strong>complete</strong></td>
+          <td>Entire result table rewritten every trigger</td>
+          <td><span class="tag tag-orange">Required</span></td>
+          <td>No</td>
+        </tr>
+        <tr>
+          <td><strong>update</strong></td>
+          <td>Only rows that changed since last trigger</td>
+          <td>No (efficient for non-agg)</td>
+          <td>No (but watermark bounds state)</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout">
+    <strong>Output mode &#215; aggregation matrix:</strong>
+    <code>append</code> + aggregation requires a watermark (Spark needs to know when a window is closed before emitting).
+    <code>complete</code> requires an aggregation (it re-emits the full result — pointless without aggregation).
+    <code>update</code> works with or without aggregation and is the most efficient for non-final results.
+  </div>
+
+  <h3 id="stream-triggers">Triggers</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Trigger</th><th>Behavior</th><th>Notes</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>processingTime("30 seconds")</code></td>
+          <td>Processes a micro-batch every N seconds</td>
+          <td>Default if no trigger specified</td>
+        </tr>
+        <tr>
+          <td><code>availableNow()</code></td>
+          <td>Processes all available data in multiple micro-batches, then stops</td>
+          <td>Spark 3.3+. Preferred over <code>once()</code> — better parallelism</td>
+        </tr>
+        <tr>
+          <td><code>once()</code></td>
+          <td>Processes all available data in one micro-batch, then stops</td>
+          <td>Legacy. Single micro-batch may be large</td>
+        </tr>
+        <tr>
+          <td><code>continuous("1 second")</code></td>
+          <td>True millisecond-level continuous processing</td>
+          <td>Experimental. Limited sink support. Not on exam.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <pre><span class="cm"># processingTime — fixed interval</span>
+.<span class="fn">trigger</span>(processingTime=<span class="str">"30 seconds"</span>)
+
+<span class="cm"># availableNow — drain queue then stop (Spark 3.3+)</span>
+.<span class="fn">trigger</span>(availableNow=<span class="kw">True</span>)
+
+<span class="cm"># once — single batch then stop (legacy)</span>
+.<span class="fn">trigger</span>(once=<span class="kw">True</span>)</pre>
+
+  <h3 id="stream-checkpoint">checkpointLocation</h3>
+  <div class="callout info">
+    <strong>checkpointLocation is mandatory for fault tolerance.</strong> Without it, a restart replays the entire stream from the beginning (or fails).
+  </div>
+
+  <p>The checkpoint directory contains three things:</p>
+  <div class="card-grid">
+    <div class="card blue">
+      <div class="card-title">offsets/</div>
+      <div class="card-body">Source offset log — tracks which data has been read. Guarantees no data is re-read or skipped on restart.</div>
+    </div>
+    <div class="card accent">
+      <div class="card-title">state/</div>
+      <div class="card-body">Aggregation state (window counts, watermark values). Allows stateful queries to resume correctly after failure.</div>
+    </div>
+    <div class="card green">
+      <div class="card-title">commits/</div>
+      <div class="card-body">Commit log — records which micro-batches have been fully processed and written to the sink.</div>
+    </div>
+  </div>
+
+  <h3 id="stream-sinks">Common Sinks</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Sink</th><th>Use case</th><th>Supports all output modes?</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>delta</code></td><td>Production writes to Delta tables</td><td><span class="tag tag-green">Yes</span></td></tr>
+        <tr><td><code>console</code></td><td>Debugging only</td><td><span class="tag tag-green">Yes</span></td></tr>
+        <tr><td><code>memory</code></td><td>Unit tests (query result in memory table)</td><td><span class="tag tag-green">Yes</span></td></tr>
+        <tr><td><code>kafka</code></td><td>Stream-to-stream pipelines</td><td>append + update only</td></tr>
+        <tr><td><code>foreach</code> / <code>foreachBatch</code></td><td>Custom logic, JDBC, REST APIs</td><td>All (foreachBatch)</td></tr>
+        <tr><td><code>parquet</code> / <code>json</code></td><td>File sink — append mode only</td><td>append only</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ===========================================================
+     TAB 6: Stateful Streaming
+=========================================================== -->
+<section class="tab-panel" id="panel-stateful">
+  <div class="section-links">
+    <a href="#stateful-time">Event time vs processing time</a>
+    <a href="#stateful-window">Tumbling &amp; sliding windows</a>
+    <a href="#stateful-watermark">Watermarks</a>
+    <a href="#stateful-foreach">foreachBatch</a>
+    <a href="#stateful-static">Stream-static join</a>
+  </div>
+
+  <h2>Stateful Streaming</h2>
+
+  <h3 id="stateful-time">Event Time vs Processing Time</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th></th><th>Event Time</th><th>Processing Time</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Definition</td><td>When the event <em>actually occurred</em> (embedded in data)</td><td>When Spark <em>receives and processes</em> the event</td></tr>
+        <tr><td>Late data handling</td><td>Watermarks handle late arrivals correctly</td><td>Late data arrives in wrong window</td></tr>
+        <tr><td>Determinism</td><td><span class="tag tag-green">Deterministic</span> — same result on replay</td><td><span class="tag tag-red">Non-deterministic</span> — depends on arrival time</td></tr>
+        <tr><td>Spark API</td><td><code>window("event_time", ...)</code></td><td><code>window(current_timestamp(), ...)</code></td></tr>
+        <tr><td>Best for</td><td>IoT sensors, clickstreams, log analytics</td><td>Simple monitoring where latency &lt; window size</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 id="stateful-window">Tumbling &amp; Sliding Windows</h3>
+  <pre><span class="kw">from</span> pyspark.sql.functions <span class="kw">import</span> window, col
+
+<span class="cm"># Tumbling window — no overlap (2 args)</span>
+df.<span class="fn">groupBy</span>(
+    <span class="fn">window</span>(col(<span class="str">"event_time"</span>), <span class="str">"10 minutes"</span>)
+).<span class="fn">count</span>()
+<span class="cm"># Windows: [00:00–00:10), [00:10–00:20), ...</span>
+
+<span class="cm"># Sliding window — overlapping (3 args: column, duration, slide)</span>
+df.<span class="fn">groupBy</span>(
+    <span class="fn">window</span>(col(<span class="str">"event_time"</span>), <span class="str">"10 minutes"</span>, <span class="str">"5 minutes"</span>)
+).<span class="fn">count</span>()
+<span class="cm"># Windows: [00:00–00:10), [00:05–00:15), [00:10–00:20), ...</span>
+<span class="cm"># An event at 00:07 falls in BOTH [00:00–00:10) AND [00:05–00:15)</span></pre>
+
+  <div class="callout info">
+    <strong>Tumbling vs Sliding:</strong> Tumbling windows are disjoint — each event belongs to exactly one window. Sliding windows overlap — an event can appear in multiple windows. Sliding window result size is <code>duration / slide</code> times larger.
+  </div>
+
+  <h3 id="stateful-watermark">Watermarks</h3>
+  <pre><span class="cm"># Tell Spark to wait up to 10 minutes for late data</span>
+df.<span class="fn">withWatermark</span>(<span class="str">"event_time"</span>, <span class="str">"10 minutes"</span>) \
+  .<span class="fn">groupBy</span>(<span class="fn">window</span>(<span class="str">"event_time"</span>, <span class="str">"5 minutes"</span>)) \
+  .<span class="fn">count</span>()</pre>
+
+  <div class="card-grid">
+    <div class="card accent">
+      <div class="card-title">Watermark formula</div>
+      <div class="card-body"><strong>watermark = max(event_time seen so far) &minus; delay</strong><br>Data with event_time &lt; watermark is <em>dropped</em>.</div>
+    </div>
+    <div class="card blue">
+      <div class="card-title">Purpose</div>
+      <div class="card-body">Bounds how long Spark keeps intermediate state for a window. Without it, state grows forever.</div>
+    </div>
+    <div class="card green">
+      <div class="card-title">append mode requirement</div>
+      <div class="card-body"><code>append</code> output mode with aggregation <em>requires</em> a watermark. Spark must know when a window is finalized before emitting it.</div>
+    </div>
+  </div>
+
+  <div class="callout warn">
+    <strong>Watermark drop condition:</strong> An event is dropped (not counted) if its <code>event_time &lt; max_event_time_seen &minus; delay</code>. The delay is your tolerance for late arrivals — set it based on your data's typical lateness.
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Output mode</th><th>Aggregation</th><th>Watermark</th><th>Valid?</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>append</td><td>No</td><td>No</td><td><span class="tag tag-green">Valid</span></td></tr>
+        <tr><td>append</td><td>Yes</td><td>No</td><td><span class="tag tag-red">Invalid</span> — Spark doesn&#39;t know when window closes</td></tr>
+        <tr><td>append</td><td>Yes</td><td>Yes</td><td><span class="tag tag-green">Valid</span></td></tr>
+        <tr><td>complete</td><td>Yes</td><td>Optional</td><td><span class="tag tag-green">Valid</span></td></tr>
+        <tr><td>complete</td><td>No</td><td>—</td><td><span class="tag tag-red">Invalid</span></td></tr>
+        <tr><td>update</td><td>Yes/No</td><td>Optional</td><td><span class="tag tag-green">Valid</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 id="stateful-foreach">foreachBatch</h3>
+  <pre><span class="kw">def</span> <span class="fn">write_batch</span>(batch_df, batch_id):
+    <span class="cm"># batch_df is a regular batch DataFrame — full Spark API available</span>
+    batch_df.<span class="fn">persist</span>()   <span class="cm"># optional: reuse across multiple writes</span>
+
+    <span class="cm"># Write to Delta with MERGE</span>
+    DeltaTable.<span class="fn">forPath</span>(spark, <span class="str">"/mnt/gold/orders"</span>) \
+      .<span class="fn">alias</span>(<span class="str">"t"</span>).<span class="fn">merge</span>(batch_df.<span class="fn">alias</span>(<span class="str">"s"</span>), <span class="str">"t.id = s.id"</span>) \
+      .<span class="fn">whenMatchedUpdateAll</span>().<span class="fn">whenNotMatchedInsertAll</span>().<span class="fn">execute</span>()
+
+    <span class="cm"># Write to a second sink</span>
+    batch_df.<span class="fn">write</span>.<span class="fn">mode</span>(<span class="str">"append"</span>).<span class="fn">parquet</span>(<span class="str">"/mnt/archive"</span>)
+
+    batch_df.<span class="fn">unpersist</span>()
+
+query = stream_df.writeStream \
+  .<span class="fn">foreachBatch</span>(write_batch) \
+  .<span class="fn">option</span>(<span class="str">"checkpointLocation"</span>, <span class="str">"/mnt/ckpt/orders"</span>) \
+  .<span class="fn">start</span>()</pre>
+
+  <div class="callout tip">
+    <strong>foreachBatch enables:</strong> MERGE INTO (upserts), multi-sink writes, arbitrary batch transformations. The function receives each micro-batch as a regular DataFrame — you can call any batch API on it.
+  </div>
+
+  <h3 id="stateful-static">Stream-Static Join</h3>
+  <pre><span class="cm"># Static DataFrame — re-read every micro-batch unless cached</span>
+dim_products = spark.<span class="fn">read</span>.<span class="fn">delta</span>(<span class="str">"/mnt/silver/products"</span>)
+
+<span class="cm"># IMPORTANT: cache the static side to prevent re-reading from storage</span>
+dim_products.<span class="fn">cache</span>()
+dim_products.<span class="fn">count</span>()   <span class="cm"># trigger the cache materialize</span>
+
+<span class="cm"># Stream-static join</span>
+result = stream_df.<span class="fn">join</span>(dim_products, <span class="str">"product_id"</span>)</pre>
+
+  <div class="callout warn">
+    <strong>Static re-read:</strong> Without <code>cache()</code>, Spark re-reads the static DataFrame from storage on <em>every micro-batch</em>. For large dimension tables this adds significant latency. Cache before the stream starts.
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Join type</th><th>Supported?</th><th>Notes</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Stream &#8901; Static (left join)</td><td><span class="tag tag-green">Yes</span></td><td>Static side re-read each micro-batch</td></tr>
+        <tr><td>Stream &#8901; Stream</td><td><span class="tag tag-green">Yes</span> (with watermark)</td><td>Both sides buffered in state — watermark required to bound state</td></tr>
+        <tr><td>Static &#8901; Stream (right join)</td><td><span class="tag tag-red">No</span></td><td>Not supported — streaming must be on the left</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>Use <code>spark.streams.active</code> to list all running streaming queries in a session:</p>
+  <pre><span class="cm"># List active streaming queries</span>
+<span class="kw">for</span> q <span class="kw">in</span> spark.streams.active:
+    <span class="fn">print</span>(q.name, q.id, q.status)</pre>
+</section>
+
+<!-- ===========================================================
+     TAB 7: Exam Tips
+=========================================================== -->
+<section class="tab-panel" id="panel-tips">
+  <div class="section-links">
+    <a href="#tips-medallion">Medallion traps</a>
+    <a href="#tips-ui">Spark UI traps</a>
+    <a href="#tips-memory">Memory traps</a>
+    <a href="#tips-streaming">Streaming traps</a>
+    <a href="#tips-quick">Quick-fire facts</a>
+  </div>
+
+  <h2>Exam Tips &#8212; Week 3</h2>
+
+  <h3 id="tips-medallion">Medallion Architecture</h3>
+  <ul class="tip-list">
+    <li><strong>Bronze is append-only</strong> — never update or delete from Bronze. It is your source of truth for reprocessing.</li>
+    <li><strong>Silver deduplicates</strong> with <code>row_number()</code>, not <code>dropDuplicates()</code> — the latter keeps an arbitrary row.</li>
+    <li><strong>Idempotent write = overwrite + partitionBy</strong> (or Delta MERGE). <code>mode("overwrite")</code> alone replaces the entire table.</li>
+    <li><strong>Schema enforcement is on by default in Delta</strong> — add <code>mergeSchema=True</code> only when intentionally evolving schema.</li>
+    <li><strong>Late-arriving data goes to Bronze</strong> — it is re-routed to the correct Silver partition based on its event timestamp.</li>
+  </ul>
+
+  <h3 id="tips-ui">Spark UI &amp; Performance</h3>
+  <ul class="tip-list">
+    <li><strong>Exchange node = shuffle</strong> — every Exchange is a stage boundary and network I/O. Count them in the physical plan.</li>
+    <li><strong>Skew lives in the Tasks tab</strong> — sort by Duration or Shuffle Read Size; one outlier task with 10&#215; more data = skew.</li>
+    <li><strong>AQE is on by default in Spark 3.x</strong> — coalesces partitions, converts SMJ&#8594;BHJ, handles skew. Cannot add new shuffles retroactively.</li>
+    <li><strong><code>explain("formatted")</code> is the most readable</strong> — use it for debugging; "extended" adds logical plans you rarely need.</li>
+    <li><strong>Two HashAggregate nodes</strong> = two-phase aggregation (partial per-partition + final global) — normal and efficient.</li>
+  </ul>
+
+  <h3 id="tips-memory">Memory</h3>
+  <ul class="tip-list">
+    <li><strong><code>spark.memory.fraction = 0.6</code></strong> — 60% of usable heap goes to Unified Memory (execution + storage). User Memory = 40%.</li>
+    <li><strong>Accumulators double-count in transformations</strong> — only accumulators used inside <em>actions</em> are reliably incremented once.</li>
+    <li><strong>Execution evicts Storage</strong> — cached DataFrames can disappear silently when shuffle needs memory. Check the Storage tab.</li>
+    <li><strong>memoryOverhead for OOM outside heap</strong> — Python UDFs, pandas UDFs, and native memory use off-heap space. Increase <code>spark.executor.memoryOverhead</code>, not <code>spark.executor.memory</code>.</li>
+    <li><strong>Kryo helps RDDs, not DataFrames</strong> — DataFrame/Dataset API uses Tungsten binary encoding internally. Kryo has no effect on DataFrame operations.</li>
+  </ul>
+
+  <h3 id="tips-streaming">Streaming</h3>
+  <ul class="tip-list">
+    <li><strong>No <code>inferSchema</code> on streaming</strong> — always provide an explicit schema when reading streaming sources.</li>
+    <li><strong><code>complete</code> mode requires aggregation</strong> — without aggregation, <code>complete</code> is meaningless (rewrites the whole unbounded table).</li>
+    <li><strong><code>append</code> + aggregation requires watermark</strong> — Spark must know when a window is closed before it can emit final rows.</li>
+    <li><strong>checkpointLocation stores 3 things</strong>: offsets (what was read), state (aggregation data), commits (what was written).</li>
+    <li><strong><code>availableNow</code> vs <code>once</code></strong>: <code>availableNow</code> uses multiple micro-batches (more parallelism, Spark 3.3+); <code>once</code> uses a single large batch (legacy).</li>
+    <li><strong>watermark formula</strong>: <code>watermark = max(event_time) &#8722; delay</code>. Events earlier than the watermark are dropped.</li>
+    <li><strong>foreachBatch enables MERGE INTO</strong> — <code>writeStream.foreachBatch(fn)</code> gives each micro-batch as a batch DataFrame; you can call any batch API including Delta MERGE.</li>
+    <li><strong>Static side re-reads every micro-batch</strong> — cache the static DataFrame before starting the stream to avoid repeated storage reads.</li>
+  </ul>
+
+  <h3 id="tips-quick">Quick-Fire Facts</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Fact</th><th>Value / Answer</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Reserved memory per executor</td><td>300 MB (fixed)</td></tr>
+        <tr><td><code>spark.memory.fraction</code> default</td><td>0.6 (60% of usable heap = Unified)</td></tr>
+        <tr><td>User Memory fraction</td><td>1 &#8722; 0.6 = 0.4 (40%)</td></tr>
+        <tr><td>AQE default state</td><td>ON (<code>spark.sql.adaptive.enabled=true</code> in Spark 3.x)</td></tr>
+        <tr><td>Exchange node means</td><td>Shuffle (network data transfer between stages)</td></tr>
+        <tr><td>Pandas API on Spark package</td><td><code>import pyspark.pandas as ps</code> (was Koalas)</td></tr>
+        <tr><td>ops_on_diff_frames default</td><td>False (cross-frame ops raise ValueError)</td></tr>
+        <tr><td>output mode that requires aggregation</td><td>complete</td></tr>
+        <tr><td>output mode that requires watermark + aggregation</td><td>append</td></tr>
+        <tr><td>availableNow trigger — Spark version</td><td>Spark 3.3+</td></tr>
+        <tr><td>streaming source inferSchema</td><td>Not supported — must provide explicit schema</td></tr>
+        <tr><td>foreachBatch gives you</td><td>Each micro-batch as a regular batch DataFrame</td></tr>
+        <tr><td>static join side re-reads</td><td>Every micro-batch (unless cached before stream start)</td></tr>
+        <tr><td>watermark formula</td><td>max(event_time) &#8722; delay</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<script>
+  function switchTab(id) {
+    const ids = ['med','ui','mem','pandas','stream','stateful','tips'];
+    document.querySelectorAll('.tab-btn').forEach((btn, i) => {
+      btn.classList.toggle('active', ids[i] === id);
+    });
+    document.querySelectorAll('.tab-panel').forEach(p => {
+      p.classList.toggle('active', p.id === 'panel-' + id);
+    });
+    if (window.frameElement) {
+      setTimeout(() => {
+        window.frameElement.style.height = (document.body.scrollHeight + 30) + 'px';
+      }, 50);
+    }
+  }
+</script>
+</body>
+</html>

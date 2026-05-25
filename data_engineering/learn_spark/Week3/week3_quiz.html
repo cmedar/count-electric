@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Week 3 Quiz — Pipelines, Performance &amp; Streaming</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f8f9fb;color:#1a1a1a;min-height:100vh}
+  .header{background:#fff;border-bottom:1px solid #e8e8e4;padding:1.25rem 1.5rem}
+  .header h1{font-size:18px;font-weight:600;color:#1a1a1a}
+  .header p{font-size:13px;color:#666;margin-top:3px}
+  .container{max-width:780px;margin:0 auto;padding:1.5rem}
+  .deck-bar{display:flex;gap:10px;margin-bottom:1.5rem;flex-wrap:wrap}
+  .deck-btn{flex:1;min-width:200px;display:flex;align-items:center;gap:12px;padding:12px 16px;border:2px solid #e8e8e4;border-radius:10px;background:#fff;cursor:pointer;font-family:inherit;text-align:left;transition:all .15s}
+  .deck-btn:hover{border-color:#93b4f8}
+  .deck-btn.active{border-color:#1a56db;background:#f0f4ff}
+  .deck-icon{font-size:22px;flex-shrink:0}
+  .deck-name{font-size:14px;font-weight:600;color:#1a1a1a;display:block}
+  .deck-sub{font-size:11px;color:#888;display:block;margin-top:1px}
+  .day-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:#aaa;align-self:center;padding:0 4px;white-space:nowrap}
+  .day-divider{width:1px;background:#e8e8e4;align-self:stretch;margin:2px 0}
+  .topic-bar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:1.5rem;align-items:center}
+  .topic-btn{padding:7px 14px;border:1px solid #ddd;border-radius:20px;background:#fff;color:#555;cursor:pointer;font-size:13px;font-family:inherit;transition:all .15s}
+  .topic-btn:hover{border-color:#93b4f8;color:#1a56db}
+  .topic-btn.active{background:#1a56db;color:#fff;border-color:#1a56db}
+  .topic-btn .badge{display:inline-block;background:rgba(255,255,255,.25);border-radius:10px;padding:1px 6px;font-size:11px;margin-left:5px}
+  .topic-btn:not(.active) .badge{background:#f0f0ec;color:#888}
+  .card{background:#fff;border:1px solid #e8e8e4;border-radius:12px;padding:1.5rem;margin-bottom:1rem}
+  .q-meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem}
+  .q-meta .topic-tag{font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.05em;color:#888;background:#f5f4f0;padding:3px 8px;border-radius:4px}
+  .q-meta .q-num{font-size:13px;color:#aaa}
+  .question{font-size:15px;font-weight:500;line-height:1.6;margin-bottom:1.25rem}
+  .opt-btn{width:100%;text-align:left;padding:10px 14px;margin:5px 0;border:1px solid #e0e0dc;border-radius:8px;background:#fafaf8;color:#1a1a1a;cursor:pointer;font-size:13px;font-family:inherit;line-height:1.5;transition:all .12s}
+  .opt-btn:hover:not(.locked){background:#f0f0ec;border-color:#ccc}
+  .opt-btn.correct{background:#ecfdf5!important;border-color:#6ee7b7!important;color:#065f46!important}
+  .opt-btn.wrong{background:#fef2f2!important;border-color:#fca5a5!important;color:#991b1b!important}
+  .opt-btn.locked{pointer-events:none}
+  .opt-btn code{font-family:'Cascadia Code','Fira Code','Courier New',monospace;font-size:12px;background:rgba(0,0,0,.04);padding:1px 4px;border-radius:3px}
+  .explanation{margin-top:1rem;padding:12px 16px;border-left:3px solid #93b4f8;background:#f8faff;border-radius:0 8px 8px 0;font-size:13px;color:#444;line-height:1.7}
+  .explanation strong{color:#1a56db}
+  .nav{display:flex;gap:10px;margin-top:1.25rem;align-items:center}
+  .nav-btn{padding:8px 18px;border:1px solid #ddd;border-radius:8px;background:#fff;color:#1a1a1a;cursor:pointer;font-size:13px;font-family:inherit;transition:all .12s}
+  .nav-btn:hover{background:#f5f4f0}
+  .nav-btn.primary{background:#1a56db;color:#fff;border-color:#1a56db}
+  .nav-btn.primary:hover{background:#1649c0}
+  .score-pill{margin-left:auto;font-size:13px;color:#555}
+  .score-pill strong{color:#1a1a1a}
+  .placeholder{color:#999;font-size:15px;padding:2rem 0;text-align:center}
+  .progress-bar{height:3px;background:#e8e8e4;border-radius:2px;margin-bottom:1.5rem;overflow:hidden}
+  .progress-fill{height:100%;background:#1a56db;border-radius:2px;transition:width .3s}
+  .all-done{text-align:center;padding:2rem}
+  .score-big{font-size:48px;font-weight:700;color:#1a56db;line-height:1}
+  .score-label{font-size:14px;color:#888;margin-top:.25rem}
+  .result-row{background:#f8f9fb;border-radius:8px;padding:1.25rem;margin-bottom:1rem}
+  .result-row .r-label{font-size:12px;color:#888;margin-bottom:.5rem}
+  .result-row .r-nums{font-size:28px;font-weight:600;color:#1a1a1a}
+  .result-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin:1rem 0}
+  .pass{color:#065f46} .fail{color:#991b1b}
+  .code-block{background:#f5f4ed;border-radius:6px;padding:10px 14px;font-size:12px;font-family:'Cascadia Code','Fira Code','Courier New',monospace;margin:0.75rem 0;overflow-x:auto;line-height:1.6;color:#222;white-space:pre}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Week 3 Quiz — Batch Pipelines, Performance &amp; Streaming</h1>
+  <p id="header-sub">20 questions &nbsp;·&nbsp; Target: 16 / 20 (80%) before moving to Week 4</p>
+</div>
+
+<div class="container">
+
+  <div class="deck-bar">
+    <button class="deck-btn active" id="deck-cert" onclick="switchDeck('cert')">
+      <span class="deck-icon">🎓</span>
+      <span>
+        <span class="deck-name">Certification Practice</span>
+        <span class="deck-sub">20 questions · exam-style · 80% to pass</span>
+      </span>
+    </button>
+    <button class="deck-btn" id="deck-daily" onclick="switchDeck('daily')">
+      <span class="deck-icon">⚡</span>
+      <span>
+        <span class="deck-name">Daily Quick Checks</span>
+        <span class="deck-sub">33 questions · Days 15–21</span>
+      </span>
+    </button>
+  </div>
+
+  <div id="check-results-wrap" style="display:none;margin-bottom:1rem;text-align:right">
+    <button class="nav-btn" onclick="showScore(true)">Check Results</button>
+  </div>
+  <div class="topic-bar" id="topic-bar"></div>
+  <div class="progress-bar"><div class="progress-fill" id="progress" style="width:0%"></div></div>
+  <div id="quiz-area"><p class="placeholder">Select a topic above to begin.</p></div>
+
+</div>
+
+<script>
+const decks = {
+
+  cert: {
+    headerSub: "20 questions · Target: 16 / 20 (80%) before moving to Week 4",
+    passScore: 16,
+    passLabel: "Ready for Week 4",
+    topics: [
+      {
+        id:"medallion", label:"Medallion & Pipelines",
+        questions:[
+          { q:"Which layer of the Medallion architecture is append-only, contains raw unmodified source data, and uses schema-on-read?",
+            opts:["Gold — it receives all raw data first","Silver — cleaned layer with schema enforcement","Bronze — raw copy, minimal processing, append-only","Platinum — the audit log layer"],
+            ans:2,
+            exp:"<strong>C.</strong> Bronze is the raw landing zone: append-only, schema-on-read, minimal processing. Every source record lands here unchanged with an ingestion timestamp. Silver cleans and validates. Gold aggregates for BI." },
+          { q:"You write a partitioned Silver table daily. What combination guarantees idempotent writes (re-running the job produces the same result)?",
+            opts:["mode('append') + partitionBy('date')","mode('overwrite') + partitionBy('date')","mode('overwrite') without partitionBy","mode('errorIfExists') + partitionBy('date')"],
+            code:true, ans:1,
+            exp:"<strong>B.</strong> <code>mode('overwrite')</code> + <code>partitionBy('date')</code> is the idempotent pattern: Spark only overwrites the specific date partition being written, leaving other partitions intact. Re-running the same day's data replaces exactly that partition — no duplicates, no drift. <code>mode('append')</code> would create duplicates on re-run." },
+          { q:"In the Silver layer, you want to deduplicate records keeping the most recent one per customer_id. Which approach is correct?",
+            opts:["df.distinct() on the whole DataFrame","groupBy('customer_id').agg(max('updated_at'))","Window with row_number() partitionBy('customer_id') orderBy('updated_at' desc), then filter rn == 1","dropDuplicates(['customer_id']) — keeps first occurrence arbitrarily"],
+            code:true, ans:2,
+            exp:"<strong>C.</strong> <code>row_number()</code> partitioned by <code>customer_id</code> and ordered by <code>updated_at DESC</code> assigns rank 1 to the most recent row per customer. Filtering <code>rn == 1</code> keeps exactly one row per customer — the newest. <code>dropDuplicates()</code> keeps an arbitrary row with no ordering guarantee." }
+        ]
+      },
+      {
+        id:"spark-ui", label:"Spark UI & Troubleshooting",
+        questions:[
+          { q:"In a Spark physical plan from explain(), what does an Exchange node indicate?",
+            opts:["A column alias rename operation","A shuffle — data is redistributed across partitions over the network","A broadcast of a small table to all executors","A file read from object storage"],
+            ans:1,
+            exp:"<strong>B.</strong> Exchange is the physical plan node for a shuffle — Spark redistributes data across partitions by writing and reading over the network. It is the most expensive operation in a Spark job. Seeing Exchange in a plan tells you data movement is happening. BroadcastExchange is the broadcast variant." },
+          { q:"You see in the Spark UI Stages tab that one task took 45 seconds while the median was 2 seconds. What is the most likely cause?",
+            opts:["The executor ran out of memory and spilled to disk","Data skew — one partition has far more data than the others","The broadcast join threshold is too low","AQE is disabled"],
+            ans:1,
+            exp:"<strong>B.</strong> A single task taking many times longer than the median is the classic signature of data skew — one partition has a disproportionate amount of data. The single slow task is processing a much larger partition while others finish quickly. Disk spill would show spill metrics but wouldn't necessarily create one extreme outlier." },
+          { q:"AQE (Adaptive Query Execution) is enabled by default in Spark 3.x. Which of the following does AQE NOT do automatically?",
+            opts:["Coalesce small post-shuffle partitions into fewer larger ones","Convert a sort-merge join to a broadcast join if one side is small","Repartition source data before it is read from storage","Split skewed partitions into smaller sub-tasks"],
+            ans:2,
+            exp:"<strong>C.</strong> AQE operates on post-shuffle runtime statistics — it can coalesce partitions, convert joins, and handle skew. It does NOT repartition data before the initial read from storage; that happens before any shuffle exists. Predicate pushdown at read time is handled by Catalyst, not AQE." },
+          { q:"Which explain() mode shows the physical plan formatted with node IDs and is most readable for debugging?",
+            opts:['"simple"','"extended"','"cost"','"formatted"'],
+            code:true, ans:3,
+            exp:"<strong>D.</strong> <code>explain('formatted')</code> produces a formatted physical plan with node IDs, making it easy to correlate plan nodes with Spark UI SQL tab nodes. <code>'simple'</code> shows only the physical plan without formatting. <code>'extended'</code> adds logical plans but is dense. <code>'cost'</code> adds cost estimates." }
+        ]
+      },
+      {
+        id:"memory", label:"Memory & Accumulators",
+        questions:[
+          { q:"What is the default value of spark.memory.fraction and what does it control?",
+            opts:["0.3 — the fraction of executor memory reserved for user code","0.6 — the fraction of usable executor memory given to the Unified Memory region (shared by execution and storage)","0.5 — the split between execution memory and storage memory","0.8 — the maximum fraction of heap used before GC kicks in"],
+            code:true, ans:1,
+            exp:"<strong>B.</strong> <code>spark.memory.fraction = 0.6</code> (default) means 60% of usable executor memory (total minus the fixed 300 MB reserved) goes to the Unified Memory pool shared between execution (shuffles, sorts, joins) and storage (cache, broadcast). The remaining 40% is User Memory for UDFs and application data structures." },
+          { q:"You use an accumulator to count invalid records inside a map() transformation. After the job, the count is double the expected value. Why?",
+            opts:["Accumulators overflow at 2^31","Spark executed the transformation twice — once for lineage tracking and once for the result","The task was speculated (re-executed on a second executor) or the stage was retried, causing double updates","Accumulators in transformations are not reliable — they can be updated multiple times if Spark retries the task or re-evaluates the lineage"],
+            ans:3,
+            exp:"<strong>D.</strong> Accumulators in transformations (lazy ops) are updated every time the task runs. Spark can re-execute tasks due to speculation or stage retries — each execution increments the accumulator again. For reliable counts, drive accumulator updates from actions (e.g., inside foreachBatch or foreach), not map/filter." },
+          { q:"When should you increase spark.executor.memoryOverhead rather than spark.executor.memory?",
+            opts:["When the executor JVM heap fills up during shuffle","When Python worker processes or native libraries (e.g., TensorFlow) consume off-heap memory causing container OOM kills","When the Delta cache needs more SSD space","When broadcast variables exceed the size threshold"],
+            code:true, ans:1,
+            exp:"<strong>B.</strong> <code>memoryOverhead</code> covers off-heap memory: Python worker processes, native libraries, JVM overhead, and OS buffers. When the container is killed by the cluster manager (YARN/Kubernetes) despite the JVM heap being fine, it's almost always <code>memoryOverhead</code> that needs increasing, not <code>executor.memory</code>." }
+        ]
+      },
+      {
+        id:"pandas-api", label:"Pandas API on Spark",
+        questions:[
+          { q:"What is the correct import for the Pandas API on Spark introduced in Spark 3.2?",
+            opts:["import databricks.koalas as ks","import pyspark.pandas as ps","from pyspark.sql import pandas_udf","import pandas_on_spark as ps"],
+            code:true, ans:1,
+            exp:"<strong>B.</strong> <code>import pyspark.pandas as ps</code> is the official import path as of Spark 3.2 (formerly <code>databricks.koalas</code>). The exam tests this import specifically. Koalas was the precursor project that was merged into PySpark." },
+          { q:"You set ps.set_option('compute.ops_on_diff_frames', True). What does this enable?",
+            opts:["Allows pandas-on-Spark DataFrames to use more than one executor","Enables operations between two pandas-on-Spark DataFrames that originated from different sources, at the cost of a shuffle","Turns off the index check for merges","Enables GPU acceleration for pandas operations"],
+            code:true, ans:1,
+            exp:"<strong>B.</strong> By default, operations between pandas-on-Spark DataFrames require them to share the same underlying Spark plan (same source). Setting <code>ops_on_diff_frames=True</code> allows cross-frame operations by performing an implicit shuffle/join, which is expensive. It's off by default to prevent accidental costly operations." },
+          { q:"Which key behaviour difference should you know when comparing pandas-on-Spark vs native pandas?",
+            opts:["pandas-on-Spark supports GPU; native pandas does not","Row order is NOT guaranteed in pandas-on-Spark because Spark is a distributed system","pandas-on-Spark has faster head() because it reads less data","pandas-on-Spark supports in-place modification with df.loc[i,'col'] = val"],
+            ans:1,
+            exp:"<strong>B.</strong> Row order is not guaranteed in pandas-on-Spark — Spark distributes data across partitions and there is no global ordering unless you explicitly sort. Native pandas preserves insertion order. This is the most important semantic difference for data scientists migrating code." }
+        ]
+      },
+      {
+        id:"streaming", label:"Structured Streaming",
+        questions:[
+          { q:"Which output mode writes the ENTIRE updated result table to the sink on every trigger?",
+            opts:["append — only new rows added since last trigger","complete — entire result table every trigger","update — only rows that changed since last trigger","overwrite — replaces the sink table completely"],
+            ans:1,
+            exp:"<strong>B.</strong> <code>complete</code> mode rewrites the entire result table every trigger. This requires an aggregation (otherwise the result table is unbounded). It's memory-intensive because the full result must fit in state. Use <code>update</code> for large result tables where you only need changed rows." },
+          { q:"What does the checkpointLocation store in Structured Streaming?",
+            opts:["Only the schema of the streaming DataFrame","Offsets (which data was read), aggregation state, and the commit log confirming successful micro-batches","The raw data of each micro-batch for replay","The Spark configuration at stream start"],
+            ans:1,
+            exp:"<strong>B.</strong> The checkpoint directory stores three things: (1) offsets — which source data has been consumed, preventing re-processing; (2) intermediate state — stateful aggregation state; (3) commit log — confirms which micro-batches completed successfully. Without a checkpoint, restarting the stream re-reads everything from the beginning." },
+          { q:"You want to process all backlogged data in a file source stream and then stop automatically. Which trigger should you use?",
+            opts:["Trigger(processingTime='0 seconds')","Trigger(once=True)","Trigger(availableNow=True)","Trigger(continuous='1 second')"],
+            code:true, ans:2,
+            exp:"<strong>C.</strong> <code>Trigger(availableNow=True)</code> (Spark 3.3+) processes all available data in multiple micro-batches then stops. It's the modern replacement for <code>Trigger(once=True)</code> which used a single micro-batch. <code>availableNow</code> is preferred for backfill because it scales to large backlogs across multiple batches." },
+          { q:"Structured Streaming requires explicit schema — you cannot use inferSchema=True on a streaming source. Why?",
+            opts:["Streaming sources are always too large to sample","Schema inference requires a full scan; a stream has no end to scan, so inference is undefined","Spark charges extra for schema inference on streams","Inferred schemas don't support nested types"],
+            ans:1,
+            exp:"<strong>B.</strong> Schema inference works by scanning data to determine types. A streaming source is unbounded — there's no complete dataset to scan, so inference has no defined endpoint. You must provide an explicit <code>StructType</code> schema when reading from streaming sources." }
+        ]
+      },
+      {
+        id:"stateful", label:"Stateful Streaming",
+        questions:[
+          { q:"What is the watermark formula in Structured Streaming?",
+            opts:["watermark = current_time - delay","watermark = max(event_time) - delay","watermark = min(event_time) + delay","watermark = avg(event_time) - delay"],
+            code:true, ans:1,
+            exp:"<strong>B.</strong> <code>watermark = max(event_time seen so far) - delay</code>. Spark tracks the maximum event timestamp seen across all partitions. Events with <code>event_time &lt; watermark</code> are dropped as too late. Windows whose end time is before the watermark are finalised and their state is cleared." },
+          { q:"Append output mode with a windowed aggregation requires withWatermark. Why?",
+            opts:["Append mode doesn't support aggregation at all","Without watermark, Spark doesn't know when a window is finalised, so it can never safely emit results to append-only sinks","Watermark speeds up the aggregation computation","Append mode requires event time; watermark converts processing time to event time"],
+            ans:1,
+            exp:"<strong>B.</strong> <code>append</code> mode emits a row only once, permanently. For aggregations, Spark must know a window is complete before emitting it. Without a watermark, Spark would have to wait forever (late data might still arrive). The watermark tells Spark: once <code>window.end &lt; watermark</code>, the window is closed and can be safely appended." },
+          { q:"What is the key advantage of foreachBatch over a standard file or Delta sink in Structured Streaming?",
+            opts:["foreachBatch is faster than writing to Delta","foreachBatch lets you apply full batch-mode DataFrame API to each micro-batch — enabling MERGE INTO, writing to multiple sinks, or JDBC upserts","foreachBatch automatically handles exactly-once semantics","foreachBatch skips empty micro-batches automatically"],
+            ans:1,
+            exp:"<strong>B.</strong> <code>foreachBatch(func)</code> gives you each micro-batch as a regular (batch) Spark DataFrame, unlocking the full batch API: <code>MERGE INTO</code> Delta tables, writing to multiple destinations in one micro-batch, JDBC upserts, or any custom logic. Standard sinks have fixed write semantics; <code>foreachBatch</code> gives you full control." },
+          { q:"In a stream-static join, what happens to the static DataFrame on every micro-batch?",
+            opts:["It is cached automatically and reused","It is re-read from its source on every micro-batch unless you explicitly cache it before the stream starts","It is broadcast once at stream start and never re-read","It is checkpointed alongside the streaming state"],
+            ans:1,
+            exp:"<strong>B.</strong> The static side of a stream-static join is re-read from its source on every micro-batch. If the static table is read from object storage, this means an S3/ADLS read per batch. The fix: <code>static_df.cache()</code> before starting the stream — Spark then reuses the cached version instead of re-reading on each batch." }
+        ]
+      }
+    ]
+  },
+
+  daily: {
+    headerSub: "33 questions · Days 15–21 · added as the week progresses",
+    passScore: null,
+    passLabel: null,
+    topics: [
+      { id:"d15-medallion", label:"Day 15 · Medallion", day:"Day 15",
+        questions:[
+          { q:"What is the primary purpose of the Bronze layer in the Medallion architecture?",
+            opts:["Store aggregated KPIs for dashboards","Raw copy of source data, append-only, schema-on-read, with ingestion timestamp","Cleaned and deduplicated conformed data","Business-ready wide tables with ZORDER applied"],
+            ans:1,
+            exp:"<strong>B.</strong> Bronze is the raw landing zone: every source record lands here unchanged. It is append-only (no updates), schema-on-read (types not enforced), and typically includes an ingestion timestamp. It is re-derivable from the source. Gold is for aggregated KPIs; Silver is for cleaned data." },
+          { q:"You write Silver data partitioned by date. Which write pattern is idempotent — safe to re-run without creating duplicates?",
+            opts:["df.write.mode('append').partitionBy('date').parquet(path)","df.write.mode('overwrite').partitionBy('date').parquet(path)","df.write.saveAsTable('silver') with no mode","df.write.mode('ignore').partitionBy('date').parquet(path)"],
+            code:true, ans:1,
+            exp:"<strong>B.</strong> <code>mode('overwrite')</code> + <code>partitionBy('date')</code> replaces only the specific date partition being written, leaving other partitions intact. Re-running the same date's data overwrites just that partition — idempotent. <code>mode('append')</code> would duplicate records on re-run." },
+          { q:"In the Silver layer, you deduplicate by keeping the latest row per customer_id. What is the correct approach?",
+            opts:["df.dropDuplicates(['customer_id'])",
+                  "df.groupBy('customer_id').agg(F.max('updated_at'))",
+                  "Window row_number() partitionBy('customer_id') orderBy('updated_at' desc), filter rn==1",
+                  "df.distinct()"],
+            code:true, ans:2,
+            exp:"<strong>C.</strong> <code>row_number()</code> with a window partitioned by <code>customer_id</code> and ordered by <code>updated_at DESC</code> assigns rank 1 to the most recent row per customer. Filtering <code>rn == 1</code> keeps exactly the latest row. <code>dropDuplicates</code> picks an arbitrary row with no ordering guarantee." },
+          { q:"Each Gold table aggregation job re-reads Silver. Silver is 50 GB. The Gold job runs every hour. What optimisation should you apply first?",
+            opts:["Cache Silver in driver memory","Cache the Silver DataFrame after reading, before fanning out to multiple Gold aggregations","Repartition Silver to 1 partition before aggregating","Use collect() on Silver and aggregate in Python"],
+            ans:1,
+            exp:"<strong>B.</strong> If one Silver read feeds multiple Gold aggregations in the same job, cache Silver after reading. Each downstream aggregation reuses the cached result instead of re-reading 50 GB from storage. Release with <code>unpersist()</code> after all Gold writes complete." },
+          { q:"You land Bronze data with an ingestion_date partition. A source sends a late file for yesterday. What happens to the partition?",
+            opts:["The late data is rejected — Bronze is append-only by date","It lands in yesterday's partition correctly — partitioning by ingestion_date routes it there","Bronze auto-merges it with today's data","You need to manually run REPAIR TABLE to pick up the late partition"],
+            ans:1,
+            exp:"<strong>B.</strong> Partitioning by <code>ingestion_date</code> (the date the file was received) ensures late files land in the correct partition. If you partitioned by <em>event</em> date instead, late files would correctly route to yesterday's partition too. Either way, the partition value in the data drives routing — no manual repair needed for file-based tables." }
+        ]
+      },
+      { id:"d16-ui", label:"Day 16 · Spark UI", day:"Day 16",
+        questions:[
+          { q:"Which Spark UI tab shows per-task input bytes, shuffle read/write, and GC time?",
+            opts:["Jobs tab","Stages tab","Tasks tab","SQL tab"],
+            ans:2,
+            exp:"<strong>C.</strong> The Tasks tab shows the finest-grained metrics: per-task input size, shuffle read/write bytes, GC time, and duration. Use it to identify straggler tasks (one task with huge shuffle read), spill (high shuffle spill disk), or GC pressure (high GC time as % of total)." },
+          { q:"An Exchange node appears between two HashAggregate nodes in explain('formatted'). What does this mean?",
+            opts:["The aggregation is running in one pass with no shuffle needed","Spark is doing a two-phase aggregation: partial agg locally, shuffle to redistribute by key, then final agg","The query uses a broadcast join to avoid the shuffle","The Exchange node indicates a file write operation"],
+            code:true, ans:1,
+            exp:"<strong>B.</strong> <code>HashAggregate → Exchange → HashAggregate</code> is the two-phase aggregation pattern. The first HashAggregate does a partial (local) aggregation on each partition. The Exchange shuffles data by the groupBy key. The second HashAggregate does the final merge. This is correct and expected for groupBy operations." },
+          { q:"AQE coalesces post-shuffle partitions. What problem does this solve?",
+            opts:["It reduces the number of source files read","It merges many small shuffle output partitions into fewer larger ones, avoiding thousands of tiny tasks","It compacts Delta small files after a MERGE","It splits skewed partitions before the shuffle"],
+            ans:1,
+            exp:"<strong>B.</strong> After a shuffle, <code>spark.sql.shuffle.partitions</code> (default 200) determines partition count regardless of actual data size. Small datasets produce 200 tiny partitions — each a tiny task. AQE coalescing merges these into fewer, appropriately-sized partitions at runtime using actual post-shuffle statistics." },
+          { q:"Shuffle spill (disk) appears in your stage metrics. Which of these is NOT a valid fix?",
+            opts:["Increase executor memory so more data fits in the shuffle buffer","Increase shuffle partition count so each partition is smaller","Add an Exchange node manually in the physical plan","Broadcast the smaller join side to eliminate the shuffle entirely"],
+            ans:2,
+            exp:"<strong>C.</strong> You cannot manually add Exchange nodes — physical plan nodes are generated by Catalyst and AQE, not hand-edited. The valid fixes are: more executor memory, more partitions (smaller per-partition data), or eliminating the shuffle entirely via broadcast join. Reducing data earlier with filters also helps." },
+          { q:"What metric in Spark UI tells you that data skew is causing poor job performance?",
+            opts:["High shuffle write bytes on all tasks","Task duration distribution where max >> median (one task takes 10x longer than others)","High GC time across all executors","Low input bytes on the Storage tab"],
+            ans:1,
+            exp:"<strong>B.</strong> Skew shows up as a dramatic imbalance in the task duration histogram on the Stages tab: most tasks finish in 1–2 seconds but one task takes 30+ seconds (processing the skewed partition). The max/median ratio and the shape of the task distribution histogram are the key signals." }
+        ]
+      },
+      { id:"d17-memory", label:"Day 17 · Memory", day:"Day 17",
+        questions:[
+          { q:"spark.memory.fraction = 0.6. Where does the remaining 0.4 go?",
+            opts:["It is reserved as JVM overhead and cannot be used","It goes to User Memory — available for UDFs, data structures in application code, and metadata","It is split equally between execution and storage memory","It is used exclusively for broadcast variables"],
+            code:true, ans:1,
+            exp:"<strong>B.</strong> The Unified Memory pool gets 60% of usable heap (after the fixed 300 MB reserved memory). The remaining 40% is User Memory — available for your application data structures, UDF state, and metadata. If user code creates many objects here, it reduces what's available for execution/storage." },
+          { q:"Storage memory and execution memory are both in the Unified Memory pool. What happens when execution needs more memory than currently allocated to it?",
+            opts:["Spark throws an OutOfMemoryError immediately","Execution borrows from storage memory, potentially evicting cached data","The job pauses until more memory is freed","Spark automatically increases spark.executor.memory"],
+            ans:1,
+            exp:"<strong>B.</strong> In the Unified Memory Model, execution and storage can borrow from each other dynamically. If execution needs more space, it can evict cached partitions from storage memory. This is why caching is not guaranteed — under memory pressure, cached partitions can be evicted to make room for execution." },
+          { q:"An accumulator is incremented inside a filter() transformation. Which statement is true?",
+            opts:["The accumulator is guaranteed to be correct after the action completes","The accumulator value is sent back to the driver only after the action triggers","The accumulator may be double-counted if the task is retried or speculated","Accumulators inside filter() are automatically deduplicated by Spark"],
+            ans:2,
+            exp:"<strong>C.</strong> Accumulators in transformations (lazy ops) are not idempotent — if a task is retried (due to failure or speculation), the accumulator is incremented again. The value visible on the driver is the sum of ALL updates including retries. Use accumulators inside actions (e.g., foreach, foreachBatch) where Spark can guarantee exactly-once execution." },
+          { q:"What does the Kryo serializer improve compared to the default Java serializer?",
+            opts:["It enables GPU acceleration for DataFrame operations","It produces smaller serialized objects and is faster to serialize/deserialize, reducing shuffle and broadcast overhead","It allows cross-language serialization between Python and Scala","It enables schema-on-read for serialized DataFrames"],
+            code:true, ans:1,
+            exp:"<strong>B.</strong> Kryo serialization produces more compact byte representations and is significantly faster than Java's default serializer. This benefits shuffle operations (less data transferred over network), broadcast variables (faster distribution), and cached RDDs (_SER storage levels). Set with <code>spark.conf.set('spark.serializer', 'org.apache.spark.serializer.KryoSerializer')</code>." },
+          { q:"A container OOM kill happens on YARN even though the JVM heap (spark.executor.memory) is only 60% full. What should you increase?",
+            opts:["spark.executor.memory — the JVM heap is clearly not enough","spark.executor.memoryOverhead — the OOM is from off-heap memory (Python worker, OS buffers, native libs)","spark.memory.fraction — reduce the Unified Memory pool","spark.sql.shuffle.partitions — reduce shuffle data size"],
+            code:true, ans:1,
+            exp:"<strong>B.</strong> Container OOM kills with a healthy JVM heap almost always mean off-heap memory is exhausted. <code>spark.executor.memoryOverhead</code> covers Python worker processes, JVM native memory, OS buffers, and any native libraries. The cluster manager (YARN/K8s) sees total container memory usage — JVM heap + overhead — and kills the container when the total exceeds the limit." }
+        ]
+      },
+      { id:"d18-pandas", label:"Day 18 · Pandas API", day:"Day 18",
+        questions:[
+          { q:"What was the Pandas API on Spark called before it was integrated into PySpark 3.2?",
+            opts:["cuDF","Koalas","Modin","pandas-spark"],
+            ans:1,
+            exp:"<strong>B.</strong> The Pandas API on Spark was originally the Koalas project (maintained by Databricks), which implemented the pandas API on top of PySpark. In Spark 3.2, it was merged into PySpark as <code>pyspark.pandas</code>. The exam tests the <code>pyspark.pandas</code> import, not the legacy <code>databricks.koalas</code> import." },
+          { q:"How do you convert a pandas-on-Spark DataFrame to a native Spark DataFrame?",
+            opts:["ps_df.to_spark_df()","ps_df.to_spark()","spark.createDataFrame(ps_df)","ps_df.spark.frame()"],
+            code:true, ans:1,
+            exp:"<strong>B.</strong> <code>ps_df.to_spark()</code> converts a pandas-on-Spark DataFrame to a native PySpark DataFrame. The reverse is <code>spark_df.pandas_api()</code> (Spark 3.2+) or <code>ps.from_pandas(pd_df)</code> to wrap a native pandas DataFrame." },
+          { q:"Why is ops_on_diff_frames disabled by default in pandas-on-Spark?",
+            opts:["It causes memory corruption when frames have different schemas","Operations between DataFrames from different sources require a shuffle, which is expensive and should be explicit","It is not supported for distributed DataFrames","It causes non-deterministic results"],
+            code:true, ans:1,
+            exp:"<strong>B.</strong> When two pandas-on-Spark DataFrames come from different source plans, operating on them (e.g., <code>df1 + df2</code>) requires an implicit shuffle/join to align their indexes. This can be very expensive on large data. The setting is off by default so developers don't accidentally trigger expensive operations. Enable with <code>ps.set_option('compute.ops_on_diff_frames', True)</code>." },
+          { q:"A data scientist has pandas code using df.apply(lambda row: ...). When migrated to pandas-on-Spark, what executes under the hood?",
+            opts:["Native Python row iteration on the driver","A Pandas UDF (Arrow-serialized) distributed across executors","A Python UDF with pickle serialization","A SQL TRANSFORM expression"],
+            ans:1,
+            exp:"<strong>B.</strong> <code>apply()</code> in pandas-on-Spark is implemented as a Pandas UDF (vectorized, Arrow-serialized) under the hood. Each executor receives a partition as a Pandas Series/DataFrame, applies the function, and returns a Pandas object. This is much faster than a row-at-a-time Python UDF, but still crosses the JVM/Python boundary." }
+        ]
+      },
+      { id:"d19-streaming", label:"Day 19 · Streaming Basics", day:"Day 19",
+        questions:[
+          { q:"In the Structured Streaming mental model, a stream is treated as what?",
+            opts:["A fixed-size batch processed on a schedule","An unbounded table to which new rows are continuously appended","A key-value store updated in real time","A distributed message queue with consumer groups"],
+            ans:1,
+            exp:"<strong>B.</strong> Structured Streaming's core abstraction is the unbounded table: new data from the stream is appended as rows to an ever-growing input table. Your query runs against this table; Spark incrementally updates the result as new rows arrive. This lets you use the same DataFrame/SQL API for both batch and streaming." },
+          { q:"Which output mode is only valid when the streaming query contains an aggregation?",
+            opts:["append","complete","update","overwrite"],
+            ans:1,
+            exp:"<strong>B.</strong> <code>complete</code> mode rewrites the entire result table every trigger — this only makes sense when there's an aggregation (groupBy, count, sum) producing a finite result set. Without aggregation, the result table is unbounded and cannot be written in full each trigger. <code>append</code> and <code>update</code> work without aggregation." },
+          { q:"What is stored in the checkpointLocation directory?",
+            opts:["The schema of the streaming DataFrame only","Offsets (which source data was consumed), state (aggregation state), and a commit log (which micro-batches succeeded)","The raw data of each micro-batch for auditing","Spark configuration at stream start"],
+            ans:1,
+            exp:"<strong>B.</strong> The checkpoint stores three things: offsets (prevents re-reading data on restart), aggregation state (for stateful queries like running sums), and the commit log (confirms completed micro-batches for exactly-once guarantees). Without a checkpoint, restarting re-processes all data from source start." },
+          { q:"You read a streaming source with spark.readStream. You try .option('inferSchema', 'true'). What happens?",
+            opts:["Spark infers the schema from the first micro-batch","Spark throws an AnalysisException — schema must be explicit for streaming sources","Spark uses a default StringType for all columns","The stream starts but silently ignores the option"],
+            code:true, ans:1,
+            exp:"<strong>B.</strong> Schema inference is not supported for streaming sources — Spark raises an AnalysisException. A stream has no defined end, so there's no complete dataset to sample for schema inference. You must provide an explicit <code>StructType</code> schema with <code>.schema(your_schema)</code>." },
+          { q:"Trigger(availableNow=True) vs Trigger(once=True): what is the key difference?",
+            opts:["availableNow processes data faster than once","availableNow processes all available data in multiple micro-batches then stops; once processes all data in a single micro-batch","once is the newer API; availableNow is deprecated","They are identical — availableNow is just an alias for once"],
+            code:true, ans:1,
+            exp:"<strong>B.</strong> <code>Trigger(once=True)</code> (legacy) processes all available data in one large micro-batch — can OOM on large backlogs. <code>Trigger(availableNow=True)</code> (Spark 3.3+) processes all available data across multiple normal-sized micro-batches then stops — safer and scalable for backfill. <code>availableNow</code> is the recommended replacement." }
+        ]
+      },
+      { id:"d20-stateful", label:"Day 20 · Watermarks & Windows", day:"Day 20",
+        questions:[
+          { q:"What is the difference between event time and processing time in Structured Streaming?",
+            opts:["They are the same — Spark uses wall clock time for both","Event time is when the event occurred (in the data); processing time is when Spark processes it","Processing time is always earlier than event time","Event time is only available for Kafka sources"],
+            ans:1,
+            exp:"<strong>B.</strong> Event time is the timestamp embedded in the event itself — when the action happened. Processing time is when Spark receives and processes the event. For correct time-based aggregations, use event time. Late data arrives with an old event time but a recent processing time — event time lets you still group it correctly." },
+          { q:"window('event_time', '10 minutes') creates tumbling windows. What does window('event_time', '10 minutes', '5 minutes') create?",
+            opts:["Tumbling 5-minute windows","Sliding windows of 10-minute duration sliding every 5 minutes — each event can belong to up to 2 windows","Session windows with a 5-minute gap","10-minute windows with a 5-minute watermark"],
+            code:true, ans:1,
+            exp:"<strong>B.</strong> Two-argument <code>window(col, windowDuration)</code> = tumbling (non-overlapping). Three-argument <code>window(col, windowDuration, slideDuration)</code> = sliding. With 10-minute duration and 5-minute slide, windows are [10:00–10:10], [10:05–10:15], [10:10–10:20]… Each event at 10:07 belongs to both [10:00–10:10] and [10:05–10:15]." },
+          { q:"After .withWatermark('event_time', '10 minutes'), when does Spark drop late data?",
+            opts:["Events more than 10 minutes after the stream starts","Events whose event_time < (max event_time seen - 10 minutes)","Events that arrive more than 10 minutes after their window closes","Events from partitions that haven't been read in 10 minutes"],
+            code:true, ans:1,
+            exp:"<strong>B.</strong> Watermark = max(event_time seen so far) - delay. Events with event_time below the watermark are dropped as too late. As the stream progresses, max event_time advances, and the watermark advances with it. Windows whose end_time < watermark are finalised — their state is emitted and cleared." },
+          { q:"Which output mode + aggregation combination is NOT valid?",
+            opts:["complete + groupBy aggregation","update + groupBy aggregation","append + groupBy aggregation without watermark","append + groupBy aggregation with watermark"],
+            ans:2,
+            exp:"<strong>C.</strong> <code>append</code> mode with aggregation requires a watermark — without it, Spark doesn't know when a window is complete and can never safely emit a result to an append-only sink. The valid combinations: complete (any aggregation), update (any aggregation), append (aggregation + watermark only)." },
+          { q:"You use dropDuplicates(['user_id']) on a streaming DataFrame with withWatermark. What does the watermark control here?",
+            opts:["How long the stream runs before stopping","How long Spark retains the set of seen user_ids in state — older IDs are dropped when the watermark advances past their event time","The maximum number of unique user_ids that can be tracked","The deduplication window size in seconds"],
+            ans:1,
+            exp:"<strong>B.</strong> Streaming <code>dropDuplicates</code> maintains state: a set of all seen values of the dedup columns. Without a bound, this state grows forever. <code>withWatermark</code> bounds the state: once an event's event_time falls below the watermark, that ID is removed from the seen-set, allowing the state to be cleared and preventing unbounded growth." }
+        ]
+      },
+      { id:"d21-lab", label:"Day 21 · Streaming Lab", day:"Day 21",
+        questions:[
+          { q:"foreachBatch(func) calls your function with (micro_batch_df, batch_id). What can you do that a standard Delta sink cannot?",
+            opts:["Write faster by bypassing the transaction log","MERGE INTO the target table for upsert semantics, or write the same micro-batch to two different sinks","Automatically apply watermarking to the micro-batch","Run the micro-batch in a separate Spark session"],
+            ans:1,
+            exp:"<strong>B.</strong> A standard Delta sink always appends (or overwrites). <code>foreachBatch</code> gives you each micro-batch as a full batch DataFrame, so you can call <code>DeltaTable.merge()</code> for upsert semantics, fan out to multiple destinations (Delta + JDBC + Kafka in one batch), or apply any batch-only operation. The batch_id is provided for idempotence." },
+          { q:"In a stream-static join, you cache the static reference table before starting the stream. What does this prevent?",
+            opts:["It prevents schema drift in the static table","It prevents the static table from being re-read from object storage on every micro-batch, which would add significant I/O per batch","It prevents duplicate rows in the join output","It prevents the join from being converted to a broadcast join by AQE"],
+            ans:1,
+            exp:"<strong>B.</strong> Without caching, Spark re-reads the static table from its source on every micro-batch. For a reference table in S3/ADLS, this is one full object storage scan per batch. Caching the static DataFrame before <code>spark.readStream</code> starts keeps it in executor memory and eliminates the repeated reads." },
+          { q:"spark.streams.active returns a list of active streaming queries. What is this most useful for?",
+            opts:["Checking how much data each stream has processed","Stopping all running streams programmatically, or waiting for all to terminate with awaitTermination()","Monitoring the watermark position of each stream","Inspecting the checkpoint location of each stream"],
+            ans:1,
+            exp:"<strong>B.</strong> <code>spark.streams.active</code> returns all currently running <code>StreamingQuery</code> objects. Common use cases: <code>for q in spark.streams.active: q.stop()</code> to stop all streams in a notebook, or <code>spark.streams.awaitAnyTermination()</code> to block until any stream stops. Also used to check query status via <code>q.status</code> and <code>q.recentProgress</code>." },
+          { q:"You run Bronze → Silver → Gold as three chained streaming queries. The Bronze query writes to a Delta table; Silver reads from it. What ensures Silver picks up new Bronze data?",
+            opts:["Silver auto-detects Bronze writes via the Delta transaction log and triggers automatically","Silver must use availableNow trigger to poll Bronze","Silver's streaming source is the Delta table — it uses the Delta transaction log to discover new files written by Bronze on each trigger","They must share the same checkpoint directory"],
+            ans:2,
+            exp:"<strong>C.</strong> A Delta table used as a streaming source leverages the Delta transaction log: each micro-batch checks the log for new commit entries (new Parquet files added since the last offset) and reads only those files. This makes Delta an ideal streaming sink + source combination — reliable, exactly-once, no polling overhead." }
+        ]
+      }
+    ]
+  }
+
+};
+
+// ── State ───────────────────────────────────────────────────────────────────
+let activeDeck = 'cert';
+let totals = {};
+let activeTopic = null;
+let activeQ = 0;
+let answered = false;
+
+function initTotals() {
+  totals = {};
+  decks[activeDeck].topics.forEach(t => {
+    totals[t.id] = {correct:0, seen:0, total:t.questions.length};
+  });
+}
+initTotals();
+
+// ── Deck switching ──────────────────────────────────────────────────────────
+function switchDeck(id) {
+  activeDeck = id;
+  activeTopic = null; activeQ = 0; answered = false;
+  initTotals();
+  document.getElementById('progress').style.width = '0%';
+  document.getElementById('header-sub').textContent = decks[id].headerSub;
+  document.querySelectorAll('.deck-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('deck-' + id).classList.add('active');
+  document.getElementById('check-results-wrap').style.display = id === 'daily' ? 'block' : 'none';
+  renderAll();
+}
+
+// ── Progress ────────────────────────────────────────────────────────────────
+function totalAnswered() {
+  return Object.values(totals).reduce((s,t) => s + t.seen, 0);
+}
+function totalQuestions() {
+  return decks[activeDeck].topics.reduce((s,t) => s + t.questions.length, 0);
+}
+function updateProgress() {
+  const pct = (totalAnswered() / totalQuestions()) * 100;
+  document.getElementById('progress').style.width = pct + '%';
+}
+
+// ── Topic bar ───────────────────────────────────────────────────────────────
+function renderTopicBar() {
+  const bar = document.getElementById('topic-bar');
+  bar.innerHTML = '';
+  const topics = decks[activeDeck].topics;
+  if (topics.length === 0) {
+    bar.innerHTML = '<span style="font-size:13px;color:#aaa">Daily questions will appear here as days are added.</span>';
+    return;
+  }
+  let lastDay = null;
+  topics.forEach(t => {
+    if (t.day && t.day !== lastDay) {
+      if (lastDay !== null) {
+        const div = document.createElement('span');
+        div.className = 'day-divider';
+        bar.appendChild(div);
+      }
+      const lbl = document.createElement('span');
+      lbl.className = 'day-label';
+      lbl.textContent = t.day;
+      bar.appendChild(lbl);
+      lastDay = t.day;
+    }
+    const st = totals[t.id];
+    const btn = document.createElement('button');
+    btn.className = 'topic-btn' + (activeTopic === t.id ? ' active' : '');
+    const score = st.seen > 0 ? `<span class="badge">${st.correct}/${st.total}</span>` : '';
+    btn.innerHTML = t.label + score;
+    btn.addEventListener('click', () => {
+      activeTopic = t.id; activeQ = 0; answered = false; renderAll();
+    });
+    bar.appendChild(btn);
+  });
+}
+
+// ── Question ────────────────────────────────────────────────────────────────
+function renderQuestion() {
+  const area = document.getElementById('quiz-area');
+  if (!activeTopic) {
+    area.innerHTML = '<p class="placeholder">Select a topic above to begin.</p>';
+    return;
+  }
+  const topic = decks[activeDeck].topics.find(t => t.id === activeTopic);
+  const q = topic.questions[activeQ];
+
+  area.innerHTML = `
+    <div class="card">
+      <div class="q-meta">
+        <span class="topic-tag">${topic.label}</span>
+        <span class="q-num">${activeQ + 1} / ${topic.questions.length}</span>
+      </div>
+      <p class="question">${q.q.replace(/\n/g,'<br>')}</p>
+      ${q.pre ? `<pre class="code-block">${q.pre}</pre>` : ''}
+      <div id="opts-wrap"></div>
+      <div id="exp-wrap"></div>
+      <div id="nav-wrap" class="nav"></div>
+    </div>`;
+
+  const wrap = document.getElementById('opts-wrap');
+  q.opts.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'opt-btn';
+    const label = String.fromCharCode(65 + i);
+    const text = q.code ? `<code>${opt}</code>` : opt;
+    btn.innerHTML = `<strong>${label}.</strong>&nbsp; ${text}`;
+    btn.addEventListener('click', () => handleAnswer(i));
+    wrap.appendChild(btn);
+  });
+}
+
+// ── Answer handling ─────────────────────────────────────────────────────────
+function handleAnswer(chosen) {
+  if (answered) return;
+  answered = true;
+  const topic = decks[activeDeck].topics.find(t => t.id === activeTopic);
+  const q = topic.questions[activeQ];
+  const st = totals[activeTopic];
+  st.seen++;
+  if (chosen === q.ans) st.correct++;
+
+  document.querySelectorAll('.opt-btn').forEach((b, i) => {
+    b.classList.add('locked');
+    if (i === q.ans) b.classList.add('correct');
+    else if (i === chosen) b.classList.add('wrong');
+  });
+
+  document.getElementById('exp-wrap').innerHTML =
+    `<div class="explanation">${q.exp}</div>`;
+
+  const nav = document.getElementById('nav-wrap');
+  if (activeQ < topic.questions.length - 1) {
+    const nb = document.createElement('button');
+    nb.className = 'nav-btn primary'; nb.textContent = 'Next question';
+    nb.addEventListener('click', () => { activeQ++; answered = false; renderAll(); });
+    nav.appendChild(nb);
+  } else {
+    const s = totals[activeTopic];
+    const pct = Math.round((s.correct / s.total) * 100);
+    nav.innerHTML = `<span class="score-pill">Topic score: <strong>${s.correct}/${s.total} (${pct}%)</strong></span>`;
+    const rb = document.createElement('button');
+    rb.className = 'nav-btn'; rb.textContent = 'Retry topic';
+    rb.addEventListener('click', () => {
+      totals[activeTopic] = {correct:0, seen:0, total:topic.questions.length};
+      activeQ = 0; answered = false; renderAll();
+    });
+    nav.appendChild(rb);
+    if (totalAnswered() === totalQuestions()) setTimeout(() => showScore(false), 600);
+  }
+  updateProgress();
+  renderTopicBar();
+}
+
+// ── Score screen ─────────────────────────────────────────────────────────────
+function showScore(partial) {
+  const topics = decks[activeDeck].topics;
+  const shown = partial ? topics.filter(t => totals[t.id].seen > 0) : topics;
+  if (partial && shown.length === 0) return;
+
+  const totalCorrect = shown.reduce((s,t) => s + totals[t.id].correct, 0);
+  const totalSeen    = shown.reduce((s,t) => s + (partial ? totals[t.id].seen : totals[t.id].total), 0);
+  const pct = totalSeen > 0 ? Math.round((totalCorrect / totalSeen) * 100) : 0;
+
+  let passClass = '', verdict;
+  if (partial) {
+    verdict = `${totalSeen} of ${totalQuestions()} questions answered · ${pct}% correct so far`;
+  } else {
+    const passScore = decks[activeDeck].passScore;
+    const pass = passScore !== null ? totalCorrect >= passScore : pct >= 80;
+    passClass = pass ? 'pass' : 'fail';
+    const passLabel = decks[activeDeck].passLabel || (pass ? 'Great work!' : 'Review and retry');
+    verdict = `${pct}% · ${pass ? '✓ ' + passLabel : passLabel}`;
+  }
+
+  const topicBreakdown = shown.map(t => {
+    const s = totals[t.id];
+    const denom = partial ? s.seen : s.total;
+    const p = denom > 0 ? Math.round((s.correct / denom) * 100) : 0;
+    return `<div class="result-row">
+      <div class="r-label">${t.label}</div>
+      <div class="r-nums">${s.correct}/${denom}</div>
+      <div style="font-size:12px;color:${p>=80?'#065f46':'#991b1b'}">${p}%</div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('quiz-area').innerHTML = `
+    <div class="card all-done">
+      <div class="score-big ${passClass}">${totalCorrect}/${totalSeen}</div>
+      <div class="score-label">${verdict}</div>
+      <div class="result-grid" style="margin-top:1.5rem">${topicBreakdown}</div>
+      <button class="nav-btn" style="margin-top:1rem" onclick="resetAll()">Start over</button>
+    </div>`;
+}
+
+function resetAll() {
+  initTotals();
+  activeTopic = null; activeQ = 0; answered = false;
+  document.getElementById('progress').style.width = '0%';
+  renderAll();
+}
+
+function renderAll() { renderTopicBar(); renderQuestion(); }
+renderAll();
+</script></body></html>

@@ -81,7 +81,7 @@
       <span class="deck-icon">⚡</span>
       <span>
         <span class="deck-name">Daily Quick Checks</span>
-        <span class="deck-sub">41 questions · Days 15–21</span>
+        <span class="deck-sub">49 questions · Days 15–21</span>
       </span>
     </button>
   </div>
@@ -221,7 +221,7 @@ const decks = {
   },
 
   daily: {
-    headerSub: "41 questions · Days 15–21 · added as the week progresses",
+    headerSub: "49 questions · Days 15–21 · added as the week progresses",
     passScore: null,
     passLabel: null,
     topics: [
@@ -296,7 +296,63 @@ const decks = {
                   "The table is moved to a recycle bin — recoverable for 7 days",
                   "DROP TABLE fails on external tables — you must use ALTER TABLE … UNSET LOCATION first"],
             code:true, ans:1,
-            exp:"<strong>B.</strong> For an external table the metastore holds a pointer to a path it does NOT own. DROP TABLE deletes only the metastore entry — files at the LOCATION path are completely unaffected. The Parquet files and entire <code>_delta_log</code> history survive. Re-register immediately with the same <code>CREATE TABLE … LOCATION</code> statement and the table reappears with full history." }
+            exp:"<strong>B.</strong> For an external table the metastore holds a pointer to a path it does NOT own. DROP TABLE deletes only the metastore entry — files at the LOCATION path are completely unaffected. The Parquet files and entire <code>_delta_log</code> history survive. Re-register immediately with the same <code>CREATE TABLE … LOCATION</code> statement and the table reappears with full history." },
+          { q:"You run a batch pipeline daily that fully reloads the Gold table. Which write mode and option combo ensures the schema can evolve (new columns added) without errors?",
+            opts:["mode(\"append\") + option(\"mergeSchema\",\"true\")",
+                  "mode(\"overwrite\") + option(\"mergeSchema\",\"true\")",
+                  "mode(\"overwrite\") + option(\"overwriteSchema\",\"true\")",
+                  "mode(\"overwrite\") — no extra option needed"],
+            code:true, ans:1,
+            exp:"<strong>B.</strong> <code>mergeSchema</code> allows adding new columns to an existing Delta schema — Spark merges old and new schemas. <code>overwrite</code> mode replaces the data. <code>overwriteSchema</code> drops and recreates the schema entirely — use only when intentionally redesigning it. Plain overwrite without mergeSchema throws a schema mismatch error if new columns appear." },
+          { q:"You join a 500M-row fact table with a 400-row vehicle dimension table. What is the correct approach and why?",
+            opts:["Sort-merge join — safe for any size combination",
+                  "broadcast(vehicle_dim) — eliminates the shuffle by sending the small table to every executor",
+                  "Repartition both tables on join key first, then join",
+                  "Use a cross join and filter after — simpler code"],
+            code:true, ans:1,
+            exp:"<strong>B.</strong> <code>broadcast()</code> sends the small dim to every executor as a local hash map — the large fact table never shuffles. Sort-merge join requires both sides to be sorted and shuffled by key, expensive for a tiny lookup. Repartition adds a shuffle stage with no benefit. Cross join is O(m×n) — catastrophically expensive." },
+          { q:"Which statement about <code>inferSchema=True</code> on a large CSV is correct from a performance perspective?",
+            opts:["inferSchema does a single-pass scan to detect types, adding negligible overhead",
+                  "inferSchema requires an extra full scan of the file before reading, doubling I/O cost",
+                  "inferSchema is only expensive for JSON, not CSV",
+                  "inferSchema uses Delta statistics to avoid an extra scan"],
+            code:true, ans:1,
+            exp:"<strong>B.</strong> Spark must read the entire file once to sample and infer types, then read it again for the actual load — two full scans. Providing an explicit <code>StructType</code> schema eliminates the first scan. Delta statistics are only available for Delta tables, not raw CSV files." },
+          { q:"You write a DataFrame using <code>.write.partitionBy(\"county\").saveAsTable(\"gold.ev_kpis\")</code>. There are 3,200 unique county values. What is the likely problem?",
+            opts:["partitionBy fails when there are more than 1,000 distinct values",
+                  "Data is split into 3,200 partition directories — each likely tiny, causing a small-files problem",
+                  "saveAsTable ignores partitionBy when cardinality is high",
+                  "Partition predicate push-down does not work for string columns"],
+            code:true, ans:1,
+            exp:"<strong>B.</strong> High-cardinality partitioning creates thousands of tiny directories. Each Spark task writes to multiple partitions simultaneously, generating many small files. This degrades read performance because file-listing overhead dominates actual scan time. Aim for partitions of 128 MB–1 GB. For high-cardinality columns use ZORDER instead of partitionBy." },
+          { q:"A pipeline writes new rows daily using <code>mode(\"append\")</code>. A bug causes it to run twice on Tuesday creating duplicate rows. What is the safest remediation strategy going forward?",
+            opts:["Switch to mode(\"overwrite\") — always safe",
+                  "Wrap the append in a Delta MERGE, inserting only rows where the key does NOT already exist",
+                  "Add .dropDuplicates() on the source DataFrame before writing",
+                  "Use VACUUM to remove the duplicate files"],
+            code:true, ans:1,
+            exp:"<strong>B.</strong> Delta MERGE with <code>WHEN NOT MATCHED INSERT</code> makes the pipeline idempotent — re-running produces the same result. Plain overwrite destroys history for incremental pipelines. <code>dropDuplicates()</code> dedupes within the current batch but cannot see already-committed rows in the target. VACUUM removes old Delta files but does not affect current live data." },
+          { q:"In the medallion architecture, which layer is the correct place to apply schema enforcement — casting, dropping nulls, deduplication?",
+            opts:["Bronze — apply all cleaning at ingest to avoid storing bad data",
+                  "Silver — Bronze is raw as-is, Silver enforces types and quality rules",
+                  "Gold — KPIs need clean data so cleaning happens at aggregation time",
+                  "It does not matter — Spark enforces schema on read regardless"],
+            ans:1,
+            exp:"<strong>B.</strong> Bronze is a raw landing zone — it preserves source data exactly (schema-on-read) with only metadata additions like <code>_ingest_ts</code>. Silver is where you clean: cast types, filter nulls, drop duplicates, standardise column names. Gold computes business KPIs on already-clean Silver data. This separation means you can re-derive Silver from Bronze if cleaning logic changes." },
+          { q:"After a large bulk write to a Delta table you run <code>OPTIMIZE gold.ev_kpis ZORDER BY (county)</code>. What two things does this accomplish?",
+            opts:["Removes deleted rows and rebuilds the Delta transaction log",
+                  "Compacts small files into larger ones AND co-locates rows with the same county value within each file",
+                  "Repartitions the table into county directories AND updates metastore statistics",
+                  "Sorts the entire table globally by county AND rebuilds the _delta_log checkpoint"],
+            code:true, ans:1,
+            exp:"<strong>B.</strong> OPTIMIZE compacts many small Parquet files into fewer larger files (reduces file-listing and scan overhead). ZORDER BY reorders data within each output file so rows with the same county value are physically close — enabling data skipping when county filters are applied. It does NOT create separate partition directories (that is partitionBy) and does NOT sort globally across all files." },
+          { q:"You call <code>.write.format(\"delta\").save(\"/mnt/gold/ev_kpis\")</code> instead of <code>saveAsTable(\"gold.ev_kpis\")</code>. What is the key operational difference?",
+            opts:["save() creates an external table automatically; saveAsTable creates a managed table",
+                  "save() writes files to the path but registers nothing in the metastore; saveAsTable registers a managed table entry",
+                  "save() and saveAsTable are equivalent — both register in the metastore",
+                  "saveAsTable always creates an external table pointing to the path"],
+            code:true, ans:1,
+            exp:"<strong>B.</strong> <code>save(path)</code> writes Delta files but creates no metastore entry — query via <code>spark.read.format(\"delta\").load(path)</code> only, not via SQL table name. <code>saveAsTable</code> registers a managed table: DROP TABLE deletes both the metastore entry and the data files. For an external table (metastore entry + data you control), use <code>CREATE TABLE … LOCATION</code>." }
         ]
       },
       { id:"d16-ui", label:"Day 16 · Spark UI", day:"Day 16",

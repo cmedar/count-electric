@@ -527,6 +527,8 @@ df_silver = df_valid     .<span class="fn">withColumn</span>(<span class="str">"
     <a href="#ui-skew">Data skew</a>
     <a href="#ui-ephemeral">Ephemeral vs persistent</a>
     <a href="#ui-history">History Server</a>
+    <a href="#ui-databricks">Databricks UI</a>
+    <a href="#ui-k8s">K8s / Jaeger map</a>
   </div>
 
   <h2>Spark UI &amp; Performance Debugging</h2>
@@ -835,6 +837,91 @@ spark.<span class="fn">history</span>.fs.logDirectory = <span class="str">"s3://
   <div class="callout">
     <strong>Exam trap &mdash; History Server vs Spark UI:</strong> Same interface, different processes. <em>"Which component lets you view metrics for a completed Spark application?"</em> &rarr; History Server (not Spark UI). <code>spark.eventLog.enabled</code> defaults to <code>false</code> &mdash; if not set before the job runs, no log is written and History Server has nothing to show.
   </div>
+
+  <h3 id="ui-databricks">Databricks UI vs Open-Source</h3>
+  <p>In Databricks both Spark UI and History Server are managed automatically — no config required. The Databricks Jobs UI goes further than the open-source History Server.</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Component</th><th>Where</th><th>What it adds</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Open-source Spark UI</strong></td>
+          <td>Live driver · <code>:4040</code></td>
+          <td>Ephemeral — gone when job ends. Jobs / Stages / Tasks / SQL tabs.</td>
+        </tr>
+        <tr>
+          <td><strong>Open-source History Server</strong></td>
+          <td>Separate process · <code>:18080</code></td>
+          <td>Persistent. Reads S3 event logs. Same interface as live UI. Manual config required.</td>
+        </tr>
+        <tr>
+          <td><strong>Databricks Spark UI</strong></td>
+          <td>Cluster page in workspace UI</td>
+          <td>Same Spark UI, embedded. Available live <em>and</em> after completion — Databricks keeps event logs automatically.</td>
+        </tr>
+        <tr>
+          <td><strong>Databricks Jobs UI</strong></td>
+          <td>Jobs page · per-run history</td>
+          <td>Adds job run history, duration trends across runs, cost per run, success/failure rates, retry history. Things the raw History Server does not have.</td>
+        </tr>
+        <tr>
+          <td><strong>Databricks cluster event log</strong></td>
+          <td>Cluster detail page</td>
+          <td>Logs cluster lifecycle events (start, resize, autoscale, node failures) — separate from Spark application events. Not available in open-source Spark.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout info">
+    <strong>Grafana analogy:</strong> Spark UI / History Server = <em>Jaeger</em> — one trace at a time, deep detail per execution.
+    Databricks Jobs UI = <em>Grafana</em> — trends over time, multiple runs on one screen, alerting on failure rates.
+    Both layers exist in Databricks; on a self-managed K8s cluster you build the Grafana equivalent yourself (Prometheus + Grafana dashboards).
+  </div>
+
+  <pre><span class="cm"># What you build yourself on K8s  vs  what Databricks gives you</span>
+<span class="cm"># Spark History Server pod         →  built-in, zero config</span>
+<span class="cm"># S3 event log bucket              →  managed automatically</span>
+<span class="cm"># Prometheus + Grafana             →  Databricks Jobs UI trends</span>
+<span class="cm"># PagerDuty / alerting             →  job failure notifications</span>
+<span class="cm"># IAM / RBAC on cluster            →  workspace access control</span></pre>
+
+  <h3 id="ui-k8s">K8s / Jaeger / Prometheus Vocabulary Map</h3>
+  <p>If you come from a Kubernetes background, every Spark concept has a direct analogue in the K8s observability stack.</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>K8s / Jaeger concept</th><th>Spark equivalent</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Jaeger trace</td><td>Spark <strong>Job</strong> — one end-to-end operation triggered by a single action (<code>write()</code>, <code>count()</code>, <code>show()</code>)</td></tr>
+        <tr><td>Jaeger span</td><td>Spark <strong>Stage</strong> — bounded unit of work within a job, separated by shuffle boundaries (Exchange nodes)</td></tr>
+        <tr><td>Leaf span</td><td>Spark <strong>Task</strong> — one partition processed by one executor thread. Thousands may run in parallel.</td></tr>
+        <tr><td>Span duration tree</td><td>Stage timeline + DAG visualiser in Spark UI SQL tab — parent/child execution structure</td></tr>
+        <tr><td>Slow pod / high p99</td><td>Skewed task — one task 100&times; slower than median. Tasks tab: outlier duration + disk spill.</td></tr>
+        <tr><td>OOMKilled pod</td><td>Executor OOM / disk spill — partition exceeded heap, Spark overflowed to local disk</td></tr>
+        <tr><td>Pod CPU / memory metrics</td><td>Task metrics — GC time, shuffle read/write bytes, spill (memory), spill (disk)</td></tr>
+        <tr><td>Prometheus scrape</td><td>Spark metrics system — exports to Prometheus via <code>spark.metrics.conf</code></td></tr>
+        <tr><td>Grafana dashboard</td><td>Databricks Jobs UI — duration trends, cost per run, success rates across all pipeline runs</td></tr>
+        <tr><td>ELK / log shipping</td><td>Spark History Server + S3 event logs — persist observability data beyond process lifetime</td></tr>
+        <tr><td>Pod logs disappear on restart</td><td>Spark UI gone when driver exits — History Server is the fix, same as shipping logs to Elasticsearch</td></tr>
+        <tr><td>HPA autoscaling</td><td>Databricks autoscaling workers — adds/removes executor nodes based on queue depth</td></tr>
+        <tr><td>Liveness probe failing</td><td>Stage failing — task retry threshold exceeded, stage marked failed, job fails</td></tr>
+        <tr><td>Resource limits (requests/limits)</td><td><code>spark.executor.memory</code>, <code>spark.executor.cores</code>, <code>spark.executor.memoryOverhead</code> — same concept, different config surface</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout tip">
+    <strong>Key difference from K8s:</strong> In Kubernetes you instrument your code to emit traces — opt-in.
+    In Spark, the execution engine instruments itself — you get full job/stage/task observability for free without writing a single line of tracing code.
+    The History Server just needs event logging enabled and a persistent storage target.
+  </div>
+
 </section>
 
 <!-- ===========================================================

@@ -1,0 +1,286 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+.wrap{padding:1rem 0;}
+.tabs{display:flex;gap:8px;margin-bottom:1.5rem;flex-wrap:wrap;}
+.tab{padding:7px 18px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);font-size:14px;cursor:pointer;background:transparent;color:var(--color-text-secondary);font-family:var(--font-sans);}
+.tab.active{background:var(--color-background-secondary);color:var(--color-text-primary);border-color:var(--color-border-primary);font-weight:500;}
+.panel{display:none;}.panel.active{display:block;}
+h3{font-size:15px;font-weight:500;color:var(--color-text-primary);margin:1.25rem 0 0.5rem;}
+p{font-size:14px;color:var(--color-text-secondary);line-height:1.7;margin-bottom:0.75rem;}
+code{font-family:var(--font-mono);font-size:12.5px;background:var(--color-background-secondary);padding:1px 5px;border-radius:4px;color:var(--color-text-primary);}
+.divider{border:none;border-top:0.5px solid var(--color-border-tertiary);margin:1.25rem 0;}
+.ora-row{display:flex;gap:10px;background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:.65rem 1rem;margin-bottom:.6rem;}
+.ora-left{font-size:12px;font-weight:500;color:#534AB7;min-width:130px;padding-top:1px;flex-shrink:0;}
+.ora-right{font-size:12.5px;color:var(--color-text-secondary);line-height:1.6;}
+.fact-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:1rem 0;}
+.fact-card{border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:.75rem 1rem;}
+.fact-title{font-size:13px;font-weight:500;color:var(--color-text-primary);margin-bottom:4px;}
+.fact-body{font-size:12px;color:var(--color-text-secondary);line-height:1.6;}
+.q-progress{font-size:12px;color:var(--color-text-tertiary);margin-bottom:1rem;}
+.q-num{font-size:11px;font-weight:500;color:var(--color-text-secondary);letter-spacing:.04em;margin-bottom:.5rem;}
+.q-text{font-size:15px;font-weight:500;color:var(--color-text-primary);line-height:1.6;margin-bottom:1rem;}
+.q-options{display:flex;flex-direction:column;gap:8px;margin-bottom:1rem;}
+.q-opt{padding:10px 14px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);font-size:13.5px;cursor:pointer;background:transparent;color:var(--color-text-primary);text-align:left;font-family:var(--font-sans);line-height:1.5;}
+.q-opt:hover:not(:disabled){background:var(--color-background-secondary);}
+.q-opt.correct{background:#EAF3DE;border-color:#639922;color:#27500A;}
+.q-opt.wrong{background:#FCEBEB;border-color:#E24B4A;color:#791F1F;}
+.q-opt.reveal{background:#EAF3DE;border-color:#639922;color:#27500A;}
+.q-explain{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:.75rem 1rem;font-size:13px;color:var(--color-text-secondary);line-height:1.65;margin-bottom:1rem;border-left:3px solid #1D9E75;display:none;}
+.q-explain.show{display:block;}
+.q-next{padding:8px 20px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);background:transparent;font-size:13px;cursor:pointer;color:var(--color-text-primary);font-family:var(--font-sans);display:none;}
+.q-next.show{display:inline-block;}
+.q-done{text-align:center;padding:2rem 0;}
+.q-done-score{font-size:28px;font-weight:500;color:var(--color-text-primary);}
+.q-done-label{font-size:14px;color:var(--color-text-secondary);margin:.5rem 0 1rem;}
+.q-restart{padding:8px 20px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);background:transparent;font-size:13px;cursor:pointer;color:var(--color-text-primary);font-family:var(--font-sans);}
+</style>
+
+<div class="wrap">
+<div style="font-size:20px;font-weight:500;color:var(--color-text-primary);margin-bottom:.25rem;">Day 15 add-on — the metastore</div>
+<p style="margin-bottom:1.25rem;">Where it lives in the stack · managed vs external · Oracle mapping · 5 quiz questions</p>
+
+<div class="tabs">
+  <button class="tab active" onclick="showTab('diagram')">Diagram</button>
+  <button class="tab" onclick="showTab('facts')">Key facts</button>
+  <button class="tab" onclick="showTab('oracle')">Oracle mapping</button>
+  <button class="tab" onclick="showTab('quiz')">Quiz</button>
+</div>
+
+<div id="tab-diagram" class="panel active">
+  <p style="margin-bottom:.75rem;">The three layers of a Spark + Delta setup — and exactly where the metastore sits.</p>
+
+  <svg width="100%" viewBox="0 0 680 480" role="img">
+    <title>Metastore position in the Spark and Delta stack</title>
+    <desc>Three-layer structural diagram: Spark SQL engine at top queries the metastore, which points to storage containing Parquet files and the Delta log.</desc>
+    <defs>
+      <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </marker>
+    </defs>
+
+    <!-- Layer 1: Spark SQL engine -->
+    <g class="c-purple">
+      <rect x="40" y="30" width="600" height="72" rx="12" stroke-width="0.5"/>
+      <text class="th" x="340" y="58" text-anchor="middle" dominant-baseline="central">Spark SQL engine (Catalyst)</text>
+      <text class="ts" x="340" y="80" text-anchor="middle" dominant-baseline="central">SELECT * FROM gold.ev_kpis WHERE year = 2024</text>
+    </g>
+
+    <!-- Arrow 1: engine → metastore -->
+    <line x1="200" y1="102" x2="200" y2="148" stroke="#7F77DD" stroke-width="1" marker-end="url(#arr)" fill="none"/>
+    <text class="ts" x="212" y="130" dominant-baseline="central" fill="#534AB7">1. resolve name</text>
+
+    <!-- Arrow metastore → engine (returns path) -->
+    <line x1="280" y1="148" x2="280" y2="102" stroke="#7F77DD" stroke-width="1" marker-end="url(#arr)" fill="none"/>
+    <text class="ts" x="292" y="130" dominant-baseline="central" fill="#534AB7">2. returns path</text>
+
+    <!-- Layer 2: Metastore -->
+    <g class="c-amber">
+      <rect x="40" y="148" width="600" height="100" rx="12" stroke-width="0.5"/>
+      <text class="th" x="340" y="176" text-anchor="middle" dominant-baseline="central">Metastore (Hive Metastore / Unity Catalog)</text>
+      <text class="ts" x="340" y="198" text-anchor="middle" dominant-baseline="central">A separate database (MySQL / PostgreSQL)</text>
+    </g>
+
+    <!-- Metastore inner row: table entry -->
+    <rect x="80" y="208" width="520" height="30" rx="6" fill="var(--bg2)" stroke="var(--b)" stroke-width="0.5"/>
+    <text class="ts" x="340" y="223" text-anchor="middle" dominant-baseline="central">gold.ev_kpis  →  format: delta  ·  location: /mnt/gold/ev_kpis  ·  columns: year INT, county STRING …</text>
+
+    <!-- Arrow 3: metastore → storage -->
+    <line x1="340" y1="248" x2="340" y2="298" stroke="#BA7517" stroke-width="1" marker-end="url(#arr)" fill="none"/>
+    <text class="ts" x="352" y="278" dominant-baseline="central" fill="#854F0B">3. open path</text>
+
+    <!-- Layer 3: Storage -->
+    <g class="c-teal">
+      <rect x="40" y="298" width="280" height="150" rx="12" stroke-width="0.5"/>
+      <text class="th" x="180" y="326" text-anchor="middle" dominant-baseline="central">Parquet files</text>
+      <text class="ts" x="180" y="346" text-anchor="middle" dominant-baseline="central">/mnt/gold/ev_kpis/</text>
+      <text class="ts" x="180" y="366" text-anchor="middle" dominant-baseline="central">part-00001.parquet</text>
+      <text class="ts" x="180" y="384" text-anchor="middle" dominant-baseline="central">part-00002.parquet</text>
+      <text class="ts" x="180" y="404" text-anchor="middle" dominant-baseline="central">part-00003.parquet</text>
+      <text class="ts" x="180" y="424" text-anchor="middle" dominant-baseline="central">← actual data rows</text>
+    </g>
+
+    <g class="c-blue">
+      <rect x="360" y="298" width="280" height="150" rx="12" stroke-width="0.5"/>
+      <text class="th" x="500" y="326" text-anchor="middle" dominant-baseline="central">Delta log</text>
+      <text class="ts" x="500" y="346" text-anchor="middle" dominant-baseline="central">_delta_log/</text>
+      <text class="ts" x="500" y="366" text-anchor="middle" dominant-baseline="central">000000.json  ← initial write</text>
+      <text class="ts" x="500" y="386" text-anchor="middle" dominant-baseline="central">000001.json  ← after MERGE</text>
+      <text class="ts" x="500" y="406" text-anchor="middle" dominant-baseline="central">000002.json  ← after OPTIMIZE</text>
+      <text class="ts" x="500" y="426" text-anchor="middle" dominant-baseline="central">← which files are valid</text>
+    </g>
+
+    <!-- Label: metastore only holds a pointer -->
+    <text class="ts" x="340" y="460" text-anchor="middle" dominant-baseline="central" fill="#854F0B">metastore holds one row of metadata — it never stores data itself</text>
+  </svg>
+
+  <p style="font-size:12.5px;margin-top:.75rem;">Step 1: Catalyst asks the metastore "where is <code>gold.ev_kpis</code>?" Step 2: metastore returns the path and format. Step 3: Spark opens the path, reads the Delta log to find valid Parquet files, then scans them. The metastore's job ends at step 2.</p>
+</div>
+
+<div id="tab-facts" class="panel">
+  <h3 style="margin-top:0;">What the metastore is</h3>
+  <p>A small external relational database (MySQL or PostgreSQL under the hood) that maps table names to file paths. It stores metadata only — never the actual data. Every Spark project that uses SQL table names or <code>saveAsTable()</code> needs one attached.</p>
+
+  <div class="fact-grid">
+    <div class="fact-card" style="border-left:3px solid #7F77DD;border-radius:0 var(--border-radius-lg) var(--border-radius-lg) 0;">
+      <div class="fact-title">What it stores</div>
+      <div class="fact-body">Table name · schema (columns + types) · file format · physical location · partition definitions · table statistics</div>
+    </div>
+    <div class="fact-card" style="border-left:3px solid #7F77DD;border-radius:0 var(--border-radius-lg) var(--border-radius-lg) 0;">
+      <div class="fact-title">What it does NOT store</div>
+      <div class="fact-body">The actual data rows. Those live in Parquet files. Transaction history lives in the Delta log. The metastore only holds the address.</div>
+    </div>
+    <div class="fact-card" style="border-left:3px solid #1D9E75;border-radius:0 var(--border-radius-lg) var(--border-radius-lg) 0;">
+      <div class="fact-title">Is it Spark or Databricks?</div>
+      <div class="fact-body">Spark defines the interface. Hive Metastore (HMS) is the classic implementation — Spark ships with it. Databricks runs HMS for you automatically. Unity Catalog is Databricks's modern replacement for HMS.</div>
+    </div>
+    <div class="fact-card" style="border-left:3px solid #1D9E75;border-radius:0 var(--border-radius-lg) var(--border-radius-lg) 0;">
+      <div class="fact-title">Without a metastore</div>
+      <div class="fact-body">You can still read/write files by path: <code>spark.read.delta("/mnt/…")</code>. But SQL table names don't work — no <code>SELECT * FROM gold.ev_kpis</code>.</div>
+    </div>
+  </div>
+
+  <hr class="divider">
+  <h3>Managed vs external — the DROP TABLE test</h3>
+  <div class="fact-grid">
+    <div class="fact-card" style="border-left:3px solid #E24B4A;border-radius:0 var(--border-radius-lg) var(--border-radius-lg) 0;">
+      <div class="fact-title">Managed table</div>
+      <div class="fact-body"><code>saveAsTable("gold.ev_kpis")</code> — metastore registers name AND owns the files. <code>DROP TABLE</code> deletes both the metastore entry and the Parquet files + Delta log. No recovery.</div>
+    </div>
+    <div class="fact-card" style="border-left:3px solid #1D9E75;border-radius:0 var(--border-radius-lg) var(--border-radius-lg) 0;">
+      <div class="fact-title">External table</div>
+      <div class="fact-body"><code>CREATE TABLE … LOCATION '/mnt/…'</code> — metastore registers name but does NOT own files. <code>DROP TABLE</code> removes only the metastore entry. Files and Delta log survive. Re-register anytime.</div>
+    </div>
+    <div class="fact-card" style="border-left:3px solid #888780;border-radius:0 var(--border-radius-lg) var(--border-radius-lg) 0;">
+      <div class="fact-title">Path-only write</div>
+      <div class="fact-body"><code>.save("/mnt/gold/ev_kpis")</code> — no metastore entry at all. SQL table names don't work. Read via <code>spark.read.delta(path)</code> only. Nothing to DROP.</div>
+    </div>
+  </div>
+
+  <hr class="divider">
+  <h3>Where Unity Catalog fits (Day 27 preview)</h3>
+  <p>Unity Catalog replaces HMS as the metastore in Databricks. Same concept — name-to-path mapping — but adds a three-level namespace (<code>catalog.schema.table</code>), fine-grained access control, column masks, row filters, and data lineage. The core idea of "metastore = address book for tables" remains identical.</p>
+</div>
+
+<div id="tab-oracle" class="panel">
+  <h3 style="margin-top:0;">The mapping you already know</h3>
+  <p>Oracle has had a metastore since day one — it's called the data dictionary. The concept is identical; the implementation differs.</p>
+
+  <div class="ora-row"><div class="ora-left">Data dictionary</div><div class="ora-right">Hive Metastore — stores metadata about tables, columns, locations. <code>DBA_TABLES</code> in Oracle = a row in HMS's MySQL database in Spark.</div></div>
+  <div class="ora-row"><div class="ora-left">DBA_TABLES / DBA_COLUMNS</div><div class="ora-right">Metastore entry: table name, schema, format, location, partition info. One row per table.</div></div>
+  <div class="ora-row"><div class="ora-left">Tablespace / datafile (.dbf)</div><div class="ora-right">S3/DBFS path + Parquet files — the actual data blocks.</div></div>
+  <div class="ora-row"><div class="ora-left">Redo log / undo segments</div><div class="ora-right">Delta <code>_delta_log/</code> — transaction history, which files are valid, schema changes.</div></div>
+  <div class="ora-row"><div class="ora-left">CREATE TABLE (heap)</div><div class="ora-right">Managed table via <code>saveAsTable()</code> — Oracle owns the segments; metastore owns the files.</div></div>
+  <div class="ora-row"><div class="ora-left">CREATE TABLE … ORGANIZATION EXTERNAL</div><div class="ora-right">External table — metastore entry points to a path you own. DROP TABLE = metastore entry gone, files untouched.</div></div>
+  <div class="ora-row"><div class="ora-left">DROP TABLE (heap) → segments deleted</div><div class="ora-right">DROP TABLE (managed) → Parquet files + Delta log deleted. No recovery without backup.</div></div>
+  <div class="ora-row"><div class="ora-left">SELECT … FROM tablename — Oracle resolves via data dict</div><div class="ora-right">SELECT … FROM gold.ev_kpis — Catalyst resolves via metastore → gets path → reads Delta log → opens Parquet files.</div></div>
+  <div class="ora-row"><div class="ora-left">ANALYZE TABLE … COMPUTE STATISTICS</div><div class="ora-right">ANALYZE TABLE … COMPUTE STATISTICS FOR ALL COLUMNS — stores column stats in metastore for Catalyst's cost-based optimizer.</div></div>
+  <div class="ora-row"><div class="ora-left">DBA_SEGMENTS — where data physically lives</div><div class="ora-right">Metastore LOCATION field — the S3/DBFS path. Delta log records which specific files are the current version.</div></div>
+
+  <hr class="divider">
+  <p style="font-size:13px;">The one meaningful difference: Oracle's data dictionary is tightly coupled to the engine — you cannot have Oracle without it. Spark's metastore is decoupled — Spark works without one (path-based reads), and you can swap HMS for Unity Catalog or even a Glue catalog without changing your Spark code. The interface is standardised; the implementation is pluggable.</p>
+</div>
+
+<div id="tab-quiz" class="panel">
+  <div id="quiz-area"></div>
+</div>
+</div>
+
+<script>
+function showTab(name){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  event.target.classList.add('active');
+}
+
+const questions=[
+  {
+    q:"You run df.write.format('delta').save('/mnt/gold/ev_kpis'). A colleague then runs SELECT * FROM gold.ev_kpis in a notebook. What happens and why?",
+    opts:[
+      "The query succeeds — Spark auto-discovers Delta tables from known paths",
+      "The query fails — save() wrote files but created no metastore entry, so the SQL engine cannot resolve the table name",
+      "The query fails only if Unity Catalog is enabled — with HMS it would succeed",
+      "The query succeeds but returns 0 rows — the metastore entry exists but is empty until REFRESH TABLE is called"
+    ],
+    correct:1,
+    explain:"save(path) writes Parquet files and a Delta log, but registers nothing in the metastore. The SQL engine resolves table names by looking them up in the metastore — if there is no entry for 'gold.ev_kpis', the query throws a table not found error. The files are perfectly intact; they just have no name the SQL engine knows about. To query them, either use spark.read.delta('/mnt/gold/ev_kpis') or register the table with CREATE TABLE gold.ev_kpis USING DELTA LOCATION '/mnt/gold/ev_kpis'."
+  },
+  {
+    q:"What exactly does the metastore store for a table like gold.ev_kpis? Select the most complete and accurate answer.",
+    opts:[
+      "The actual data rows, compressed and indexed for fast lookup",
+      "The table name, column names and types, file format, physical location, and partition definitions — metadata only, never data",
+      "A copy of the Delta transaction log entries for fast recovery",
+      "The table name and file format only — column schema is inferred at read time from the Parquet file footers"
+    ],
+    correct:1,
+    explain:"The metastore is a metadata catalog — it stores the address book entry for a table: name, schema (columns + types), format (delta, parquet, csv), physical location on storage, and partition column info. It never stores data rows — those live in Parquet files. The Delta log (_delta_log/) is also separate — it records transaction history and governs which files are the current valid version. The metastore just holds the pointer to the storage location."
+  },
+  {
+    q:"You create a managed Delta table with saveAsTable('gold.ev_kpis'). Three months later a junior engineer runs DROP TABLE gold.ev_kpis. What is the outcome?",
+    opts:[
+      "Only the metastore entry is deleted — the Parquet files and Delta log are unaffected because Delta protects against accidental deletion",
+      "Both the metastore entry and all underlying Parquet files plus the Delta log are permanently deleted",
+      "The table is soft-deleted — it can be recovered with UNDROP TABLE for 30 days",
+      "DROP TABLE fails on Delta tables — you must use TRUNCATE TABLE first"
+    ],
+    correct:1,
+    explain:"For a managed table, the metastore considers itself the owner of both the name and the files. DROP TABLE removes the metastore entry AND deletes the underlying storage (Parquet files + _delta_log). There is no soft-delete or UNDROP in standard HMS — the data is gone unless you have an external backup. This is why production pipelines often prefer external tables: DROP TABLE removes the catalog entry only, leaving the data untouched and re-registerable."
+  },
+  {
+    q:"Is Hive Metastore (HMS) part of Apache Spark, or is it a Databricks product?",
+    opts:[
+      "HMS is a Databricks product — open-source Spark has no metastore support",
+      "HMS originated in the Apache Hive project; Spark adopted its interface. Databricks runs HMS for you automatically. Unity Catalog is Databricks's own modern replacement.",
+      "HMS is built into the Spark core — it is always active and cannot be replaced",
+      "HMS is part of Hadoop only — Databricks uses a completely different proprietary catalog"
+    ],
+    correct:1,
+    explain:"Hive Metastore originated in Apache Hive (part of the Hadoop ecosystem). Spark adopted the HMS interface so it could reuse the existing catalog ecosystem — any cluster running Spark can connect to an HMS instance. Databricks provisions and manages an HMS for every workspace automatically so you never configure it manually. Unity Catalog is Databricks's own next-generation metastore that replaces HMS, adding governance features HMS lacks. The underlying concept — a name-to-path registry — is the same in both."
+  },
+  {
+    q:"You have an external Delta table registered as: CREATE TABLE gold.ev_kpis USING DELTA LOCATION '/mnt/gold/ev_kpis'. After running DROP TABLE gold.ev_kpis, what is the state of the system?",
+    opts:[
+      "Both the metastore entry and the files at /mnt/gold/ev_kpis are deleted",
+      "The metastore entry is removed but the Parquet files and _delta_log at /mnt/gold/ev_kpis are untouched — the table can be re-registered instantly",
+      "The table is moved to a recycle bin — recoverable with RESTORE TABLE for 7 days",
+      "DROP TABLE fails on external tables — you must use ALTER TABLE … UNSET LOCATION first"
+    ],
+    correct:1,
+    explain:"For an external table, the metastore holds a pointer to a path it does NOT own. DROP TABLE deletes only the metastore entry — the files at the LOCATION path are completely unaffected. The Parquet files and entire _delta_log history survive. You can immediately re-register the table with the same CREATE TABLE … LOCATION statement and the table reappears with its full history intact. This is the key production advantage of external tables: the data is decoupled from the catalog entry."
+  }
+];
+
+let cur=0,score=0,answered=false;
+function renderQ(){
+  const q=questions[cur];
+  document.getElementById('quiz-area').innerHTML=`
+    <div class="q-progress">${cur+1} of ${questions.length}</div>
+    <div class="q-num">QUESTION ${cur+1}</div>
+    <div class="q-text">${q.q}</div>
+    <div class="q-options">${q.opts.map((o,i)=>`<button class="q-opt" id="o${i}" onclick="ans(${i})">${o}</button>`).join('')}</div>
+    <div class="q-explain" id="exp">${q.explain}</div>
+    <button class="q-next" id="nxt" onclick="nextQ()">Next →</button>`;
+  answered=false;
+}
+function ans(i){
+  if(answered)return;
+  answered=true;
+  const q=questions[cur];
+  document.querySelectorAll('.q-opt').forEach(o=>o.disabled=true);
+  if(i===q.correct){document.getElementById('o'+i).classList.add('correct');score++;}
+  else{document.getElementById('o'+i).classList.add('wrong');document.getElementById('o'+q.correct).classList.add('reveal');}
+  document.getElementById('exp').classList.add('show');
+  document.getElementById('nxt').classList.add('show');
+}
+function nextQ(){
+  cur++;
+  if(cur>=questions.length){
+    const pct=Math.round(score/questions.length*100);
+    document.getElementById('quiz-area').innerHTML=`<div class="q-done"><div class="q-done-score">${score}/${questions.length}</div><div class="q-done-label">${pct}% — ${pct>=80?'solid, metastore is settled':'review the diagram and facts tabs'}</div><button class="q-restart" onclick="restart()">Restart quiz</button></div>`;
+  }else{renderQ();}
+}
+function restart(){cur=0;score=0;renderQ();}
+renderQ();
+</script>

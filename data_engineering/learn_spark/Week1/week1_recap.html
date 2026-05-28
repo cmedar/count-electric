@@ -724,6 +724,7 @@ df_big.<span class="fn">join</span>(<span class="fn">broadcast</span>(df_small),
 <section class="tab-panel" id="panel-sql">
   <div class="section-links">
     <a href="#sql-views">Views</a>
+    <a href="#sql-metastore">Metastore &amp; Tables</a>
     <a href="#sql-mixed">Python ↔ SQL</a>
     <a href="#sql-builtins">Built-ins</a>
     <a href="#sql-window">Window Functions</a>
@@ -750,6 +751,35 @@ spark.sql(<span class="str">"SELECT * FROM global_temp.sales_global"</span>)  <s
         <tr><td>Catalog Table / Hive</td><td>Cross-session, persisted</td><td>just the name</td><td><span class="tag tag-green">Yes</span></td></tr>
       </tbody>
     </table>
+  </div>
+
+  <h3 id="sql-metastore">Metastore, Managed vs External Tables</h3>
+  <p>The <strong>metastore</strong> is a central catalogue that stores metadata about databases, tables, and views. In Databricks this is either the legacy <code>hive_metastore</code> or the newer Unity Catalog.</p>
+  <pre><span class="cm"># Managed table — Spark owns the data files</span>
+spark.sql(<span class="str">"CREATE TABLE db.orders USING DELTA AS SELECT * FROM raw"</span>)
+
+<span class="cm"># External table — you control the path; DROP TABLE keeps the files</span>
+spark.sql(<span class="str">"CREATE TABLE db.orders_ext USING DELTA LOCATION '/mnt/datalake/orders'"</span>)
+
+<span class="cm"># Load any registered table as a DataFrame</span>
+df = spark.<span class="fn">table</span>(<span class="str">"db.orders"</span>)</pre>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th></th><th>Managed table</th><th>External table</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Data location</td><td>Spark-controlled warehouse dir</td><td>User-specified <code>LOCATION</code></td></tr>
+        <tr><td>DROP TABLE</td><td><span class="tag tag-red">Deletes data files</span></td><td><span class="tag tag-green">Data survives</span> — only metadata removed</td></tr>
+        <tr><td>How to create</td><td>Omit <code>LOCATION</code></td><td>Include <code>LOCATION '/path'</code></td></tr>
+        <tr><td>Best for</td><td>Fully Databricks-managed pipelines</td><td>Shared data accessed by other tools</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout warn">
+    <strong>Exam trap:</strong> <code>DROP TABLE</code> on a <em>managed</em> table permanently deletes the underlying data files. On an <em>external</em> table it removes only the metastore entry — the files remain at the <code>LOCATION</code> path.
   </div>
 
   <h3 id="sql-mixed">Mixing Python &amp; SQL</h3>

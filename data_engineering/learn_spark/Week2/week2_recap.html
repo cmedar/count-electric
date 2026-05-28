@@ -1359,6 +1359,7 @@ df.<span class="fn">groupBy</span>(<span class="str">"route_id"</span>).<span cl
 
 <section class="tab-panel" id="panel-delta">
   <div class="section-links">
+    <a href="#delta-metastore">Metastore &amp; Tables</a>
     <a href="#delta-props">Properties</a>
     <a href="#delta-acid">ACID table</a>
     <a href="#delta-txlog">Transaction log</a>
@@ -1375,6 +1376,26 @@ df.<span class="fn">groupBy</span>(<span class="str">"route_id"</span>).<span cl
   </div>
 
   <h2>Delta Lake</h2>
+
+  <h3 id="delta-metastore">Metastore — Managed vs External Tables</h3>
+  <p>The <strong>metastore</strong> catalogues databases, tables, and views. Every Delta table is registered here — the key distinction is who controls the data files.</p>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th></th><th>Managed table</th><th>External table</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Data location</td><td>Spark warehouse directory</td><td>User-specified <code>LOCATION</code></td></tr>
+        <tr><td>DROP TABLE effect</td><td><span class="tag tag-red">Deletes data files</span></td><td><span class="tag tag-green">Files survive</span> — only metastore entry removed</td></tr>
+        <tr><td>Syntax signal</td><td>No <code>LOCATION</code> clause</td><td><code>LOCATION '/mnt/path'</code> present</td></tr>
+        <tr><td>Unity Catalog</td><td><code>catalog.schema.table</code></td><td><code>catalog.schema.table</code> + external location</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout warn">
+    <strong>Exam trap:</strong> The word <code>LOCATION</code> in a <code>CREATE TABLE</code> statement is the only signal that a table is external. If <code>LOCATION</code> is absent, Spark manages the data and <code>DROP TABLE</code> will delete it permanently.
+  </div>
 
   <h3 id="delta-props">Core Properties</h3>
   <div class="card-grid">

@@ -1,0 +1,284 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+.wrap{padding:1rem 0;}
+.tabs{display:flex;gap:8px;margin-bottom:1.5rem;flex-wrap:wrap;}
+.tab{padding:7px 18px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);font-size:14px;cursor:pointer;background:transparent;color:var(--color-text-secondary);font-family:var(--font-sans);}
+.tab.active{background:var(--color-background-secondary);color:var(--color-text-primary);border-color:var(--color-border-primary);font-weight:500;}
+.panel{display:none;}.panel.active{display:block;}
+h3{font-size:15px;font-weight:500;color:var(--color-text-primary);margin:1.25rem 0 0.5rem;}
+p{font-size:14px;color:var(--color-text-secondary);line-height:1.7;margin-bottom:0.75rem;}
+code{font-family:var(--font-mono);font-size:12.5px;background:var(--color-background-secondary);padding:1px 5px;border-radius:4px;color:var(--color-text-primary);}
+.divider{border:none;border-top:0.5px solid var(--color-border-tertiary);margin:1.25rem 0;}
+.row{display:flex;gap:0;margin-bottom:6px;border-radius:var(--border-radius-md);overflow:hidden;border:0.5px solid var(--color-border-tertiary);}
+.row-name{font-size:13px;font-weight:500;padding:.6rem .9rem;min-width:170px;flex-shrink:0;}
+.row-life{font-size:12px;padding:.6rem .9rem;min-width:110px;flex-shrink:0;display:flex;align-items:center;}
+.row-what{font-size:12px;color:var(--color-text-secondary);padding:.6rem .9rem;flex:1;line-height:1.55;display:flex;align-items:center;}
+.row-oracle{font-size:12px;color:var(--color-text-secondary);padding:.6rem .9rem;min-width:160px;flex-shrink:0;line-height:1.55;display:flex;align-items:center;border-left:0.5px solid var(--color-border-tertiary);}
+.col-head{font-size:11px;font-weight:500;color:var(--color-text-tertiary);padding:.4rem .9rem;}
+.e-badge{display:inline-block;font-size:11px;padding:2px 7px;border-radius:3px;font-weight:500;}
+.e-yes{background:#FCEBEB;color:#791F1F;}
+.e-no{background:#EAF3DE;color:#27500A;}
+.e-partial{background:#FAEEDA;color:#633806;}
+.section-label{font-size:11px;font-weight:500;letter-spacing:.04em;color:var(--color-text-tertiary);margin:1rem 0 .4rem;}
+.q-progress{font-size:12px;color:var(--color-text-tertiary);margin-bottom:1rem;}
+.q-num{font-size:11px;font-weight:500;color:var(--color-text-secondary);letter-spacing:.04em;margin-bottom:.5rem;}
+.q-text{font-size:15px;font-weight:500;color:var(--color-text-primary);line-height:1.6;margin-bottom:1rem;}
+.q-options{display:flex;flex-direction:column;gap:8px;margin-bottom:1rem;}
+.q-opt{padding:10px 14px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);font-size:13.5px;cursor:pointer;background:transparent;color:var(--color-text-primary);text-align:left;font-family:var(--font-sans);line-height:1.5;}
+.q-opt:hover:not(:disabled){background:var(--color-background-secondary);}
+.q-opt.correct{background:#EAF3DE;border-color:#639922;color:#27500A;}
+.q-opt.wrong{background:#FCEBEB;border-color:#E24B4A;color:#791F1F;}
+.q-opt.reveal{background:#EAF3DE;border-color:#639922;color:#27500A;}
+.q-explain{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:.75rem 1rem;font-size:13px;color:var(--color-text-secondary);line-height:1.65;margin-bottom:1rem;border-left:3px solid #1D9E75;display:none;}
+.q-explain.show{display:block;}
+.q-next{padding:8px 20px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);background:transparent;font-size:13px;cursor:pointer;color:var(--color-text-primary);font-family:var(--font-sans);display:none;}
+.q-next.show{display:inline-block;}
+.q-done{text-align:center;padding:2rem 0;}
+.q-done-score{font-size:28px;font-weight:500;color:var(--color-text-primary);}
+.q-done-label{font-size:14px;color:var(--color-text-secondary);margin:.5rem 0 1rem;}
+.q-restart{padding:8px 20px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);background:transparent;font-size:13px;cursor:pointer;color:var(--color-text-primary);font-family:var(--font-sans);}
+</style>
+
+<div class="wrap">
+<div style="font-size:20px;font-weight:500;color:var(--color-text-primary);margin-bottom:.25rem;">Day 16 add-on — ephemeral vs persistent</div>
+<p style="margin-bottom:1.25rem;">What dies with the job · what survives forever · Oracle comparison · 8 trap questions</p>
+
+<div class="tabs">
+  <button class="tab active" onclick="showTab('ref')">Reference table</button>
+  <button class="tab" onclick="showTab('quiz')">Quiz (8 Qs)</button>
+</div>
+
+<div id="tab-ref" class="panel active">
+
+  <div style="display:flex;gap:0;margin-bottom:4px;">
+    <div class="col-head" style="min-width:170px;">Component</div>
+    <div class="col-head" style="min-width:110px;">Ephemeral?</div>
+    <div class="col-head" style="flex:1;">What survives / what is lost</div>
+    <div class="col-head" style="min-width:160px;border-left:0.5px solid var(--color-border-tertiary);">Oracle equivalent</div>
+  </div>
+
+  <div class="section-label">Compute — dies with the application</div>
+
+  <div class="row">
+    <div class="row-name" style="background:#FCEBEB;color:#791F1F;">Driver process</div>
+    <div class="row-life"><span class="e-badge e-yes">ephemeral</span></div>
+    <div class="row-what">Born when job submits, dies when job finishes or fails. Spark UI at :4040 goes with it.</div>
+    <div class="row-oracle">Oracle server process — but Oracle's never stops; Spark driver always does</div>
+  </div>
+
+  <div class="row">
+    <div class="row-name" style="background:#FCEBEB;color:#791F1F;">Executor processes</div>
+    <div class="row-life"><span class="e-badge e-yes">ephemeral</span></div>
+    <div class="row-what">Start when cluster allocates workers, die when job finishes. All in-memory data gone.</div>
+    <div class="row-oracle">Oracle parallel query slaves — also ephemeral per query, but less visible</div>
+  </div>
+
+  <div class="row">
+    <div class="row-name" style="background:#FCEBEB;color:#791F1F;">Spark UI (:4040)</div>
+    <div class="row-life"><span class="e-badge e-yes">ephemeral</span></div>
+    <div class="row-what">Lives on the driver. Driver exits → UI gone instantly. No grace period.</div>
+    <div class="row-oracle">Oracle Enterprise Manager session view — disappears when session ends</div>
+  </div>
+
+  <div class="row">
+    <div class="row-name" style="background:#FCEBEB;color:#791F1F;">Cached DataFrames</div>
+    <div class="row-life"><span class="e-badge e-yes">ephemeral</span></div>
+    <div class="row-what">Stored in executor RAM. Cluster restart or executor eviction = cache gone, recomputed from source on next action.</div>
+    <div class="row-oracle">Oracle buffer cache — survives restarts only with In-Memory option and persistence config</div>
+  </div>
+
+  <div class="row">
+    <div class="row-name" style="background:#FCEBEB;color:#791F1F;">Shuffle files</div>
+    <div class="row-life"><span class="e-badge e-yes">ephemeral</span></div>
+    <div class="row-what">Written to executor local disk during shuffle, cleaned up after the stage that reads them completes.</div>
+    <div class="row-oracle">Oracle temp tablespace sort segments — also cleaned up post-query</div>
+  </div>
+
+  <div class="row">
+    <div class="row-name" style="background:#FAEEDA;color:#633806;">Databricks cluster</div>
+    <div class="row-life"><span class="e-badge e-partial">partial</span></div>
+    <div class="row-what">Driver stays alive while cluster runs (unlike K8s job pods). Auto-terminates after idle timeout. Spark UI accessible until then.</div>
+    <div class="row-oracle">Managed Oracle RDS — stays up until you stop it, but still not truly permanent</div>
+  </div>
+
+  <div class="section-label" style="margin-top:1rem;">Observability — persists beyond the job</div>
+
+  <div class="row">
+    <div class="row-name" style="background:#EAF3DE;color:#27500A;">S3 event log</div>
+    <div class="row-life"><span class="e-badge e-no">persistent</span></div>
+    <div class="row-what">Written by driver during execution. Survives driver exit. Requires <code>spark.eventLog.enabled=true</code> — off by default in open-source Spark.</div>
+    <div class="row-oracle">AWR snapshot data in SYSAUX tablespace — survives instance restart</div>
+  </div>
+
+  <div class="row">
+    <div class="row-name" style="background:#EAF3DE;color:#27500A;">History Server (:18080)</div>
+    <div class="row-life"><span class="e-badge e-no">persistent</span></div>
+    <div class="row-what">Separate long-running process. Reads S3 event logs. Serves full Spark UI for any completed job indefinitely.</div>
+    <div class="row-oracle">AWR report viewer / Statspack — post-execution performance analysis</div>
+  </div>
+
+  <div class="section-label" style="margin-top:1rem;">Data &amp; catalog — never dies with compute</div>
+
+  <div class="row">
+    <div class="row-name" style="background:#EAF3DE;color:#27500A;">Parquet files (S3)</div>
+    <div class="row-life"><span class="e-badge e-no">persistent</span></div>
+    <div class="row-what">Your actual data. Completely decoupled from compute. Survives all cluster restarts, failures, and terminations.</div>
+    <div class="row-oracle">Oracle datafiles (.dbf) — survive instance restart by design</div>
+  </div>
+
+  <div class="row">
+    <div class="row-name" style="background:#EAF3DE;color:#27500A;">Delta log (_delta_log)</div>
+    <div class="row-life"><span class="e-badge e-no">persistent</span></div>
+    <div class="row-what">Transaction history on S3. Survives everything. Enables time travel regardless of whether any cluster is running.</div>
+    <div class="row-oracle">Oracle redo log archive — persistent transaction record</div>
+  </div>
+
+  <div class="row">
+    <div class="row-name" style="background:#EAF3DE;color:#27500A;">Metastore (HMS / UC)</div>
+    <div class="row-life"><span class="e-badge e-no">persistent</span></div>
+    <div class="row-what">External database (MySQL/PostgreSQL). Table names, schemas, locations. Completely independent of any Spark cluster.</div>
+    <div class="row-oracle">Oracle data dictionary (DBA_TABLES etc.) — persists in SYSTEM tablespace</div>
+  </div>
+
+  <hr class="divider">
+  <p style="font-size:13px;">One-line rule: <strong style="font-weight:500;">compute is ephemeral, storage is permanent.</strong> If it lives in RAM or on a process — it dies. If it lives on S3 or in a database — it survives.</p>
+
+</div>
+
+<div id="tab-quiz" class="panel">
+  <div id="quiz-area"></div>
+</div>
+</div>
+
+<script>
+function showTab(name){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  event.target.classList.add('active');
+}
+
+const questions=[
+  {
+    q:"You call df.cache() on a large Silver DataFrame and run count() to materialise it. Two hours later a colleague runs a groupBy() on the same DataFrame — it takes as long as the first time. What most likely happened?",
+    opts:[
+      "cache() expired — it has a default TTL of 1 hour",
+      "The executor processes were restarted or the cluster auto-scaled, evicting the cached partitions from executor RAM",
+      "cache() only persists for the session that called it — a different notebook cannot use it",
+      "The colleague's groupBy() bypasses cache by design — cache only accelerates count() and show()"
+    ],
+    correct:1,
+    explain:"Cached DataFrames live in executor RAM. If the cluster auto-terminated and restarted, or if executor processes were restarted (node failure, autoscaling), all cached data is evicted — it simply no longer exists in memory. Spark recomputes it from the source on the next action. cache() has no TTL; it persists until unpersist() is called or the executor process dies. It is accessible by any code running on the same SparkContext, not session-locked."
+  },
+  {
+    q:"A Spark job runs at 3am on a self-managed K8s cluster. The driver pod exits at 3:47am after successful completion. At 9am you want to investigate why Stage 3 took 8 minutes. What do you need to have configured in advance?",
+    opts:[
+      "Nothing — the driver pod keeps its logs for 24 hours by default in Kubernetes",
+      "spark.eventLog.enabled=true and spark.eventLog.dir pointing to S3, plus a running Spark History Server reading that path",
+      "spark.driver.log.persistToDfs.enabled=true — this keeps the UI alive after driver exit",
+      "The Delta log — it records stage execution times as part of the transaction metadata"
+    ],
+    correct:1,
+    explain:"Once the driver pod exits, the Spark UI at :4040 is gone. To investigate a completed job you need the Spark History Server, which reads event logs from S3. But those logs only exist if you enabled event logging before the job ran: spark.eventLog.enabled=true and spark.eventLog.dir=s3://bucket/path on the driver. Without these two settings, no events were written and the History Server has nothing to serve. This must be configured in advance — you cannot recover the data after the fact."
+  },
+  {
+    q:"Which of the following components is NOT ephemeral — i.e., it survives a full cluster shutdown and restart?",
+    opts:[
+      "A DataFrame cached with persist(StorageLevel.MEMORY_AND_DISK)",
+      "The Spark UI at port 4040",
+      "Delta table files and _delta_log on S3",
+      "Shuffle intermediate files on executor local disk"
+    ],
+    correct:2,
+    explain:"Delta table files and the _delta_log directory live on S3 — completely decoupled from any compute process. They survive cluster shutdowns, restarts, and terminations. MEMORY_AND_DISK persist survives individual partition evictions (spills to local disk) but not executor process restarts. The Spark UI lives on the driver process and dies with it. Shuffle files live on executor local disk and are cleaned up after the consuming stage completes — they never survive a restart."
+  },
+  {
+    q:"In Databricks, a cluster is configured to auto-terminate after 30 minutes of inactivity. A job finishes at 2pm. At 2:25pm you open the cluster's Spark UI. Is it available, and why?",
+    opts:[
+      "No — Spark UI disappears the moment a job finishes, regardless of cluster state",
+      "Yes — in Databricks, the Spark UI is accessible as long as the cluster is running, because the driver stays alive with the cluster, not just with individual jobs",
+      "Yes — but only via the History Server at :18080, not the live UI",
+      "No — the 30-minute auto-terminate already fired because the job finished"
+    ],
+    correct:1,
+    explain:"This is a key Databricks difference from a K8s self-managed setup. In Databricks, the driver is tied to the cluster lifecycle, not to individual job lifecycles. As long as the cluster is running (within the idle timeout window), the Spark UI remains accessible. The auto-terminate timer starts from the last activity (job completion at 2pm) — at 2:25pm the cluster is still alive, so the UI is still there. Once the cluster terminates at 2:30pm, the UI disappears and you'd need the History Server (Databricks manages this automatically)."
+  },
+  {
+    q:"You drop a Spark cluster entirely. Which of the following is irreversibly lost with no recovery path (assuming no external backups)?",
+    opts:[
+      "Delta table data written to S3 with saveAsTable() as an external table",
+      "Metastore table registrations in Hive Metastore",
+      "A DataFrame cached with cache() that was never written to storage",
+      "The _delta_log transaction history for tables on S3"
+    ],
+    correct:2,
+    explain:"A cached DataFrame exists only in executor RAM. It was never materialised to any persistent storage — no Parquet files, no Delta log, no metastore entry. When the cluster drops, the executor processes exit and the cached data is permanently gone. The only recovery is to recompute from source. Delta data on S3 (whether managed or external) survives cluster termination — the files are on S3, not on the cluster. Metastore entries survive in the external HMS database. Delta log survives on S3."
+  },
+  {
+    q:"spark.eventLog.enabled defaults to false in open-source Spark. What is the practical consequence of leaving it at the default for a production pipeline?",
+    opts:[
+      "No consequence — Databricks enables it automatically for all clusters regardless of this setting",
+      "The Spark History Server has no event logs to read, so you cannot investigate any completed job's performance after the driver exits",
+      "The pipeline runs slower — event logging adds overhead and disabling it is actually a performance optimisation",
+      "Spark UI at :4040 stops working — eventLog.enabled must be true for the live UI to function"
+    ],
+    correct:1,
+    explain:"With eventLog.enabled=false (the default), the driver writes no event log to S3. When the job finishes and the driver exits, all execution history is gone — stage timings, task metrics, DAG structure, everything. The History Server has nothing to read and serves an empty list. This means you cannot do post-mortem performance analysis on any completed job. The live Spark UI at :4040 works independently of event logging — it reads from the driver's in-memory state, not from the log file. In Databricks, event logging is enabled automatically."
+  },
+  {
+    q:"You have a managed Delta table 'gold.ev_kpis'. The Databricks cluster is terminated. A week later a new cluster starts. What is the state of the table?",
+    opts:[
+      "The table is gone — managed tables are stored on the cluster's local disk and do not survive termination",
+      "The table is fully intact — Parquet files and Delta log are on S3, metastore entry is in HMS. The new cluster connects to the same HMS and S3, and the table is immediately queryable",
+      "The table data is intact but the metastore entry must be re-registered — it is stored in the cluster's Derby metastore which is ephemeral",
+      "The table is intact but time travel history is lost — Delta log entries older than the cluster lifetime are purged automatically"
+    ],
+    correct:1,
+    explain:"Cluster termination has zero effect on a managed Delta table's data or metadata. The Parquet files and _delta_log live on S3 — completely independent of any cluster. The metastore entry lives in HMS (backed by an external MySQL/PostgreSQL database in Databricks) — also independent of any cluster. When the new cluster starts, it connects to the same HMS and the same S3 paths. The table is immediately queryable with full history. The only ephemeral things were the driver process, executor processes, and any in-memory caches — none of which affect stored data."
+  },
+  {
+    q:"On your self-managed K8s Spark cluster, you notice the Spark History Server is showing jobs from 3 days ago but nothing from today. The driver pod for today's job completed successfully. What is the most likely cause?",
+    opts:[
+      "The History Server caches job data for only 72 hours — older jobs are purged",
+      "Today's driver did not have spark.eventLog.enabled=true or spark.eventLog.dir configured — no event log was written to S3 for today's job",
+      "The History Server needs to be restarted after each new job to pick up new event logs",
+      "Today's job ran too fast — jobs under 60 seconds are not logged to the History Server"
+    ],
+    correct:1,
+    explain:"The History Server only shows jobs for which event logs exist in its configured S3 directory. If today's driver pod lacked spark.eventLog.enabled=true or had a different/wrong spark.eventLog.dir, no log was written — the job ran and completed successfully, but left no trace for the History Server to read. The History Server polls its log directory continuously; it does not need a restart. There is no minimum job duration for logging. The 72-hour cache limit does not exist — logs persist as long as the files remain in S3."
+  }
+];
+
+let cur=0,score=0,answered=false;
+function renderQ(){
+  const q=questions[cur];
+  document.getElementById('quiz-area').innerHTML=`
+    <div class="q-progress">${cur+1} of ${questions.length}</div>
+    <div class="q-num">QUESTION ${cur+1}</div>
+    <div class="q-text">${q.q}</div>
+    <div class="q-options">${q.opts.map((o,i)=>`<button class="q-opt" id="o${i}" onclick="ans(${i})">${o}</button>`).join('')}</div>
+    <div class="q-explain" id="exp">${q.explain}</div>
+    <button class="q-next" id="nxt" onclick="nextQ()">Next →</button>`;
+  answered=false;
+}
+function ans(i){
+  if(answered)return;
+  answered=true;
+  const q=questions[cur];
+  document.querySelectorAll('.q-opt').forEach(o=>o.disabled=true);
+  if(i===q.correct){document.getElementById('o'+i).classList.add('correct');score++;}
+  else{document.getElementById('o'+i).classList.add('wrong');document.getElementById('o'+q.correct).classList.add('reveal');}
+  document.getElementById('exp').classList.add('show');
+  document.getElementById('nxt').classList.add('show');
+}
+function nextQ(){
+  cur++;
+  if(cur>=questions.length){
+    const pct=Math.round(score/questions.length*100);
+    document.getElementById('quiz-area').innerHTML=`<div class="q-done"><div class="q-done-score">${score}/${questions.length}</div><div class="q-done-label">${pct >= 80 ? 'solid — ephemeral vs persistent is locked in' : 'review the reference table and retry'}</div><button class="q-restart" onclick="restart()">Restart quiz</button></div>`;
+  }else{renderQ();}
+}
+function restart(){cur=0;score=0;renderQ();}
+renderQ();
+</script>

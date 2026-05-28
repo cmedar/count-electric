@@ -1,0 +1,288 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+.wrap{padding:1rem 0;}
+.tabs{display:flex;gap:8px;margin-bottom:1.5rem;flex-wrap:wrap;}
+.tab{padding:7px 18px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);font-size:14px;cursor:pointer;background:transparent;color:var(--color-text-secondary);font-family:var(--font-sans);}
+.tab.active{background:var(--color-background-secondary);color:var(--color-text-primary);border-color:var(--color-border-primary);font-weight:500;}
+.panel{display:none;}.panel.active{display:block;}
+h3{font-size:15px;font-weight:500;color:var(--color-text-primary);margin:1.25rem 0 0.5rem;}
+p{font-size:14px;color:var(--color-text-secondary);line-height:1.7;margin-bottom:0.75rem;}
+code{font-family:var(--font-mono);font-size:12.5px;background:var(--color-background-secondary);padding:1px 5px;border-radius:4px;color:var(--color-text-primary);}
+pre{background:var(--color-background-secondary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:1rem;margin:0.75rem 0;overflow-x:auto;}
+pre code{background:none;padding:0;font-size:12px;line-height:1.65;}
+.divider{border:none;border-top:0.5px solid var(--color-border-tertiary);margin:1.25rem 0;}
+.row{display:flex;gap:10px;background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:.65rem 1rem;margin-bottom:.6rem;}
+.row-left{font-size:12px;font-weight:500;min-width:130px;padding-top:1px;flex-shrink:0;}
+.row-right{font-size:12.5px;color:var(--color-text-secondary);line-height:1.6;}
+.card-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:1rem 0;}
+.card{border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:.75rem 1rem;}
+.card-title{font-size:13px;font-weight:500;color:var(--color-text-primary);margin-bottom:4px;}
+.card-body{font-size:12px;color:var(--color-text-secondary);line-height:1.6;}
+.q-progress{font-size:12px;color:var(--color-text-tertiary);margin-bottom:1rem;}
+.q-num{font-size:11px;font-weight:500;color:var(--color-text-secondary);letter-spacing:.04em;margin-bottom:.5rem;}
+.q-text{font-size:15px;font-weight:500;color:var(--color-text-primary);line-height:1.6;margin-bottom:1rem;}
+.q-options{display:flex;flex-direction:column;gap:8px;margin-bottom:1rem;}
+.q-opt{padding:10px 14px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);font-size:13.5px;cursor:pointer;background:transparent;color:var(--color-text-primary);text-align:left;font-family:var(--font-sans);line-height:1.5;}
+.q-opt:hover:not(:disabled){background:var(--color-background-secondary);}
+.q-opt.correct{background:#EAF3DE;border-color:#639922;color:#27500A;}
+.q-opt.wrong{background:#FCEBEB;border-color:#E24B4A;color:#791F1F;}
+.q-opt.reveal{background:#EAF3DE;border-color:#639922;color:#27500A;}
+.q-explain{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:.75rem 1rem;font-size:13px;color:var(--color-text-secondary);line-height:1.65;margin-bottom:1rem;border-left:3px solid #1D9E75;display:none;}
+.q-explain.show{display:block;}
+.q-next{padding:8px 20px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);background:transparent;font-size:13px;cursor:pointer;color:var(--color-text-primary);font-family:var(--font-sans);display:none;}
+.q-next.show{display:inline-block;}
+.q-done{text-align:center;padding:2rem 0;}
+.q-done-score{font-size:28px;font-weight:500;color:var(--color-text-primary);}
+.q-done-label{font-size:14px;color:var(--color-text-secondary);margin:.5rem 0 1rem;}
+.q-restart{padding:8px 20px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);background:transparent;font-size:13px;cursor:pointer;color:var(--color-text-primary);font-family:var(--font-sans);}
+.tag{display:inline-block;font-size:11px;padding:2px 7px;border-radius:3px;font-weight:500;margin-right:6px;}
+.tag-hs{background:#E6F1FB;color:#0C447C;}
+.tag-ui{background:#EEEDFE;color:#3C3489;}
+.tag-trap{background:#FCEBEB;color:#791F1F;}
+.tag-k8s{background:#EAF3DE;color:#27500A;}
+</style>
+
+<div class="wrap">
+<div style="font-size:20px;font-weight:500;color:var(--color-text-primary);margin-bottom:.25rem;">Day 16 extended — Spark History Server + full quiz</div>
+<p style="margin-bottom:1.25rem;">History Server · Databricks equivalent · Kubernetes analogy · 12 exam-style questions</p>
+
+<div class="tabs">
+  <button class="tab active" onclick="showTab('hs')">History Server</button>
+  <button class="tab" onclick="showTab('databricks')">Databricks UI</button>
+  <button class="tab" onclick="showTab('k8s')">K8s / Jaeger map</button>
+  <button class="tab" onclick="showTab('quiz')">Quiz (12 Qs)</button>
+</div>
+
+<div id="tab-hs" class="panel active">
+  <h3 style="margin-top:0;">The problem Spark History Server solves</h3>
+  <p>Spark UI lives on the driver at <code>:4040</code> — but only while the driver is alive. The moment your job finishes, the driver pod/process exits and the UI disappears. For a pipeline that ran at 3am and failed, you have nothing to look at.</p>
+  <p>Spark History Server is a separate long-running process that reads completed job event logs from persistent storage (S3/DBFS) and re-serves the same Spark UI for any completed application. The driver is gone — the UI is still there.</p>
+
+  <h3>How it works — three moving parts</h3>
+  <div class="card-grid">
+    <div class="card" style="border-left:3px solid #7F77DD;border-radius:0 var(--border-radius-lg) var(--border-radius-lg) 0;">
+      <div class="card-title">1. Event log (driver side)</div>
+      <div class="card-body">While the job runs, the driver writes a structured event log to S3. Every job start, stage completion, task metric, and job end is appended as a JSON event.</div>
+    </div>
+    <div class="card" style="border-left:3px solid #1D9E75;border-radius:0 var(--border-radius-lg) var(--border-radius-lg) 0;">
+      <div class="card-title">2. S3 event log bucket</div>
+      <div class="card-body">Persistent storage — survives driver termination. Acts like Elasticsearch for pod logs: the source of truth that outlives the process that wrote it.</div>
+    </div>
+    <div class="card" style="border-left:3px solid #378ADD;border-radius:0 var(--border-radius-lg) var(--border-radius-lg) 0;">
+      <div class="card-title">3. History Server process</div>
+      <div class="card-body">A long-running service (its own pod on K8s) that reads those event logs and serves the Spark UI. One History Server covers all past applications.</div>
+    </div>
+  </div>
+
+  <h3>Config — three lines that matter</h3>
+  <pre><code>spark.eventLog.enabled          true
+spark.eventLog.dir              s3://your-bucket/spark-events/
+spark.history.fs.logDirectory   s3://your-bucket/spark-events/</code></pre>
+  <p style="font-size:13px;">First two go on the driver (enable writing). Third goes on the History Server process (tell it where to read). Same bucket, same path — that's the handshake.</p>
+
+  <h3>Lifecycle diagram</h3>
+  <div style="background:var(--color-background-secondary);border-radius:var(--border-radius-lg);padding:1rem;font-size:13px;color:var(--color-text-secondary);line-height:2;">
+    <div>Job starts → driver writes events to <code>s3://…/spark-events/app-123/</code></div>
+    <div style="padding-left:1rem;">↓ job runs — Spark UI live at <code>driver:4040</code></div>
+    <div style="padding-left:1rem;">↓ job finishes → driver exits → <code>:4040</code> gone</div>
+    <div style="padding-left:1rem;">↓ event log file closed and complete in S3</div>
+    <div>History Server polls S3 → finds new log → makes UI available at <code>history-server:18080</code></div>
+    <div style="padding-left:1rem;">↓ you open it next morning → full Jobs/Stages/Tasks/DAG — identical to live UI</div>
+  </div>
+
+  <hr class="divider">
+  <h3>Exam traps</h3>
+  <div class="card" style="border-left:3px solid #E24B4A;border-radius:0 var(--border-radius-lg) var(--border-radius-lg) 0;margin-bottom:.75rem;">
+    <div class="card-title" style="color:#A32D2D;">Trap: History Server = Spark UI</div>
+    <div class="card-body">They serve the same interface but are different processes. Spark UI runs on the driver (ephemeral). History Server runs independently (persistent). The exam distinguishes them — "which component allows you to view metrics for a completed Spark application?" → History Server, not Spark UI.</div>
+  </div>
+  <div class="card" style="border-left:3px solid #E24B4A;border-radius:0 var(--border-radius-lg) var(--border-radius-lg) 0;margin-bottom:.75rem;">
+    <div class="card-title" style="color:#A32D2D;">Trap: event logging is off by default</div>
+    <div class="card-body"><code>spark.eventLog.enabled</code> defaults to <code>false</code> in open-source Spark. If you don't set it, no events are written, and the History Server has nothing to read. In Databricks it's enabled automatically.</div>
+  </div>
+  <div class="card" style="border-left:3px solid #1D9E75;border-radius:0 var(--border-radius-lg) var(--border-radius-lg) 0;">
+    <div class="card-title" style="color:#085041;">Pattern: port numbers to know</div>
+    <div class="card-body">Spark UI (live driver): <code>:4040</code>. History Server: <code>:18080</code>. These appear in exam questions — "you navigate to port 18080 on your cluster, what are you looking at?"</div>
+  </div>
+</div>
+
+<div id="tab-databricks" class="panel">
+  <h3 style="margin-top:0;">What Databricks replaces and what it adds</h3>
+  <p>In Databricks, both Spark UI and History Server are managed for you. You never configure event logging or deploy a History Server pod. But the Databricks Jobs UI goes further than the open-source History Server in several ways.</p>
+
+  <div class="row"><div class="row-left" style="color:#534AB7;">Open-source Spark UI</div><div class="row-right">Live driver UI at <code>:4040</code>. Ephemeral — gone when job ends.</div></div>
+  <div class="row"><div class="row-left" style="color:#534AB7;">Open-source History Server</div><div class="row-right">Persistent UI at <code>:18080</code>. Same interface, reads from S3 event logs. Manual config required.</div></div>
+  <div class="row"><div class="row-left" style="color:#185FA5;">Databricks Spark UI</div><div class="row-right">Same Spark UI, embedded in cluster page. Available live and after completion — Databricks keeps the event logs automatically.</div></div>
+  <div class="row"><div class="row-left" style="color:#185FA5;">Databricks Jobs UI</div><div class="row-right">Adds job run history, duration trends across runs, cost per run, success/failure rates, retry history. Things the raw History Server doesn't have.</div></div>
+  <div class="row"><div class="row-left" style="color:#185FA5;">Cluster event log</div><div class="row-right">Separate from Spark events — logs cluster lifecycle (start, resize, autoscale events, node failures). Not available in open-source Spark at all.</div></div>
+
+  <hr class="divider">
+  <h3>The Grafana analogy for Databricks Jobs UI</h3>
+  <p>Spark UI / History Server = Jaeger — one trace at a time, deep detail per execution. Databricks Jobs UI = Grafana — trends over time, multiple runs on one screen, alerting on failure rates. Both layers exist in Databricks; in open-source Spark you build the Grafana equivalent yourself (usually by shipping metrics to Prometheus).</p>
+
+  <h3>For your K8s self-managed cluster</h3>
+  <pre><code>what you build yourself          what Databricks gives you
+────────────────────────         ─────────────────────────
+Spark History Server pod    →    built in, zero config
+S3 event log bucket         →    managed automatically
+Prometheus + Grafana        →    Databricks Jobs UI trends
+PagerDuty / alerting        →    job failure notifications
+IAM / RBAC on cluster       →    workspace access control</code></pre>
+</div>
+
+<div id="tab-k8s" class="panel">
+  <h3 style="margin-top:0;">Full vocabulary mapping</h3>
+
+  <div class="row"><div class="row-left" style="color:#3B6D11;">Jaeger trace</div><div class="row-right">Spark Job — one end-to-end operation triggered by a single action (<code>write()</code>, <code>count()</code>, <code>show()</code>)</div></div>
+  <div class="row"><div class="row-left" style="color:#3B6D11;">Jaeger span</div><div class="row-right">Spark Stage — bounded unit of work within a job, separated by shuffle boundaries (Exchange nodes)</div></div>
+  <div class="row"><div class="row-left" style="color:#3B6D11;">Leaf span</div><div class="row-right">Spark Task — one partition processed by one executor thread. Thousands may run in parallel.</div></div>
+  <div class="row"><div class="row-left" style="color:#3B6D11;">Span duration tree</div><div class="row-right">Stage timeline + DAG visualiser in Spark UI SQL tab — parent/child execution structure</div></div>
+  <div class="row"><div class="row-left" style="color:#3B6D11;">Slow pod / high p99</div><div class="row-right">Skewed task — one task 100× slower than median. Tasks tab: outlier duration + disk spill.</div></div>
+  <div class="row"><div class="row-left" style="color:#3B6D11;">OOMKilled pod</div><div class="row-right">Executor out of memory / disk spill — partition exceeded heap, Spark overflowed to local disk</div></div>
+  <div class="row"><div class="row-left" style="color:#3B6D11;">Pod CPU/memory metrics</div><div class="row-right">Task metrics — GC time, shuffle read/write bytes, spill (memory), spill (disk)</div></div>
+  <div class="row"><div class="row-left" style="color:#3B6D11;">Prometheus scrape</div><div class="row-right">Spark metrics system — can export to Prometheus via <code>spark.metrics.conf</code> (advanced config)</div></div>
+  <div class="row"><div class="row-left" style="color:#3B6D11;">Grafana dashboard</div><div class="row-right">Databricks Jobs UI — duration trends, cost per run, success rates across all pipeline runs</div></div>
+  <div class="row"><div class="row-left" style="color:#3B6D11;">ELK / log shipping</div><div class="row-right">Spark History Server + S3 event logs — persist observability data beyond process lifetime</div></div>
+  <div class="row"><div class="row-left" style="color:#3B6D11;">Pod logs disappear on restart</div><div class="row-right">Spark UI gone when driver exits — History Server is the fix, same as shipping logs to Elasticsearch</div></div>
+  <div class="row"><div class="row-left" style="color:#3B6D11;">HPA autoscaling</div><div class="row-right">Databricks autoscaling workers — adds/removes executor nodes based on queue depth</div></div>
+  <div class="row"><div class="row-left" style="color:#3B6D11;">Liveness probe failing</div><div class="row-right">Stage failing — task retry threshold exceeded, stage marked failed, job fails</div></div>
+  <div class="row"><div class="row-left" style="color:#3B6D11;">Resource limits (requests/limits)</div><div class="row-right"><code>spark.executor.memory</code>, <code>spark.executor.cores</code> — same concept, different config surface</div></div>
+
+  <hr class="divider">
+  <h3>The one key difference</h3>
+  <p>In Kubernetes you instrument your code to emit traces — opt-in. In Spark, the execution engine instruments itself — you get full job/stage/task observability for free without writing a single line of tracing code. The History Server just needs event logging enabled and a persistent storage target.</p>
+</div>
+
+<div id="tab-quiz" class="panel">
+  <div id="quiz-area"></div>
+</div>
+</div>
+
+<script>
+function showTab(name){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  event.target.classList.add('active');
+}
+
+const questions=[
+  {
+    tag:'tag-ui',label:'Spark UI',
+    q:"You open the Spark UI at port 4040 and see Jobs, Stages, Tasks, and SQL tabs. Your EV pipeline calls df.write() — which tab do you go to first to confirm the physical join strategy used?",
+    opts:["Jobs tab — it shows the join type for each job","SQL / DataFrame tab — it shows the physical plan operators including BroadcastHashJoin vs SortMergeJoin","Stages tab — stage names include the join strategy","Tasks tab — task locality shows whether a broadcast was used"],
+    correct:1,
+    explain:"The SQL/DataFrame tab shows the physical plan as a DAG of operators. You can see directly whether Catalyst chose BroadcastHashJoin (small table sent to all executors, no shuffle) or SortMergeJoin (both sides shuffled). This is the first tab to check when validating that a broadcast() hint was respected. The Jobs tab shows duration; Stages shows shuffle size; Tasks shows per-partition metrics — none of these show the join strategy directly."
+  },
+  {
+    tag:'tag-hs',label:'History Server',
+    q:"Your nightly EV pipeline ran at 2am, failed in Stage 3, and the cluster shut down automatically. It is now 9am. Where do you go to investigate the failure?",
+    opts:["Spark UI at driver:4040 — it keeps the last job available for 24 hours","Spark History Server at port 18080 — it reads the event log from S3 and serves the UI for completed applications","The executor logs in HDFS — they persist independently of the driver","The Delta log _delta_log/ — it records failed write operations with error details"],
+    correct:1,
+    explain:"Once the driver exits, the Spark UI at :4040 is gone. The Spark History Server is a separate long-running process that reads completed job event logs from S3 (written by the driver during execution) and serves the identical Spark UI interface. It's available at :18080 by default. This is the equivalent of shipping pod logs to Elasticsearch — the data survives the process that wrote it. The Delta log records transaction history, not Spark execution metrics."
+  },
+  {
+    tag:'tag-hs',label:'History Server',
+    q:"What is the minimum configuration needed to enable Spark History Server for a self-managed cluster writing to S3?",
+    opts:["Only spark.history.fs.logDirectory on the History Server — it auto-enables event logging on drivers","spark.eventLog.enabled=true and spark.eventLog.dir on the driver, plus spark.history.fs.logDirectory on the History Server pointing to the same S3 path","spark.eventLog.enabled=true on the driver only — the History Server discovers the path automatically","No config needed — History Server reads from the default /tmp/spark-events directory automatically"],
+    correct:1,
+    explain:"Three settings are required across two processes. On the driver: spark.eventLog.enabled=true (off by default in open-source Spark) and spark.eventLog.dir=s3://bucket/spark-events/ (where to write). On the History Server process: spark.history.fs.logDirectory=s3://bucket/spark-events/ (where to read — must match the driver's write path). Without all three, either events aren't written or the History Server can't find them."
+  },
+  {
+    tag:'tag-ui',label:'Spark UI',
+    q:"In the Spark UI Tasks tab for Stage 2, you see 199 tasks completing in 2–4 seconds each, and task 47 completing in 3 minutes with 5.8 GB disk spill. What is the correct diagnosis and fix?",
+    opts:["Task 47 is on a slower executor node — fix by rebalancing the cluster","Data skew — a hot key caused one partition to receive far more rows than others. Fix: use AQE skew join handling or explicit salting","The shuffle partition count is too high — reduce spark.sql.shuffle.partitions to avoid task contention","Task 47 hit a network timeout writing to S3 — retry logic will resolve it automatically"],
+    correct:1,
+    explain:"One task 75× slower than peers combined with large disk spill is the canonical skew signature. A hot key (e.g. most EV registrations are type 'Electric') caused hash partitioning to route the majority of rows to one partition. That partition exceeded executor heap memory, causing spill to local disk — both the slowdown and the spill metric. Fix: AQE skew join (automatic on Databricks with adaptive.skewJoin.enabled=true) or explicit key salting. Hardware imbalance would affect multiple tasks on the same host."
+  },
+  {
+    tag:'tag-ui',label:'Spark UI',
+    q:"The Spark UI Stages tab shows Stage 1 taking 2s, Stage 2 taking 4 minutes, Stage 3 taking 3s. Stage 2 is named 'exchange hashpartitioning → sortMergeJoin'. What is the most likely root cause?",
+    opts:["Stage 2 reads a large Delta table — reading Parquet is inherently slow at this data volume","A large-large sort-merge join is shuffling both sides — potentially missing a broadcast opportunity, or genuine large-large join with skew","Stage 2 has too many tasks — reduce parallelism to speed up the join","The Delta log checkpoint is being rebuilt during Stage 2 — this is expected behavior"],
+    correct:1,
+    explain:"'exchange hashpartitioning → sortMergeJoin' means both tables were shuffled by the join key and then sorted for the merge. If one side is small (e.g. a dimension table under 10MB), this stage should have been a BroadcastHashJoin — the shuffle was unnecessary. Check the SQL tab to see the actual table sizes. If both sides are genuinely large, the 4-minute duration may be acceptable or indicate skew within the shuffle. The fix depends on sizes: broadcast the small side if possible, or investigate skew within the join."
+  },
+  {
+    tag:'tag-hs',label:'History Server',
+    q:"What is the default port for Spark History Server, and what is the default port for the live Spark UI on the driver?",
+    opts:["History Server: 8080, Live UI: 4040","History Server: 18080, Live UI: 4040","History Server: 4040, Live UI: 8080","History Server: 18080, Live UI: 8888"],
+    correct:1,
+    explain:"Spark UI on the live driver runs at port 4040 (increments to 4041, 4042 if multiple apps run on the same host). Spark History Server runs at port 18080. These port numbers appear in exam questions — 'you navigate to :18080 on your cluster node, what are you looking at?' → the History Server serving completed application UIs. In Databricks, you access both through the cluster UI without knowing the port."
+  },
+  {
+    tag:'tag-k8s',label:'K8s analogy',
+    q:"In Kubernetes/Jaeger, pod logs disappear when a pod restarts. The fix is to ship logs to a persistent store (Elasticsearch/S3). What is the direct Spark equivalent of this pattern?",
+    opts:["Spark UI caches job data in the driver's heap — increasing driver memory preserves it longer","Enabling spark.eventLog.enabled=true and pointing spark.eventLog.dir to S3, then running a Spark History Server to serve those logs — identical pattern to log shipping","Using Delta DESCRIBE HISTORY to preserve job metadata in the Delta log","Enabling Spark checkpointing — checkpoint data in S3 serves as the historical record"],
+    correct:1,
+    explain:"The pattern is identical: a short-lived process (pod / Spark driver) writes structured logs to persistent storage (Elasticsearch / S3 event log directory) during its lifetime. A separate long-running service (Kibana/Logstash / Spark History Server) reads from that persistent store and makes the data available after the originating process is gone. spark.eventLog.dir is your log shipper; the History Server is your Kibana. Delta checkpointing is for streaming fault tolerance, not job observability."
+  },
+  {
+    tag:'tag-ui',label:'Spark UI',
+    q:"Which of the following operations does NOT create a new stage boundary (Exchange node) in the Spark physical plan?",
+    opts:["df.groupBy('region').agg(sum('amount'))","df.join(other, on='id') where both tables are large","df.filter(col('amount') > 0).withColumn('year', year(col('order_date')))","df.repartition(200, 'region')"],
+    correct:2,
+    explain:"filter() and withColumn() are narrow transformations — each row is processed independently without needing data from other partitions. No shuffle required; they are fused into the same stage as pipelined operators. groupBy().agg() requires an Exchange to co-locate rows with the same key. A large-large join requires Exchange on both sides for SortMergeJoin. repartition() explicitly triggers a shuffle — it is an Exchange node by definition."
+  },
+  {
+    tag:'tag-trap',label:'Exam trap',
+    q:"Spark UI is available at driver:4040. You have three Spark applications running simultaneously on the same driver host. Which ports will the second and third applications use?",
+    opts:["All three share port 4040 — Spark multiplexes applications on the same port","4040, 4041, 4042 — Spark increments the port by 1 for each additional application on the same host","4040, 8080, 18080 — Spark uses a predefined list of fallback ports","The second and third applications have no UI — only the first application gets port 4040"],
+    correct:1,
+    explain:"When Spark tries to bind to port 4040 and finds it already in use, it automatically increments to 4041, then 4042, and so on. This means on a shared driver host running multiple Spark applications (e.g. multiple notebooks on the same cluster), you might need to try :4041 or :4042 to find the UI for a specific application. In Databricks this is abstracted away — each cluster's Spark UI is accessible via the UI regardless of port."
+  },
+  {
+    tag:'tag-trap',label:'Exam trap',
+    q:"A colleague says 'Spark History Server and Spark UI are the same thing.' What is the precise correction?",
+    opts:["They are the same thing — History Server is just the name for Spark UI when accessed after job completion","They serve the same interface but are different processes: Spark UI runs on the driver (ephemeral, :4040), History Server is a separate long-running service that reads S3 event logs and serves completed job UIs at :18080","History Server replaces Spark UI entirely — you should configure History Server instead of using the live UI","Spark UI shows stages and tasks; History Server only shows job-level summaries"],
+    correct:1,
+    explain:"Same interface, completely different processes and lifecycles. Spark UI is part of the driver process — it starts when the driver starts and dies when the driver exits. History Server is an independent long-running service — it has no driver, reads from S3 event logs written by past drivers, and serves the full Jobs/Stages/Tasks/SQL UI for completed applications. You configure the driver to write event logs and the History Server to read them. In Databricks, both are managed transparently."
+  },
+  {
+    tag:'tag-ui',label:'Spark UI',
+    q:"In the SQL/DataFrame tab you see 'Exchange hashpartitioning' followed by 'BroadcastHashJoin'. Is this a problem?",
+    opts:["Yes — any Exchange node is a performance problem and should be eliminated","No — the Exchange is for one side only; BroadcastHashJoin means the smaller table was broadcast, eliminating the shuffle on that side. This is the expected efficient pattern for large-small joins","Yes — BroadcastHashJoin after Exchange means the broadcast failed and Spark fell back to a shuffle","No — Exchange before BroadcastHashJoin means both tables were shuffled, which is the most reliable join strategy"],
+    correct:1,
+    explain:"In a large-small join, the large table still needs to be shuffled/partitioned (Exchange on the large side is normal), while the small table is broadcast to all executors (no Exchange on the small side). Seeing Exchange + BroadcastHashJoin together is the correct efficient pattern — one shuffle for the large fact table, zero shuffle for the dim table. A problem would be SortMergeJoin on a small dim table (both sides shuffled unnecessarily) or two Exchange nodes feeding into SortMergeJoin when one side should have been broadcast."
+  },
+  {
+    tag:'tag-k8s',label:'K8s analogy',
+    q:"In Kubernetes, you use resource requests and limits (e.g. memory: 4Gi) to control what each pod can consume. What are the Spark equivalents for executor resources?",
+    opts:["spark.executor.instances and spark.default.parallelism — these control memory and CPU indirectly via parallelism","spark.executor.memory (heap RAM), spark.executor.cores (vCPU threads), and spark.executor.memoryOverhead (off-heap buffer) — direct equivalents to K8s memory/CPU requests","spark.sql.shuffle.partitions and spark.driver.memory — shuffle partitions map to CPU, driver memory maps to executor memory","Executor resources are set at the cluster level only — individual Spark jobs cannot override them"],
+    correct:1,
+    explain:"spark.executor.memory sets the JVM heap size per executor (like K8s memory request). spark.executor.cores sets the number of concurrent task threads per executor (like K8s CPU request). spark.executor.memoryOverhead covers off-heap memory used by native code, PySpark workers, and network buffers — in K8s deployments this maps to the gap between memory request and limit. On Databricks, these are often set via cluster config or instance type selection rather than explicit spark.conf, but the concept is identical to K8s resource specs."
+  }
+];
+
+let cur=0,score=0,answered=false;
+function renderQ(){
+  const q=questions[cur];
+  document.getElementById('quiz-area').innerHTML=`
+    <div class="q-progress">${cur+1} of ${questions.length} &nbsp;<span class="tag ${q.tag}">${q.label}</span></div>
+    <div class="q-num">QUESTION ${cur+1}</div>
+    <div class="q-text">${q.q}</div>
+    <div class="q-options">${q.opts.map((o,i)=>`<button class="q-opt" id="o${i}" onclick="ans(${i})">${o}</button>`).join('')}</div>
+    <div class="q-explain" id="exp">${q.explain}</div>
+    <button class="q-next" id="nxt" onclick="nextQ()">Next →</button>`;
+  answered=false;
+}
+function ans(i){
+  if(answered)return;
+  answered=true;
+  const q=questions[cur];
+  document.querySelectorAll('.q-opt').forEach(o=>o.disabled=true);
+  if(i===q.correct){document.getElementById('o'+i).classList.add('correct');score++;}
+  else{document.getElementById('o'+i).classList.add('wrong');document.getElementById('o'+q.correct).classList.add('reveal');}
+  document.getElementById('exp').classList.add('show');
+  document.getElementById('nxt').classList.add('show');
+}
+function nextQ(){
+  cur++;
+  if(cur>=questions.length){
+    const pct=Math.round(score/questions.length*100);
+    document.getElementById('quiz-area').innerHTML=`<div class="q-done"><div class="q-done-score">${score}/${questions.length}</div><div class="q-done-label">${pct}% — ${pct>=80?'solid, Day 16 is locked in':pct>=60?'review History Server and exam trap tabs':'revisit all tabs before moving on'}</div><button class="q-restart" onclick="restart()">Restart quiz</button></div>`;
+  }else{renderQ();}
+}
+function restart(){cur=0;score=0;renderQ();}
+renderQ();
+</script>

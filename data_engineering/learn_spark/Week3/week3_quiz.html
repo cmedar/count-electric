@@ -249,7 +249,19 @@ const decks = {
           { q:"You land Bronze data with an ingestion_date partition. A source sends a late file for yesterday. What happens to the partition?",
             opts:["The late data is rejected — Bronze is append-only by date","It lands in yesterday's partition correctly — partitioning by ingestion_date routes it there","Bronze auto-merges it with today's data","You need to manually run REPAIR TABLE to pick up the late partition"],
             ans:1,
-            exp:"<strong>B.</strong> Partitioning by <code>ingestion_date</code> (the date the file was received) ensures late files land in the correct partition. If you partitioned by <em>event</em> date instead, late files would correctly route to yesterday's partition too. Either way, the partition value in the data drives routing — no manual repair needed for file-based tables." }
+            exp:"<strong>B.</strong> Partitioning by <code>ingestion_date</code> (the date the file was received) ensures late files land in the correct partition. If you partitioned by <em>event</em> date instead, late files would correctly route to yesterday's partition too. Either way, the partition value in the data drives routing — no manual repair needed for file-based tables." },
+          { q:"You have a column <code>amount STRING</code> with value \"INVALID\". You run <code>col(\"amount\").cast(DoubleType())</code>. What is the result?",
+            opts:["Spark throws an AnalysisException","The string is coerced to 0.0","The result is null — cast() silently returns null for unparseable values","The row is automatically dropped"],
+            code:true, ans:2,
+            exp:"<strong>C.</strong> In Spark, <code>cast()</code> on an unparseable value <em>never throws</em> — it returns <code>null</code>. This is the correct pattern for type coercion in Silver: cast all raw strings, then filter with <code>col(\"amount\").isNotNull()</code> to drop rows where casting failed. Option D happens <em>after</em> you add the null filter, not during the cast itself." },
+          { q:"What is the correct sequence of operations when normalizing a raw customer name string in Silver?",
+            opts:["upper() → trim() → regexp_replace() → null check","trim() → regexp_replace() → null-empty check → upper()/lower()","regexp_replace() → cast() → trim()","cast() → trim() → dropDuplicates()"],
+            code:true, ans:1,
+            exp:"<strong>B.</strong> Trim whitespace first so regex patterns match correctly. Then regexp_replace to remove invalid characters. Then convert empty strings (which regex may produce) to null. Finally apply case normalization. Trimming after regex can miss leading/trailing whitespace introduced by character removal; casting is irrelevant for string columns." },
+          { q:"A Gold daily_revenue table is partitioned by region. A Gold customer_ltv table has no partition. Why is this the right strategy?",
+            opts:["Both should be partitioned by date for consistency","Region partitioning on daily_revenue enables BI dashboards to prune scans by region; customer_ltv is small enough that over-partitioning would create tiny files","customer_ltv should be partitioned by customer_id for fast lookups","Only Delta tables support partitionBy — Parquet tables cannot use it"],
+            ans:1,
+            exp:"<strong>B.</strong> Partition column choice should match the dominant query filter. BI dashboards that filter by region benefit from region partitioning on daily_revenue. customer_ltv is aggregated to one row per customer — if the customer base is small, partitioning creates many tiny files that hurt scan performance. Partition only when the gain from pruning exceeds the small-file overhead." }
         ]
       },
       { id:"d16-ui", label:"Day 16 · Spark UI", day:"Day 16",

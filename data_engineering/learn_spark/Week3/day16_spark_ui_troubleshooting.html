@@ -1,0 +1,473 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+.wrap{padding:1rem 0;}
+.tabs{display:flex;gap:8px;margin-bottom:1.5rem;flex-wrap:wrap;}
+.tab{padding:7px 18px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);font-size:14px;cursor:pointer;background:transparent;color:var(--color-text-secondary);font-family:var(--font-sans);}
+.tab.active{background:var(--color-background-secondary);color:var(--color-text-primary);border-color:var(--color-border-primary);font-weight:500;}
+.panel{display:none;}.panel.active{display:block;}
+h2{font-size:18px;font-weight:500;color:var(--color-text-primary);margin-bottom:1rem;}
+h3{font-size:15px;font-weight:500;color:var(--color-text-primary);margin:1.25rem 0 0.5rem;}
+p{font-size:14px;color:var(--color-text-secondary);line-height:1.7;margin-bottom:0.75rem;}
+code{font-family:var(--font-mono);font-size:12.5px;background:var(--color-background-secondary);padding:1px 5px;border-radius:4px;color:var(--color-text-primary);}
+pre{background:var(--color-background-secondary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:1rem;margin:0.75rem 0;overflow-x:auto;}
+pre code{background:none;padding:0;font-size:12px;line-height:1.65;}
+.divider{border:none;border-top:0.5px solid var(--color-border-tertiary);margin:1.25rem 0;}
+.ui-mock{background:var(--color-background-secondary);border-radius:var(--border-radius-lg);padding:1rem;margin:1rem 0;}
+.ui-nav{display:flex;gap:0;border-bottom:0.5px solid var(--color-border-tertiary);margin-bottom:1rem;}
+.ui-nav-tab{padding:6px 14px;font-size:12px;cursor:pointer;border-bottom:2px solid transparent;color:var(--color-text-secondary);background:transparent;border-left:none;border-right:none;border-top:none;font-family:var(--font-sans);}
+.ui-nav-tab.on{color:var(--color-text-primary);border-bottom-color:#378ADD;font-weight:500;}
+.ui-pane{display:none;}.ui-pane.on{display:block;}
+.metric-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:1rem;}
+.metric{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:0.6rem 0.8rem;}
+.metric-label{font-size:11px;color:var(--color-text-tertiary);margin-bottom:2px;}
+.metric-val{font-size:16px;font-weight:500;color:var(--color-text-primary);}
+.metric-val.warn{color:#854F0B;}
+.metric-val.danger{color:#A32D2D;}
+.stage-row{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:0.5px solid var(--color-border-tertiary);font-size:12.5px;}
+.stage-row:last-child{border-bottom:none;}
+.stage-id{color:var(--color-text-tertiary);min-width:28px;font-family:var(--font-mono);}
+.stage-name{color:var(--color-text-secondary);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.stage-bar-wrap{width:120px;background:var(--color-background-tertiary);border-radius:2px;height:8px;flex-shrink:0;}
+.stage-bar{height:8px;border-radius:2px;}
+.stage-dur{font-size:11px;color:var(--color-text-tertiary);min-width:36px;text-align:right;font-family:var(--font-mono);}
+.task-row{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:0.5px solid var(--color-border-tertiary);font-size:12px;}
+.task-row:last-child{border-bottom:none;}
+.task-id{font-family:var(--font-mono);color:var(--color-text-tertiary);min-width:28px;}
+.task-host{color:var(--color-text-secondary);min-width:110px;}
+.task-dur{font-family:var(--font-mono);min-width:40px;}
+.task-spill{font-size:11px;padding:1px 6px;border-radius:3px;}
+.task-spill.ok{background:#EAF3DE;color:#27500A;}
+.task-spill.bad{background:#FAEEDA;color:#633806;}
+.task-spill.danger{background:#FCEBEB;color:#791F1F;}
+.dag-wrap{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:1rem;margin-bottom:1rem;}
+.dag-title{font-size:11px;font-weight:500;color:var(--color-text-secondary);margin-bottom:8px;}
+.dag-stage{border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);padding:6px 10px;font-size:12px;background:var(--color-background-primary);margin-bottom:4px;}
+.dag-stage-title{font-weight:500;color:var(--color-text-primary);margin-bottom:2px;}
+.dag-stage-ops{font-size:11px;color:var(--color-text-tertiary);}
+.dag-arrow{text-align:center;font-size:11px;color:var(--color-text-tertiary);padding:2px 0;}
+.dag-shuffle{border-color:#BA7517;background:#FAEEDA;}
+.dag-shuffle .dag-stage-title{color:#633806;}
+.signal-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0.75rem 0;}
+.signal-card{border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:0.75rem 1rem;}
+.signal-title{font-size:12.5px;font-weight:500;margin-bottom:4px;}
+.signal-body{font-size:12px;color:var(--color-text-secondary);line-height:1.6;}
+.sig-skew{border-left:3px solid #E24B4A;border-radius:0;}
+.sig-skew .signal-title{color:#A32D2D;}
+.sig-spill{border-left:3px solid #BA7517;border-radius:0;}
+.sig-spill .signal-title{color:#854F0B;}
+.sig-shuffle{border-left:3px solid #7F77DD;border-radius:0;}
+.sig-shuffle .signal-title{color:#3C3489;}
+.sig-ok{border-left:3px solid #1D9E75;border-radius:0;}
+.sig-ok .signal-title{color:#0F6E56;}
+.fix-row{display:flex;gap:10px;margin-bottom:0.75rem;align-items:flex-start;}
+.fix-icon{width:28px;height:28px;border-radius:var(--border-radius-md);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:14px;}
+.fix-body .fix-title{font-size:13px;font-weight:500;color:var(--color-text-primary);}
+.fix-body .fix-desc{font-size:12.5px;color:var(--color-text-secondary);line-height:1.6;}
+.q-progress{font-size:12px;color:var(--color-text-tertiary);margin-bottom:1rem;}
+.q-num{font-size:11px;font-weight:500;color:var(--color-text-secondary);letter-spacing:.04em;margin-bottom:.5rem;}
+.q-text{font-size:15px;font-weight:500;color:var(--color-text-primary);line-height:1.6;margin-bottom:1rem;}
+.q-options{display:flex;flex-direction:column;gap:8px;margin-bottom:1rem;}
+.q-opt{padding:10px 14px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);font-size:13.5px;cursor:pointer;background:transparent;color:var(--color-text-primary);text-align:left;font-family:var(--font-sans);line-height:1.5;}
+.q-opt:hover:not(:disabled){background:var(--color-background-secondary);}
+.q-opt.correct{background:#EAF3DE;border-color:#639922;color:#27500A;}
+.q-opt.wrong{background:#FCEBEB;border-color:#E24B4A;color:#791F1F;}
+.q-opt.reveal{background:#EAF3DE;border-color:#639922;color:#27500A;}
+.q-explain{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:.75rem 1rem;font-size:13px;color:var(--color-text-secondary);line-height:1.65;margin-bottom:1rem;border-left:3px solid #1D9E75;display:none;}
+.q-explain.show{display:block;}
+.q-next{padding:8px 20px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);background:transparent;font-size:13px;cursor:pointer;color:var(--color-text-primary);font-family:var(--font-sans);display:none;}
+.q-next.show{display:inline-block;}
+.q-done{text-align:center;padding:2rem 0;}
+.q-done-score{font-size:28px;font-weight:500;color:var(--color-text-primary);}
+.q-done-label{font-size:14px;color:var(--color-text-secondary);margin:.5rem 0 1rem;}
+.q-restart{padding:8px 20px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);background:transparent;font-size:13px;cursor:pointer;color:var(--color-text-primary);font-family:var(--font-sans);}
+.ora-row{display:flex;gap:10px;background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:.65rem 1rem;margin-bottom:.6rem;}
+.ora-left{font-size:12px;font-weight:500;color:#534AB7;min-width:100px;padding-top:1px;}
+.ora-right{font-size:12.5px;color:var(--color-text-secondary);line-height:1.6;}
+</style>
+
+<div class="wrap">
+<h2 style="font-size:20px;margin-bottom:.25rem;">Day 16 — Spark UI & troubleshooting</h2>
+<p style="margin-bottom:1.25rem;">Jobs, Stages, Tasks tabs · DAG visualiser · identifying skew, spill, shuffle</p>
+
+<div class="tabs">
+  <button class="tab active" onclick="showTab('ui')">Spark UI tour</button>
+  <button class="tab" onclick="showTab('dag')">DAG & stages</button>
+  <button class="tab" onclick="showTab('signals')">Skew / spill / shuffle</button>
+  <button class="tab" onclick="showTab('fixes')">Fixes & patterns</button>
+  <button class="tab" onclick="showTab('quiz')">Quiz</button>
+</div>
+
+<div id="tab-ui" class="panel active">
+  <p>The Spark UI lives at <code>:4040</code> on the driver (or the Databricks cluster UI). Four tabs matter most for the exam.</p>
+
+  <div class="ui-mock">
+    <div class="ui-nav">
+      <button class="ui-nav-tab on" onclick="uiTab('jobs',this)">Jobs</button>
+      <button class="ui-nav-tab" onclick="uiTab('stages',this)">Stages</button>
+      <button class="ui-nav-tab" onclick="uiTab('tasks',this)">Tasks</button>
+      <button class="ui-nav-tab" onclick="uiTab('sql',this)">SQL / DataFrame</button>
+    </div>
+
+    <div id="ui-jobs" class="ui-pane on">
+      <div class="metric-grid">
+        <div class="metric"><div class="metric-label">Jobs completed</div><div class="metric-val">3</div></div>
+        <div class="metric"><div class="metric-label">Active jobs</div><div class="metric-val">0</div></div>
+        <div class="metric"><div class="metric-label">Failed jobs</div><div class="metric-val danger">1</div></div>
+        <div class="metric"><div class="metric-label">Total duration</div><div class="metric-val">4m 22s</div></div>
+      </div>
+      <p style="font-size:12.5px;margin-bottom:.5rem;font-weight:500;">What to look for on Jobs tab:</p>
+      <p style="font-size:12px;">Each action (<code>count()</code>, <code>write()</code>, <code>show()</code>) triggers a Job. A Job with many stages means complex shuffles. A failed job shows a red X — click through to find the failing stage and task. Duration outliers (one job 10× longer than others) point to skew or a missing broadcast.</p>
+    </div>
+
+    <div id="ui-stages" class="ui-pane">
+      <p style="font-size:12px;margin-bottom:.75rem;">Each shuffle boundary creates a new Stage. Within a stage, all tasks are identical — same code, different data partitions.</p>
+      <div class="stage-row" style="font-size:11px;color:var(--color-text-tertiary);padding-bottom:4px;">
+        <span class="stage-id">#</span><span class="stage-name">Stage name</span><span class="stage-bar-wrap" style="background:transparent;"></span><span class="stage-dur">Duration</span>
+      </div>
+      <div class="stage-row">
+        <span class="stage-id">0</span>
+        <span class="stage-name">csv at IngestEV.py:12</span>
+        <span class="stage-bar-wrap"><span class="stage-bar" style="width:20%;background:#1D9E75;"></span></span>
+        <span class="stage-dur">4s</span>
+      </div>
+      <div class="stage-row">
+        <span class="stage-id">1</span>
+        <span class="stage-name">exchange hashpartitioning (join)</span>
+        <span class="stage-bar-wrap"><span class="stage-bar" style="width:75%;background:#BA7517;"></span></span>
+        <span class="stage-dur warn">38s</span>
+      </div>
+      <div class="stage-row">
+        <span class="stage-id">2</span>
+        <span class="stage-name">sortMergeJoin → aggregate</span>
+        <span class="stage-bar-wrap"><span class="stage-bar" style="width:90%;background:#E24B4A;"></span></span>
+        <span class="stage-dur danger">1m 52s</span>
+      </div>
+      <div class="stage-row">
+        <span class="stage-id">3</span>
+        <span class="stage-name">write Delta parquet</span>
+        <span class="stage-bar-wrap"><span class="stage-bar" style="width:15%;background:#1D9E75;"></span></span>
+        <span class="stage-dur">3s</span>
+      </div>
+      <p style="font-size:12px;margin-top:.75rem;">Stage 2 dominates — a shuffle + join stage that takes 1m 52s is a signal: skew, missing broadcast, or bad partition count. Click the stage to drill into tasks.</p>
+    </div>
+
+    <div id="ui-tasks" class="ui-pane">
+      <p style="font-size:12px;margin-bottom:.75rem;">Tasks within Stage 2 — each row is one partition processed by one executor thread. Uniform durations = healthy. One outlier = skew.</p>
+      <div class="task-row" style="font-size:11px;color:var(--color-text-tertiary);">
+        <span class="task-id">#</span><span class="task-host">Executor host</span><span class="task-dur">Duration</span><span style="flex:1;">Spill (disk)</span>
+      </div>
+      <div class="task-row"><span class="task-id">0</span><span class="task-host">10.0.0.1 (exec 1)</span><span class="task-dur" style="color:var(--color-text-primary);">3s</span><span class="task-spill ok">0 B</span></div>
+      <div class="task-row"><span class="task-id">1</span><span class="task-host">10.0.0.2 (exec 2)</span><span class="task-dur" style="color:var(--color-text-primary);">4s</span><span class="task-spill ok">0 B</span></div>
+      <div class="task-row"><span class="task-id">2</span><span class="task-host">10.0.0.3 (exec 3)</span><span class="task-dur" style="color:var(--color-text-primary);">2s</span><span class="task-spill ok">0 B</span></div>
+      <div class="task-row"><span class="task-id">3</span><span class="task-host">10.0.0.1 (exec 1)</span><span class="task-dur" style="color:#A32D2D;font-weight:500;">1m 49s</span><span class="task-spill danger">4.2 GB</span></div>
+      <p style="font-size:12px;margin-top:.75rem;">Task 3 is the smoking gun: 1m 49s vs 2–4s for peers, plus 4.2 GB disk spill. One partition received the bulk of the data — classic skew on a hot key.</p>
+    </div>
+
+    <div id="ui-sql" class="ui-pane">
+      <p style="font-size:12px;margin-bottom:.75rem;">The SQL/DataFrame tab shows the physical plan as a DAG of operators. Key operators to recognise:</p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div style="background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:.6rem .8rem;">
+          <div style="font-size:12px;font-weight:500;color:var(--color-text-primary);margin-bottom:3px;">Exchange</div>
+          <div style="font-size:11.5px;color:var(--color-text-secondary);">Shuffle — data moves between executors. Every Exchange = a stage boundary.</div>
+        </div>
+        <div style="background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:.6rem .8rem;">
+          <div style="font-size:12px;font-weight:500;color:var(--color-text-primary);margin-bottom:3px;">BroadcastHashJoin</div>
+          <div style="font-size:11.5px;color:var(--color-text-secondary);">No shuffle — small table broadcast to all executors. Good. Means broadcast() worked.</div>
+        </div>
+        <div style="background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:.6rem .8rem;">
+          <div style="font-size:12px;font-weight:500;color:var(--color-text-primary);margin-bottom:3px;">SortMergeJoin</div>
+          <div style="font-size:11.5px;color:var(--color-text-secondary);">Both sides shuffled + sorted. Used for large-large joins. Expensive.</div>
+        </div>
+        <div style="background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:.6rem .8rem;">
+          <div style="font-size:12px;font-weight:500;color:var(--color-text-primary);margin-bottom:3px;">FileScan / Filter pushdown</div>
+          <div style="font-size:11.5px;color:var(--color-text-secondary);">If a filter appears inside FileScan it was pushed down to the reader — no extra stage.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <hr class="divider">
+  <h3 style="margin-top:0;">Oracle/MSSQL equivalents</h3>
+  <div class="ora-row"><div class="ora-left">Execution plan viewer</div><div class="ora-right">Spark UI SQL tab — shows physical plan operators (Exchange, SortMergeJoin, etc.) like SQL Server's "Actual Execution Plan"</div></div>
+  <div class="ora-row"><div class="ora-left">Wait stats / blocking</div><div class="ora-right">Task metrics in Spark UI — spill to disk, GC time, shuffle write/read bytes reveal where time is actually spent</div></div>
+  <div class="ora-row"><div class="ora-left">Query cost % per step</div><div class="ora-right">Stage duration bar — proportional width shows which stage consumes the most wall time</div></div>
+</div>
+
+<div id="tab-dag" class="panel">
+  <p>Spark builds a DAG of <em>RDD operations</em>. Catalyst compiles DataFrame ops into this DAG then cuts it into stages at every shuffle (Exchange node). Each stage runs its tasks in parallel — no communication within a stage.</p>
+
+  <h3 style="margin-top:0;">Count Electric pipeline — what the DAG looks like</h3>
+
+  <div class="dag-wrap">
+    <div class="dag-title">Stage 0 — no shuffle</div>
+    <div class="dag-stage">
+      <div class="dag-stage-title">FileScan parquet bronze.ev_raw</div>
+      <div class="dag-stage-ops">filter pushdown (_ingest_ts, region) · project pruning</div>
+    </div>
+    <div class="dag-stage">
+      <div class="dag-stage-title">Filter + cast + withColumn</div>
+      <div class="dag-stage-ops">isNotNull, cast(DoubleType), to_date — all pipelined, no shuffle</div>
+    </div>
+  </div>
+
+  <div class="dag-arrow">↓ Exchange (shuffle write) — stage boundary</div>
+
+  <div class="dag-wrap">
+    <div class="dag-title">Stage 1 — shuffle read side A</div>
+    <div class="dag-stage dag-shuffle">
+      <div class="dag-stage-title">Exchange hashpartitioning(vehicle_type_id)</div>
+      <div class="dag-stage-ops">fact table repartitioned by join key — data moves across network</div>
+    </div>
+  </div>
+  <div class="dag-arrow">↓ + ↓ (both sides arrive)</div>
+  <div class="dag-wrap">
+    <div class="dag-title">Stage 2 — join + aggregate</div>
+    <div class="dag-stage">
+      <div class="dag-stage-title">SortMergeJoin (or BroadcastHashJoin if dim is small)</div>
+      <div class="dag-stage-ops">join on vehicle_type_id · enrich columns</div>
+    </div>
+    <div class="dag-stage">
+      <div class="dag-stage-title">HashAggregate (groupBy year, county)</div>
+      <div class="dag-stage-ops">partial agg per partition → Exchange → final agg</div>
+    </div>
+  </div>
+  <div class="dag-arrow">↓ Exchange (shuffle write for final agg)</div>
+  <div class="dag-wrap">
+    <div class="dag-title">Stage 3 — write</div>
+    <div class="dag-stage">
+      <div class="dag-stage-title">Write Delta parquet files</div>
+      <div class="dag-stage-ops">partitioned by year · _delta_log entry committed</div>
+    </div>
+  </div>
+
+  <hr class="divider">
+  <h3>Key rules</h3>
+  <p style="font-size:13px;">Every <code>groupBy</code>, <code>join</code> (non-broadcast), <code>distinct</code>, <code>repartition</code>, <code>coalesce</code> (with shuffle) triggers an Exchange node = new stage. <code>filter</code>, <code>withColumn</code>, <code>select</code>, <code>drop</code> do NOT trigger a shuffle — they are fused into the same stage as a pipelined operator.</p>
+  <p style="font-size:13px;">A DAG with many Exchange nodes means many shuffles. Each shuffle is a potential bottleneck — data serialised, written to disk, sent over network, deserialised. Minimising shuffles = the core of Spark optimisation.</p>
+</div>
+
+<div id="tab-signals" class="panel">
+  <p>Three performance problems account for the majority of Spark slowdowns. All are visible in the Spark UI if you know where to look.</p>
+
+  <h3 style="margin-top:0;">Skew</h3>
+  <div class="signal-grid">
+    <div class="signal-card sig-skew">
+      <div class="signal-title">How to spot it</div>
+      <div class="signal-body">Tasks tab: one task takes 10–100× longer than its siblings. Max task duration >> median task duration. The slow task often also shows disk spill.</div>
+    </div>
+    <div class="signal-card sig-skew">
+      <div class="signal-title">Root cause</div>
+      <div class="signal-body">A hot key — e.g. <code>vehicle_type="Electric"</code> represents 80% of rows. After hash-partitioning by that key, one partition gets 80% of the data.</div>
+    </div>
+  </div>
+
+  <h3>Spill</h3>
+  <div class="signal-grid">
+    <div class="signal-card sig-spill">
+      <div class="signal-title">How to spot it</div>
+      <div class="signal-body">Tasks tab: non-zero "Spill (disk)" column. Summary metrics show "Spill (memory)" and "Spill (disk)". Any spill = executor ran out of RAM and wrote to disk mid-sort.</div>
+    </div>
+    <div class="signal-card sig-spill">
+      <div class="signal-title">Root cause</div>
+      <div class="signal-body">Partition too large for executor memory. Happens when: too few partitions (each too big), skew (one partition enormous), or insufficient executor RAM for a sort-merge join.</div>
+    </div>
+  </div>
+
+  <h3>Excessive shuffle</h3>
+  <div class="signal-grid">
+    <div class="signal-card sig-shuffle">
+      <div class="signal-title">How to spot it</div>
+      <div class="signal-body">Stages tab: "Shuffle Write" and "Shuffle Read" columns show gigabytes. SQL tab: many Exchange nodes. Stage count much higher than expected for the job.</div>
+    </div>
+    <div class="signal-card sig-shuffle">
+      <div class="signal-title">Root cause</div>
+      <div class="signal-body">Missing broadcast on a small-large join. Unnecessary <code>repartition()</code> calls. Joining on non-partition-aligned keys. <code>groupBy</code> on high-cardinality columns without partial aggregation.</div>
+    </div>
+  </div>
+
+  <h3>What good looks like</h3>
+  <div class="signal-grid">
+    <div class="signal-card sig-ok">
+      <div class="signal-title">Healthy task distribution</div>
+      <div class="signal-body">All tasks within 2–3× of each other in duration. Spill (disk) = 0. GC time &lt;10% of task time.</div>
+    </div>
+    <div class="signal-card sig-ok">
+      <div class="signal-title">Healthy plan</div>
+      <div class="signal-body">BroadcastHashJoin (not SortMergeJoin) for dim table joins. Filter appears inside FileScan (pushed down). Minimal Exchange nodes.</div>
+    </div>
+  </div>
+</div>
+
+<div id="tab-fixes" class="panel">
+  <h3 style="margin-top:0;">Fix skew</h3>
+  <div class="fix-row">
+    <div class="fix-icon" style="background:#FCEBEB;"><i class="ti ti-antenna" style="color:#A32D2D;font-size:14px;" aria-hidden="true"></i></div>
+    <div class="fix-body">
+      <div class="fix-title">Salting the hot key</div>
+      <div class="fix-desc">Append a random suffix to the skewed key before join — distributes one fat partition into N smaller ones. Remove the salt after the join.</div>
+    </div>
+  </div>
+  <pre><code>from pyspark.sql.functions import concat, lit, floor, rand
+
+N = 10  # salt buckets
+fact = fact.withColumn("key_salted",
+        concat(col("vehicle_type_id"), lit("_"), (floor(rand() * N)).cast("string")))
+dim_exploded = dim.withColumn("salt", F.explode(F.array([lit(str(i)) for i in range(N)]))) \
+                  .withColumn("key_salted", concat(col("vehicle_type_id"), lit("_"), col("salt")))
+joined = fact.join(dim_exploded, on="key_salted", how="left").drop("key_salted","salt")</code></pre>
+
+  <div class="fix-row">
+    <div class="fix-icon" style="background:#FCEBEB;"><i class="ti ti-adjustments" style="color:#A32D2D;font-size:14px;" aria-hidden="true"></i></div>
+    <div class="fix-body">
+      <div class="fix-title">AQE skew join (Databricks default)</div>
+      <div class="fix-desc">With AQE enabled, Databricks automatically splits skewed partitions mid-job. No code change needed — just verify <code>spark.sql.adaptive.enabled=true</code> and <code>spark.sql.adaptive.skewJoin.enabled=true</code>.</div>
+    </div>
+  </div>
+
+  <hr class="divider">
+  <h3>Fix spill</h3>
+  <div class="fix-row">
+    <div class="fix-icon" style="background:#FAEEDA;"><i class="ti ti-stack" style="color:#854F0B;font-size:14px;" aria-hidden="true"></i></div>
+    <div class="fix-body">
+      <div class="fix-title">Increase partition count</div>
+      <div class="fix-desc">More partitions = smaller partitions = less memory pressure per task. Default is 200; for large shuffles push to 400–2000. With AQE on, Databricks coalesces excess empty partitions automatically.</div>
+    </div>
+  </div>
+  <pre><code>spark.conf.set("spark.sql.shuffle.partitions", "800")</code></pre>
+
+  <div class="fix-row">
+    <div class="fix-icon" style="background:#FAEEDA;"><i class="ti ti-database" style="color:#854F0B;font-size:14px;" aria-hidden="true"></i></div>
+    <div class="fix-body">
+      <div class="fix-title">Increase executor memory</div>
+      <div class="fix-desc">If partitions are already small but still spilling, the executor itself needs more RAM. In Databricks: use a larger worker instance type. In config: <code>spark.executor.memory</code>.</div>
+    </div>
+  </div>
+
+  <hr class="divider">
+  <h3>Fix excessive shuffle</h3>
+  <div class="fix-row">
+    <div class="fix-icon" style="background:#EEEDFE;"><i class="ti ti-broadcast" style="color:#534AB7;font-size:14px;" aria-hidden="true"></i></div>
+    <div class="fix-body">
+      <div class="fix-title">Broadcast small tables</div>
+      <div class="fix-desc">If the dim table fits in memory (&lt;~10 MB by default, configurable via <code>spark.sql.autoBroadcastJoinThreshold</code>), Spark auto-broadcasts. Force it explicitly with <code>broadcast(df)</code> to be sure.</div>
+    </div>
+  </div>
+  <div class="fix-row">
+    <div class="fix-icon" style="background:#EEEDFE;"><i class="ti ti-sitemap" style="color:#534AB7;font-size:14px;" aria-hidden="true"></i></div>
+    <div class="fix-body">
+      <div class="fix-title">Partition-aware joins</div>
+      <div class="fix-desc">If two tables are already partitioned on the same key with the same partition count, a join on that key requires no Exchange — Spark can do a local join. This is bucket join territory (Hive-style buckets).</div>
+    </div>
+  </div>
+  <div class="fix-row">
+    <div class="fix-icon" style="background:#EEEDFE;"><i class="ti ti-filter" style="color:#534AB7;font-size:14px;" aria-hidden="true"></i></div>
+    <div class="fix-body">
+      <div class="fix-title">Push filters early</div>
+      <div class="fix-desc">Filter before joining — reduce data volume entering the shuffle stage. Catalyst does this automatically when possible, but explicit early <code>.filter()</code> before <code>.join()</code> helps with complex plans.</div>
+    </div>
+  </div>
+</div>
+
+<div id="tab-quiz" class="panel">
+  <div id="quiz-area"></div>
+</div>
+</div>
+
+<script>
+function showTab(name){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  event.target.classList.add('active');
+}
+function uiTab(name,el){
+  document.querySelectorAll('.ui-pane').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.ui-nav-tab').forEach(t=>t.classList.remove('on'));
+  document.getElementById('ui-'+name).classList.add('on');
+  el.classList.add('on');
+}
+
+const questions=[
+  {
+    q:"You open the Spark UI Tasks tab for Stage 2 of your EV join pipeline. 199 tasks complete in 2–5 seconds each; task 47 takes 3 minutes and shows 6.2 GB disk spill. What is the most likely cause?",
+    opts:["The executor for task 47 has less RAM than peers — hardware imbalance","Data skew — one partition received a disproportionately large share of rows, exceeding executor memory","The shuffle partition count is too high — too many tasks compete for the same disk","The join key has nulls, which Spark routes to a single task by default"],
+    correct:1,
+    explain:"One task 60× slower than peers + large disk spill is the textbook skew signature. A hot key (e.g. most EVs are 'Electric' type) caused one hash partition to receive far more rows than others. When that partition exceeded executor RAM, Spark spilled the overflow to disk, causing both the slowdown and the spill metric. Hardware imbalance would affect multiple tasks on the same host, not just one."
+  },
+  {
+    q:"In the Spark UI SQL/DataFrame tab, you see 'SortMergeJoin' instead of 'BroadcastHashJoin' for a join between your 500M-row fact table and a 300-row vehicle dimension table. What is the most likely fix?",
+    opts:["Increase spark.sql.shuffle.partitions to reduce partition size","Wrap the dim table with broadcast() or verify autoBroadcastJoinThreshold includes its size","Switch from inner join to left join — BroadcastHashJoin only works with left joins","Add .repartition('vehicle_type_id') on both tables before joining"],
+    correct:1,
+    explain:"SortMergeJoin on a 300-row table means Spark did not broadcast it — either autoBroadcastJoinThreshold is set too low, or the table size estimate was wrong. Wrapping with broadcast(vehicle_dim) forces the plan to use BroadcastHashJoin: the small table is serialised and sent to every executor, eliminating the Exchange/shuffle entirely. Repartitioning both tables would just add more shuffle, not remove it."
+  },
+  {
+    q:"Which of the following operations does NOT create a shuffle (Exchange node) in the Spark physical plan?",
+    opts:["groupBy('region').agg(sum('amount'))","df.join(other, on='id', how='inner') — both tables are large","df.filter(col('amount') > 0).withColumn('year', year(col('order_date')))","df.distinct()"],
+    correct:2,
+    explain:"filter() and withColumn() are narrow transformations — they operate on each row independently without needing data from other partitions. No shuffle required. groupBy().agg() requires an Exchange to co-locate all rows with the same group key. A large-large join requires Exchange on both sides (SortMergeJoin). distinct() is implemented as a groupBy() internally — it shuffles."
+  },
+  {
+    q:"You see 'Spill (disk): 8.4 GB' in the Tasks summary for a stage. What does this mean and what is the best first remediation?",
+    opts:["8.4 GB of data was corrupted and written to a recovery disk — rebuild the stage","Executors ran out of heap memory during the sort/shuffle and wrote overflow data to local disk. Fix: increase spark.sql.shuffle.partitions to reduce partition size","The Delta write checkpointed 8.4 GB to the transaction log — normal behavior","8.4 GB was broadcast to executors — reduce autoBroadcastJoinThreshold"],
+    correct:1,
+    explain:"Disk spill means the executor's shuffle/sort buffer filled up and Spark had to serialise the overflow to the local disk, then read it back — a major performance hit (disk I/O vs RAM). The most common fix is to increase shuffle partitions so each partition is smaller and fits in memory. If partitions are already small, increasing executor memory (larger instance) is the next lever. Spill is never about Delta logs or corruption."
+  },
+  {
+    q:"What is the relationship between Spark stages and shuffles in the physical plan?",
+    opts:["Each action (count, write, show) creates one stage regardless of shuffles","A new stage is created at every shuffle boundary — an Exchange node in the physical plan marks the boundary","Stages are determined by the number of partitions, not by shuffles","Catalyst creates one stage per DataFrame transformation (filter, join, groupBy each get their own stage)"],
+    correct:1,
+    explain:"A Spark stage is a set of tasks that can run in parallel without exchanging data between executors. Whenever a shuffle is needed (groupBy, join, distinct, repartition), Spark must write shuffle data to disk and start a new stage to read it. So every Exchange node = one stage boundary. Multiple narrow transformations (filter, map, withColumn) are fused into one stage with no intermediate shuffle."
+  },
+  {
+    q:"In the Spark UI Stages tab, a stage shows 'Shuffle Write: 42 GB'. Which query pattern most likely caused this?",
+    opts:["A filter() on a partitioned Delta table — filter pushdown reduced data before shuffle","A sort-merge join between two large unpartitioned tables on a high-cardinality key","A broadcast join where the dim table was 40 GB","A count() on a cached DataFrame"],
+    correct:1,
+    explain:"42 GB shuffle write means 42 GB of data was serialised, written to disk, and will be sent across the network to the next stage. This is characteristic of a sort-merge join on large tables — both sides are hash-partitioned by the join key (Exchange), requiring a full data reshuffle. Broadcasting avoids this but only works for small tables. Filter pushdown reduces data before it enters the shuffle. count() on a cached DF reads from cache, not disk."
+  },
+  {
+    q:"AQE (Adaptive Query Execution) is enabled on your Databricks cluster. Which of the following does AQE handle automatically at runtime?",
+    opts:["Choosing between Delta and Parquet format for output","Coalescing many small shuffle partitions into fewer larger ones, and splitting skewed join partitions","Deciding whether to use Python UDFs or Pandas UDFs based on data volume","Switching from batch to streaming mode when input data arrives incrementally"],
+    correct:1,
+    explain:"AQE collects runtime statistics after each shuffle and uses them to make optimisation decisions mid-job: (1) coalescing many small shuffle output partitions into fewer larger ones (avoids 200-empty-partition problem), (2) switching join strategies (e.g. SortMergeJoin → BroadcastHashJoin if runtime size estimate shows one side is small), and (3) splitting skewed partitions in joins. It does not affect format choice, UDF selection, or batch vs streaming mode."
+  },
+  {
+    q:"You add .cache() to a DataFrame in your EV pipeline and then call count() and show(). On the third action write(), the Spark UI shows the stage re-reading from HDFS/S3 instead of the cache. What is the most likely reason?",
+    opts:["cache() is lazy — count() triggered the cache but write() invalidated it automatically","The cached data was evicted from executor memory (LRU eviction) due to memory pressure from the preceding count() and show() stages","cache() only persists for a single action — it must be called again before each action","write() always bypasses cache to ensure data consistency with the Delta log"],
+    correct:1,
+    explain:"Spark's in-memory cache (STORAGE_LEVEL = MEMORY_ONLY by default) is subject to LRU eviction. If executor memory fills up during subsequent stages (count, show processing), cached partitions are dropped and must be recomputed from the source on the next action. The fix is to use persist(StorageLevel.MEMORY_AND_DISK) so evicted partitions spill to disk instead of being lost. cache() itself is not invalidated by actions — only by unpersist() or eviction."
+  }
+];
+
+let cur=0,score=0,answered=false;
+function renderQ(){
+  const q=questions[cur];
+  document.getElementById('quiz-area').innerHTML=`
+    <div class="q-progress">${cur+1} of ${questions.length}</div>
+    <div class="q-num">QUESTION ${cur+1}</div>
+    <div class="q-text">${q.q}</div>
+    <div class="q-options">${q.opts.map((o,i)=>`<button class="q-opt" id="o${i}" onclick="ans(${i})">${o}</button>`).join('')}</div>
+    <div class="q-explain" id="exp">${q.explain}</div>
+    <button class="q-next" id="nxt" onclick="nextQ()">Next →</button>`;
+  answered=false;
+}
+function ans(i){
+  if(answered)return;
+  answered=true;
+  const q=questions[cur];
+  document.querySelectorAll('.q-opt').forEach(o=>o.disabled=true);
+  if(i===q.correct){document.getElementById('o'+i).classList.add('correct');score++;}
+  else{document.getElementById('o'+i).classList.add('wrong');document.getElementById('o'+q.correct).classList.add('reveal');}
+  document.getElementById('exp').classList.add('show');
+  document.getElementById('nxt').classList.add('show');
+}
+function nextQ(){
+  cur++;
+  if(cur>=questions.length){
+    const pct=Math.round(score/questions.length*100);
+    document.getElementById('quiz-area').innerHTML=`<div class="q-done"><div class="q-done-score">${score}/${questions.length}</div><div class="q-done-label">${pct}% — ${pct>=80?'solid':'review the signals and fixes tabs'}</div><button class="q-restart" onclick="restart()">Restart quiz</button></div>`;
+  }else{renderQ();}
+}
+function restart(){cur=0;score=0;renderQ();}
+renderQ();
+</script>

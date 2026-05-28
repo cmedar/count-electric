@@ -279,6 +279,7 @@
     <a href="#med-schema">Schema enforcement</a>
     <a href="#med-dedup">Deduplication</a>
     <a href="#med-compare">Layer comparison</a>
+    <a href="#med-pipeline">Silver pipeline</a>
   </div>
 
   <h2>Medallion Architecture</h2>
@@ -384,8 +385,56 @@ silver_df = bronze_df \
       </tbody>
     </table>
   </div>
-</section>
 
+  <h3 id="med-pipeline">Silver Pipeline — Step by Step</h3>
+  <p>The Silver transformation follows a fixed four-step sequence: <strong>normalize strings → cast types → apply quality rules → deduplicate</strong>.</p>
+  <pre><span class="kw">from</span> pyspark.sql <span class="kw">import</span> functions <span class="kw">as</span> F, Window
+<span class="kw">from</span> pyspark.sql.types <span class="kw">import</span> DoubleType
+
+df_b = spark.<span class="fn">read</span>.<span class="fn">parquet</span>(BRONZE)
+
+<span class="cm"># Step 1 — normalize strings</span>
+df_clean = df_b     .<span class="fn">withColumn</span>(<span class="str">"customer"</span>, F.<span class="fn">trim</span>(F.<span class="fn">col</span>(<span class="str">"customer"</span>)))     .<span class="fn">withColumn</span>(<span class="str">"customer"</span>, F.<span class="fn">regexp_replace</span>(<span class="str">"customer"</span>, <span class="str">r"[^a-zA-Z ]"</span>, <span class="str">""</span>))     .<span class="fn">withColumn</span>(<span class="str">"customer"</span>, F.<span class="fn">when</span>(F.<span class="fn">col</span>(<span class="str">"customer"</span>) == <span class="str">""</span>, <span class="kw">None</span>).<span class="fn">otherwise</span>(F.<span class="fn">col</span>(<span class="str">"customer"</span>)))     .<span class="fn">withColumn</span>(<span class="str">"category"</span>, F.<span class="fn">upper</span>(F.<span class="fn">trim</span>(F.<span class="fn">col</span>(<span class="str">"category"</span>))))
+
+<span class="cm"># Step 2 — cast types (invalid strings become null, not an error)</span>
+df_typed = df_clean     .<span class="fn">withColumn</span>(<span class="str">"amount"</span>,     F.<span class="fn">col</span>(<span class="str">"amount"</span>).<span class="fn">cast</span>(DoubleType()))     .<span class="fn">withColumn</span>(<span class="str">"order_date"</span>, F.<span class="fn">to_date</span>(<span class="str">"order_date"</span>, <span class="str">"yyyy-MM-dd"</span>))
+
+<span class="cm"># Step 3 — quality rules (null checks + range checks)</span>
+df_valid = df_typed.<span class="fn">filter</span>(
+    F.<span class="fn">col</span>(<span class="str">"order_id"</span>).<span class="fn">isNotNull</span>() <span class="op">&amp;</span>
+    F.<span class="fn">col</span>(<span class="str">"customer"</span>).<span class="fn">isNotNull</span>() <span class="op">&amp;</span>
+    F.<span class="fn">col</span>(<span class="str">"amount"</span>).<span class="fn">isNotNull</span>()   <span class="op">&amp;</span>
+    (F.<span class="fn">col</span>(<span class="str">"amount"</span>) <span class="op">&gt;</span> <span class="num">0</span>)
+)
+
+<span class="cm"># Step 4 — deduplicate: keep latest row per order_id</span>
+w = Window.<span class="fn">partitionBy</span>(<span class="str">"order_id"</span>).<span class="fn">orderBy</span>(F.<span class="fn">desc</span>(<span class="str">"_ingested_at"</span>))
+df_silver = df_valid     .<span class="fn">withColumn</span>(<span class="str">"_rn"</span>, F.<span class="fn">row_number</span>().<span class="fn">over</span>(w))     .<span class="fn">filter</span>(<span class="str">"_rn = 1"</span>)     .<span class="fn">drop</span>(<span class="str">"_rn"</span>, <span class="str">"_ingested_at"</span>)</pre>
+
+  <div class="callout warn">
+    <strong>cast() on invalid input returns null, not an error.</strong> <code>col("amount").cast(DoubleType())</code> on the string <code>"INVALID"</code> silently produces <code>null</code>. Your quality filter (<code>amount.isNotNull()</code>) then catches and drops those rows. Never assume a cast throws.
+  </div>
+
+  <div class="callout info">
+    <strong>Bronze ingestion metadata:</strong> Always add <code>current_timestamp()</code> as <code>_ingested_at</code> in Bronze and a date-extracted partition column (<code>_date_part</code>). These drive deduplication ordering in Silver and enable incremental processing.
+  </div>
+
+  <h3 id="med-gold-parts">Gold Partition Strategy</h3>
+  <p>Partition each layer for its primary access pattern:</p>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Layer</th><th>Partition column</th><th>Why</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Bronze</td><td><code>_date_part</code> (ingestion date)</td><td>Incremental ingestion — process one day at a time</td></tr>
+        <tr><td>Silver</td><td><code>region</code> or <code>event_date</code></td><td>BI queries filter by region; partition pruning eliminates scans</td></tr>
+        <tr><td>Gold — daily revenue</td><td><code>region</code></td><td>BI dashboards filter by region first, then date</td></tr>
+        <tr><td>Gold — customer LTV</td><td>None (small table)</td><td>Full scans are fast; over-partitioning creates small files</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
 <!-- ===========================================================
      TAB 2: Spark UI
 =========================================================== -->

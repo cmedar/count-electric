@@ -1,0 +1,484 @@
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font-sans); }
+.wrap { padding: 1rem 0; }
+.tabs { display: flex; gap: 8px; margin-bottom: 1.5rem; flex-wrap: wrap; }
+.tab { padding: 7px 18px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-secondary); font-size: 14px; cursor: pointer; background: transparent; color: var(--color-text-secondary); font-family: var(--font-sans); }
+.tab.active { background: var(--color-background-secondary); color: var(--color-text-primary); border-color: var(--color-border-primary); font-weight: 500; }
+.panel { display: none; } .panel.active { display: block; }
+h2 { font-size: 18px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 1rem; }
+h3 { font-size: 15px; font-weight: 500; color: var(--color-text-primary); margin: 1.25rem 0 0.5rem; }
+p { font-size: 14px; color: var(--color-text-secondary); line-height: 1.7; margin-bottom: 0.75rem; }
+code { font-family: var(--font-mono); font-size: 12.5px; background: var(--color-background-secondary); padding: 1px 5px; border-radius: 4px; color: var(--color-text-primary); }
+pre { background: var(--color-background-secondary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); padding: 1rem; margin: 0.75rem 0; overflow-x: auto; }
+pre code { background: none; padding: 0; font-size: 12px; line-height: 1.65; color: var(--color-text-primary); }
+.badge { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: var(--border-radius-md); margin-left: 6px; font-weight: 500; }
+.badge-bronze { background: #FAEEDA; color: #633806; }
+.badge-silver { background: #D3D1C7; color: #2C2C2A; }
+.badge-gold { background: #C0DD97; color: #27500A; }
+.stage-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin: 1rem 0; }
+.stage-card { border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 0.75rem 1rem; }
+.stage-label { font-size: 11px; font-weight: 500; margin-bottom: 4px; }
+.stage-title { font-size: 13px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 4px; }
+.stage-detail { font-size: 12px; color: var(--color-text-secondary); line-height: 1.5; }
+.s-raw { border-left: 3px solid #EF9F27; }
+.s-clean { border-left: 3px solid #5DCAA5; }
+.s-join { border-left: 3px solid #7F77DD; }
+.s-agg { border-left: 3px solid #378ADD; }
+.s-out { border-left: 3px solid #639922; }
+.s-raw .stage-label { color: #633806; }
+.s-clean .stage-label { color: #085041; }
+.s-join .stage-label { color: #3C3489; }
+.s-agg .stage-label { color: #0C447C; }
+.s-out .stage-label { color: #3B6D11; }
+.concept-row { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 0.75rem; }
+.concept-icon { width: 32px; height: 32px; border-radius: var(--border-radius-md); display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 16px; }
+.concept-body { flex: 1; }
+.concept-title { font-size: 13px; font-weight: 500; color: var(--color-text-primary); }
+.concept-desc { font-size: 12.5px; color: var(--color-text-secondary); line-height: 1.6; }
+.nb-cell { background: var(--color-background-secondary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); margin-bottom: 10px; }
+.nb-header { display: flex; align-items: center; gap: 8px; padding: 7px 12px; border-bottom: 0.5px solid var(--color-border-tertiary); }
+.nb-num { font-size: 11px; color: var(--color-text-tertiary); font-family: var(--font-mono); min-width: 20px; }
+.nb-tag { font-size: 11px; padding: 1px 7px; border-radius: 3px; font-weight: 500; }
+.nb-tag-bronze { background: #FAEEDA; color: #633806; }
+.nb-tag-silver { background: #B5D4F4; color: #0C447C; }
+.nb-tag-gold { background: #C0DD97; color: #27500A; }
+.nb-body { padding: 0.65rem 1rem; }
+.nb-body pre { margin: 0; background: transparent; border: none; padding: 0; }
+.nb-body pre code { font-size: 11.5px; }
+.nb-comment { font-size: 12px; color: var(--color-text-tertiary); font-style: italic; margin-bottom: 4px; }
+.trap-box { border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); padding: 0.75rem 1rem; margin-bottom: 0.75rem; }
+.trap-title { font-size: 13px; font-weight: 500; margin-bottom: 4px; }
+.trap-body { font-size: 12.5px; color: var(--color-text-secondary); line-height: 1.6; }
+.trap-bad { border-left: 3px solid #E24B4A; }
+.trap-bad .trap-title { color: #A32D2D; }
+.trap-good { border-left: 3px solid #1D9E75; }
+.trap-good .trap-title { color: #0F6E56; }
+
+.q-wrap { }
+.q-progress { font-size: 12px; color: var(--color-text-tertiary); margin-bottom: 1rem; }
+.q-num { font-size: 11px; font-weight: 500; color: var(--color-text-secondary); letter-spacing: 0.04em; margin-bottom: 0.5rem; }
+.q-text { font-size: 15px; font-weight: 500; color: var(--color-text-primary); line-height: 1.6; margin-bottom: 1rem; }
+.q-options { display: flex; flex-direction: column; gap: 8px; margin-bottom: 1rem; }
+.q-opt { padding: 10px 14px; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); font-size: 13.5px; cursor: pointer; background: transparent; color: var(--color-text-primary); text-align: left; font-family: var(--font-sans); line-height: 1.5; transition: background 0.1s; }
+.q-opt:hover:not(:disabled) { background: var(--color-background-secondary); }
+.q-opt.correct { background: #EAF3DE; border-color: #639922; color: #27500A; }
+.q-opt.wrong { background: #FCEBEB; border-color: #E24B4A; color: #791F1F; }
+.q-opt.reveal { background: #EAF3DE; border-color: #639922; color: #27500A; }
+.q-explain { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 0.75rem 1rem; font-size: 13px; color: var(--color-text-secondary); line-height: 1.65; margin-bottom: 1rem; border-left: 3px solid #1D9E75; display: none; }
+.q-explain.show { display: block; }
+.q-next { padding: 8px 20px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-secondary); background: transparent; font-size: 13px; cursor: pointer; color: var(--color-text-primary); font-family: var(--font-sans); display: none; }
+.q-next.show { display: inline-block; }
+.q-done { text-align: center; padding: 2rem 0; }
+.q-done-score { font-size: 28px; font-weight: 500; color: var(--color-text-primary); }
+.q-done-label { font-size: 14px; color: var(--color-text-secondary); margin: 0.5rem 0 1rem; }
+.q-restart { padding: 8px 20px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-secondary); background: transparent; font-size: 13px; cursor: pointer; color: var(--color-text-primary); font-family: var(--font-sans); }
+.divider { border: none; border-top: 0.5px solid var(--color-border-tertiary); margin: 1.25rem 0; }
+.ora-row { display: flex; gap: 10px; background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 0.75rem 1rem; margin-bottom: 0.75rem; }
+.ora-left { font-size: 12px; font-weight: 500; color: #533AAC; min-width: 90px; padding-top: 1px; }
+.ora-right { font-size: 12.5px; color: var(--color-text-secondary); line-height: 1.6; }
+</style>
+
+<div class="wrap">
+<h2 style="font-size:20px; margin-bottom:0.25rem;">Day 15 — Batch pipeline project</h2>
+<p style="margin-bottom:1.25rem;">End-to-end: raw ingest → clean → join → aggregate → write Delta/Parquet</p>
+
+<div class="tabs">
+  <button class="tab active" onclick="showTab('overview')">Overview</button>
+  <button class="tab" onclick="showTab('notebook')">Notebook</button>
+  <button class="tab" onclick="showTab('patterns')">Patterns & traps</button>
+  <button class="tab" onclick="showTab('quiz')">Quiz</button>
+</div>
+
+<div id="tab-overview" class="panel active">
+  <h3 style="margin-top:0;">Pipeline stages</h3>
+  <div class="stage-grid">
+    <div class="stage-card s-raw">
+      <div class="stage-label">bronze</div>
+      <div class="stage-title">Raw ingest</div>
+      <div class="stage-detail">Read CSV/JSON as-is, add ingestion metadata, write raw Delta</div>
+    </div>
+    <div class="stage-card s-clean">
+      <div class="stage-label">silver</div>
+      <div class="stage-title">Clean & cast</div>
+      <div class="stage-detail">Cast types, drop nulls, deduplicate, rename, write clean Delta</div>
+    </div>
+    <div class="stage-card s-join">
+      <div class="stage-label">silver</div>
+      <div class="stage-title">Enrich / join</div>
+      <div class="stage-detail">Join fact + dim tables, broadcast small dims, handle skew</div>
+    </div>
+    <div class="stage-card s-agg">
+      <div class="stage-label">gold</div>
+      <div class="stage-title">Aggregate</div>
+      <div class="stage-detail">groupBy, pivot, window functions, KPI computation</div>
+    </div>
+    <div class="stage-card s-out">
+      <div class="stage-label">output</div>
+      <div class="stage-title">Write Delta / Parquet</div>
+      <div class="stage-detail">Partition, OPTIMIZE, overwriteSchema, saveAsTable</div>
+    </div>
+  </div>
+
+  <hr class="divider">
+  <h3 style="margin-top:0;">Project context — Count Electric / line 381</h3>
+  <p>The batch pipeline maps directly to your portfolio work. Count Electric ingests public EV CSV → cleans → joins vehicle lookup → aggregates by month+region → writes Gold Delta. Tineretului–Română Transit does the same for static GTFS feeds (stops.txt, trips.txt, stop_times.txt) before layering streaming on top.</p>
+
+  <hr class="divider">
+  <h3 style="margin-top:0;">Key write modes</h3>
+  <div class="concept-row">
+    <div class="concept-icon" style="background:#EAF3DE;"><i class="ti ti-writing" style="color:#3B6D11; font-size:16px;" aria-hidden="true"></i></div>
+    <div class="concept-body">
+      <div class="concept-title"><code>overwrite</code></div>
+      <div class="concept-desc">Replaces all data in the target. Safe for full-reload pipelines. With Delta, old files are marked removed in <code>_delta_log</code> but retained until VACUUM.</div>
+    </div>
+  </div>
+  <div class="concept-row">
+    <div class="concept-icon" style="background:#E6F1FB;"><i class="ti ti-plus" style="color:#185FA5; font-size:16px;" aria-hidden="true"></i></div>
+    <div class="concept-body">
+      <div class="concept-title"><code>append</code></div>
+      <div class="concept-desc">Adds new files; never deletes. Risk of duplicates if pipeline re-runs — must guard with dedup or MERGE.</div>
+    </div>
+  </div>
+  <div class="concept-row">
+    <div class="concept-icon" style="background:#EEEDFE;"><i class="ti ti-git-merge" style="color:#534AB7; font-size:16px;" aria-hidden="true"></i></div>
+    <div class="concept-body">
+      <div class="concept-title"><code>mergeSchema</code> option</div>
+      <div class="concept-desc">Allows adding new columns when writing. Distinct from <code>overwriteSchema</code> which drops and recreates the full schema — use overwriteSchema only when schema is intentionally changing.</div>
+    </div>
+  </div>
+  <div class="concept-row">
+    <div class="concept-icon" style="background:#FAEEDA;"><i class="ti ti-layout-grid" style="color:#633806; font-size:16px;" aria-hidden="true"></i></div>
+    <div class="concept-body">
+      <div class="concept-title"><code>partitionBy</code></div>
+      <div class="concept-desc">Writes data into subdirectories per column value (e.g. <code>year=2024/month=01/</code>). Enables partition pruning — Spark skips irrelevant dirs on read. Avoid high-cardinality columns (e.g. user_id).</div>
+    </div>
+  </div>
+
+  <hr class="divider">
+  <h3 style="margin-top:0;">Oracle/MSSQL equivalents</h3>
+  <div class="ora-row"><div class="ora-left">ETL staging table</div><div class="ora-right">Bronze Delta table — raw landing with added metadata columns (<code>_ingest_ts</code>, <code>_source_file</code>)</div></div>
+  <div class="ora-row"><div class="ora-left">SSIS Data Flow transform</div><div class="ora-right">Silver stage — <code>.filter()</code>, <code>.withColumn(col.cast())</code>, <code>.dropDuplicates()</code></div></div>
+  <div class="ora-row"><div class="ora-left">MERGE INTO / UPSERT</div><div class="ora-right">Delta <code>MERGE INTO target USING source ON key WHEN MATCHED … WHEN NOT MATCHED …</code></div></div>
+  <div class="ora-row"><div class="ora-left">Partitioned table (Oracle)</div><div class="ora-right"><code>.write.partitionBy("year","month")</code> — directory-level pruning instead of segment-level</div></div>
+  <div class="ora-row"><div class="ora-left">Rebuild index / UPDATE STATISTICS</div><div class="ora-right"><code>OPTIMIZE table ZORDER BY (col)</code> — compacts small files + co-locates related data</div></div>
+</div>
+
+<div id="tab-notebook" class="panel">
+  <p style="margin-bottom:1rem;">Reference notebook structure — copy this into Databricks. Comments show exam-relevant decision points.</p>
+
+  <div class="nb-cell">
+    <div class="nb-header"><span class="nb-num">1</span><span class="nb-tag nb-tag-bronze">BRONZE — ingest</span></div>
+    <div class="nb-body">
+      <div class="nb-comment"># Add ingestion metadata at raw layer — never modify source columns here</div>
+      <pre><code>from pyspark.sql import functions as F
+
+raw = (spark.read
+       .option("header", True)
+       .option("inferSchema", True)
+       .csv("/mnt/raw/ev_registrations/*.csv")
+       .withColumn("_ingest_ts", F.current_timestamp())
+       .withColumn("_source_file", F.input_file_name()))
+
+raw.write.format("delta") \
+   .mode("overwrite") \
+   .saveAsTable("bronze.ev_raw")</code></pre>
+    </div>
+  </div>
+
+  <div class="nb-cell">
+    <div class="nb-header"><span class="nb-num">2</span><span class="nb-tag nb-tag-silver">SILVER — clean</span></div>
+    <div class="nb-body">
+      <div class="nb-comment"># Cast, filter nulls, drop exact dupes — keep _ingest_ts for lineage</div>
+      <pre><code>from pyspark.sql.types import IntegerType, DateType
+
+silver = (spark.table("bronze.ev_raw")
+          .filter(F.col("registration_date").isNotNull())
+          .withColumn("year", F.year(F.col("registration_date").cast(DateType())))
+          .withColumn("vehicle_count", F.col("vehicle_count").cast(IntegerType()))
+          .dropDuplicates(["registration_id"])
+          .drop("_source_file"))   # optional: drop noisy cols
+
+silver.write.format("delta") \
+    .mode("overwrite") \
+    .option("overwriteSchema", "true") \
+    .partitionBy("year") \
+    .saveAsTable("silver.ev_clean")</code></pre>
+    </div>
+  </div>
+
+  <div class="nb-cell">
+    <div class="nb-header"><span class="nb-num">3</span><span class="nb-tag nb-tag-silver">SILVER — enrich (join)</span></div>
+    <div class="nb-body">
+      <div class="nb-comment"># Broadcast the small lookup dim — eliminates shuffle for join</div>
+      <pre><code>from pyspark.sql.functions import broadcast
+
+vehicle_dim = spark.table("dim.vehicle_types")   # small: ~500 rows
+
+enriched = (spark.table("silver.ev_clean")
+            .join(broadcast(vehicle_dim),
+                  on="vehicle_type_id",
+                  how="left"))
+
+enriched.write.format("delta") \
+    .mode("overwrite") \
+    .saveAsTable("silver.ev_enriched")</code></pre>
+    </div>
+  </div>
+
+  <div class="nb-cell">
+    <div class="nb-header"><span class="nb-num">4</span><span class="nb-tag" style="background:#B5D4F4; color:#0C447C;">GOLD — aggregate</span></div>
+    <div class="nb-body">
+      <div class="nb-comment"># KPI layer — group by dimensions, compute metrics</div>
+      <pre><code>from pyspark.sql import Window
+
+gold = (spark.table("silver.ev_enriched")
+        .groupBy("year", "county", "vehicle_category")
+        .agg(
+            F.sum("vehicle_count").alias("total_vehicles"),
+            F.countDistinct("registration_id").alias("unique_regs"),
+            F.avg("vehicle_count").alias("avg_daily")
+        ))
+
+# Running total per county over years
+w = Window.partitionBy("county").orderBy("year") \
+          .rowsBetween(Window.unboundedPreceding, Window.currentRow)
+
+gold = gold.withColumn("cumulative_vehicles",
+                        F.sum("total_vehicles").over(w))
+
+gold.write.format("delta") \
+    .mode("overwrite") \
+    .partitionBy("year") \
+    .saveAsTable("gold.ev_kpis")</code></pre>
+    </div>
+  </div>
+
+  <div class="nb-cell">
+    <div class="nb-header"><span class="nb-num">5</span><span class="nb-tag nb-tag-bronze">OPTIMIZE (post-write)</span></div>
+    <div class="nb-body">
+      <div class="nb-comment"># Compact small files + co-locate by query pattern after bulk write</div>
+      <pre><code>spark.sql("OPTIMIZE gold.ev_kpis ZORDER BY (county, vehicle_category)")
+spark.sql("ANALYZE TABLE gold.ev_kpis COMPUTE STATISTICS FOR ALL COLUMNS")</code></pre>
+    </div>
+  </div>
+
+  <div class="nb-cell">
+    <div class="nb-header"><span class="nb-num">6</span><span class="nb-tag" style="background:#E1F5EE; color:#085041;">verify</span></div>
+    <div class="nb-body">
+      <div class="nb-comment"># Quick sanity — row counts + null checks before promoting</div>
+      <pre><code>spark.sql("SELECT year, COUNT(*) as rows FROM gold.ev_kpis GROUP BY year ORDER BY year").show()
+spark.sql("DESCRIBE HISTORY gold.ev_kpis LIMIT 3").show(truncate=False)</code></pre>
+    </div>
+  </div>
+</div>
+
+<div id="tab-patterns" class="panel">
+  <h3 style="margin-top:0;">Write mode decision tree</h3>
+  <p>Three questions determine your write strategy:</p>
+  <div class="concept-row">
+    <div class="concept-icon" style="background:#E1F5EE; font-size:13px; font-weight:500; color:#0F6E56;">1</div>
+    <div class="concept-body"><div class="concept-title">Full refresh or incremental?</div><div class="concept-desc">Full → <code>mode("overwrite")</code>. Incremental → <code>mode("append")</code> or Delta MERGE.</div></div>
+  </div>
+  <div class="concept-row">
+    <div class="concept-icon" style="background:#E1F5EE; font-size:13px; font-weight:500; color:#0F6E56;">2</div>
+    <div class="concept-body"><div class="concept-title">Schema changing?</div><div class="concept-desc">New columns added → <code>option("mergeSchema","true")</code>. Schema fully redesigned → <code>option("overwriteSchema","true")</code> with <code>overwrite</code> mode.</div></div>
+  </div>
+  <div class="concept-row">
+    <div class="concept-icon" style="background:#E1F5EE; font-size:13px; font-weight:500; color:#0F6E56;">3</div>
+    <div class="concept-body"><div class="concept-title">Dedup needed on append?</div><div class="concept-desc">Use Delta MERGE with <code>WHEN NOT MATCHED … INSERT</code> — pure append risks duplicates on re-run.</div></div>
+  </div>
+
+  <hr class="divider">
+  <h3>Common exam traps</h3>
+
+  <div class="trap-box trap-bad">
+    <div class="trap-title">Trap: inferSchema on large files</div>
+    <div class="trap-body"><code>inferSchema=True</code> triggers a full extra scan of the file to determine types. On large CSVs this doubles read cost. Prefer an explicit schema with <code>StructType</code>/<code>StructField</code> — always faster and deterministic.</div>
+  </div>
+
+  <div class="trap-box trap-bad">
+    <div class="trap-title">Trap: partitionBy on high-cardinality column</div>
+    <div class="trap-body">Partitioning on <code>user_id</code> (millions of values) creates millions of tiny files. Rule of thumb: partition on low-cardinality date/region columns, aim for partition sizes ≥128 MB.</div>
+  </div>
+
+  <div class="trap-box trap-bad">
+    <div class="trap-title">Trap: count() on raw CSV to validate</div>
+    <div class="trap-body"><code>df.count()</code> forces a full scan — expensive as a validation step in prod. Prefer <code>DESCRIBE HISTORY</code> on Delta or <code>spark.sql("SELECT COUNT(*) FROM …")</code> which can use Delta stats for data skipping.</div>
+  </div>
+
+  <div class="trap-box trap-good">
+    <div class="trap-title">Pattern: schema-on-read vs schema-on-write</div>
+    <div class="trap-body">CSV/JSON = schema-on-read (flexible, risky). Delta = schema-on-write (enforced, safe). The Bronze layer absorbs schema-on-read risk; Silver onwards enforces Delta schema enforcement. Exam often tests which layer applies which approach.</div>
+  </div>
+
+  <div class="trap-box trap-good">
+    <div class="trap-title">Pattern: idempotent writes</div>
+    <div class="trap-body">A pipeline is idempotent if running it twice produces the same output. <code>overwrite</code> mode is naturally idempotent. For append pipelines, guard with MERGE or watermark-based filtering on <code>_ingest_ts</code>.</div>
+  </div>
+
+  <div class="trap-box trap-bad">
+    <div class="trap-title">Trap: saveAsTable vs save (path)</div>
+    <div class="trap-body"><code>saveAsTable("gold.ev_kpis")</code> registers in the metastore as a managed table. <code>.save("/mnt/gold/ev_kpis")</code> writes only files — no metastore entry. The exam distinguishes managed vs external — if you use <code>save(path)</code> then <code>DROP TABLE</code> will NOT delete the data.</div>
+  </div>
+</div>
+
+<div id="tab-quiz" class="panel">
+  <div class="q-wrap" id="quiz-area"></div>
+</div>
+</div>
+
+<script>
+function showTab(name) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  event.target.classList.add('active');
+}
+
+const questions = [
+  {
+    q: "You run a batch pipeline daily that fully reloads the Gold table. Which write mode and option combo ensures the schema can evolve (new columns added) without errors?",
+    opts: [
+      'mode("append") + option("mergeSchema","true")',
+      'mode("overwrite") + option("mergeSchema","true")',
+      'mode("overwrite") + option("overwriteSchema","true")',
+      'mode("overwrite") — no extra option needed'
+    ],
+    correct: 1,
+    explain: 'mergeSchema allows adding new columns to an existing Delta schema — Spark merges the old and new schemas. overwrite mode ensures the data is replaced. overwriteSchema drops and recreates the schema entirely — use only when you intentionally redesign it. Plain overwrite without mergeSchema would throw a schema mismatch error if new columns appear.'
+  },
+  {
+    q: "You join a 500M-row fact table with a 400-row vehicle dimension table. What is the correct approach and why?",
+    opts: [
+      'Sort-merge join — safe for any size combination',
+      'broadcast(vehicle_dim) — eliminates the shuffle by sending the small table to every executor',
+      'Repartition both tables on join key first, then join',
+      'Use a cross join and filter after — simpler code'
+    ],
+    correct: 1,
+    explain: 'broadcast() sends the small dim to every executor as a local hash map — the large fact table never shuffles. Sort-merge join requires both sides to be sorted and shuffled by key, which is expensive for a tiny lookup table. Repartition adds a shuffle stage without the benefit of broadcast. Cross join is O(m×n) and would be catastrophically expensive.'
+  },
+  {
+    q: "Which statement about inferSchema=True on a large CSV is correct from a performance perspective?",
+    opts: [
+      'inferSchema does a single-pass scan to detect types, adding negligible overhead',
+      'inferSchema requires an extra full scan of the file before reading, doubling I/O',
+      'inferSchema is only expensive for JSON, not CSV',
+      'inferSchema uses Delta statistics to avoid an extra scan'
+    ],
+    correct: 1,
+    explain: 'Spark must read the entire file once to sample and infer types, then read it again for the actual load — two full scans. Providing an explicit StructType schema eliminates the first scan. This matters at scale. Delta statistics are only available for Delta tables, not raw CSV files.'
+  },
+  {
+    q: "You write a DataFrame using .write.partitionBy(\"county\").saveAsTable(\"gold.ev_kpis\"). There are 3,200 unique county values. What is the likely problem?",
+    opts: [
+      'partitionBy fails when there are more than 1,000 distinct values',
+      'Data is split into 3,200 partition directories — each likely tiny, causing a small-files problem',
+      'saveAsTable ignores partitionBy when the cardinality is high',
+      'The partition predicate will not be pushed down for string columns'
+    ],
+    correct: 1,
+    explain: 'High-cardinality partitioning creates thousands of small directories. Each Spark task writes to multiple partitions simultaneously, generating many tiny files. This degrades read performance because the file listing overhead dominates. Aim for partitions that are 128 MB–1 GB each. For high-cardinality columns, use ZORDER instead of partitionBy.'
+  },
+  {
+    q: "A pipeline writes new rows daily using mode(\"append\"). A bug causes it to run twice on Tuesday. What is the safest remediation strategy going forward?",
+    opts: [
+      'Switch to mode("overwrite") — always safe',
+      'Wrap the append in a Delta MERGE, inserting only rows where the key does NOT already exist',
+      'Add .dropDuplicates() on the source DataFrame — this removes duplicates before write',
+      'Use VACUUM to remove the duplicate files'
+    ],
+    correct: 1,
+    explain: 'Delta MERGE with WHEN NOT MATCHED INSERT makes the pipeline idempotent — re-running produces the same result. Plain overwrite would be safe for full-reload pipelines, but destroys history for incremental ones. dropDuplicates() dedupes within the batch being written, but cannot see already-committed rows in the target table. VACUUM removes old Delta files but does not affect current data.'
+  },
+  {
+    q: "In the medallion architecture, which layer is the correct place to apply schema enforcement (casting, dropping nulls, deduplication)?",
+    opts: [
+      'Bronze — apply all cleaning at ingest to avoid storing bad data',
+      'Silver — Bronze is raw/as-is, Silver enforces types and quality',
+      'Gold — KPIs need clean data so cleaning happens at aggregation time',
+      'It does not matter — Spark enforces schema on read regardless'
+    ],
+    correct: 1,
+    explain: 'Bronze is a raw landing zone — preserves source data exactly (schema-on-read) with only metadata additions like _ingest_ts. Silver is where you clean: cast types, filter nulls, drop duplicates, standardise column names. Gold computes business KPIs on already-clean Silver data. This separation means you can re-derive Silver from Bronze if cleaning logic changes.'
+  },
+  {
+    q: "After a large bulk write to a Delta table, you run OPTIMIZE … ZORDER BY (county). What two things does this accomplish?",
+    opts: [
+      'Removes deleted rows and rebuilds Delta transaction log',
+      'Compacts small files into larger ones AND co-locates rows with the same county value within each file',
+      'Repartitions the table by county in separate directories AND updates metastore statistics',
+      'Sorts the entire table globally by county AND rebuilds the _delta_log checkpoint'
+    ],
+    correct: 1,
+    explain: 'OPTIMIZE compacts many small Parquet files into fewer larger files (reduces file listing and scan overhead). ZORDER BY reorders data within each output file so that rows with the same county value are physically close — enabling data skipping when filters on county are applied. It does NOT create separate partition directories (that is partitionBy) and does NOT sort globally across all files.'
+  },
+  {
+    q: "You call .write.format(\"delta\").save(\"/mnt/gold/ev_kpis\") instead of saveAsTable(\"gold.ev_kpis\"). What is the key operational difference?",
+    opts: [
+      'save() creates an external table automatically; saveAsTable creates a managed table',
+      'save() writes files to the path but registers nothing in the metastore; saveAsTable registers a managed table entry',
+      'save() and saveAsTable are equivalent — both register in the metastore',
+      'saveAsTable always creates an unmanaged/external table pointing to the path'
+    ],
+    correct: 1,
+    explain: 'save(path) writes Delta files but creates no metastore entry — you can query via spark.read.format("delta").load(path) but not via SQL table name. saveAsTable registers a managed table: DROP TABLE will delete both the metastore entry AND the data files. For an external table (metastore entry + data you control), use CREATE TABLE LOCATION or saveAsTable + an explicit LOCATION.'
+  }
+];
+
+let current = 0, score = 0, answered = false;
+
+function renderQ() {
+  const q = questions[current];
+  const area = document.getElementById('quiz-area');
+  area.innerHTML = `
+    <div class="q-progress">${current + 1} of ${questions.length}</div>
+    <div class="q-num">QUESTION ${current + 1}</div>
+    <div class="q-text">${q.q}</div>
+    <div class="q-options" id="opts">
+      ${q.opts.map((o, i) => `<button class="q-opt" id="opt${i}" onclick="answer(${i})">${o}</button>`).join('')}
+    </div>
+    <div class="q-explain" id="explain">${q.explain}</div>
+    <button class="q-next" id="next-btn" onclick="nextQ()">Next →</button>
+  `;
+  answered = false;
+}
+
+function answer(i) {
+  if (answered) return;
+  answered = true;
+  const q = questions[current];
+  const opts = document.querySelectorAll('.q-opt');
+  opts.forEach(o => o.disabled = true);
+  if (i === q.correct) {
+    opts[i].classList.add('correct');
+    score++;
+  } else {
+    opts[i].classList.add('wrong');
+    opts[q.correct].classList.add('reveal');
+  }
+  document.getElementById('explain').classList.add('show');
+  document.getElementById('next-btn').classList.add('show');
+}
+
+function nextQ() {
+  current++;
+  if (current >= questions.length) {
+    const pct = Math.round(score / questions.length * 100);
+    document.getElementById('quiz-area').innerHTML = `
+      <div class="q-done">
+        <div class="q-done-score">${score}/${questions.length}</div>
+        <div class="q-done-label">${pct}% — ${pct >= 80 ? 'solid' : pct >= 60 ? 'review patterns & traps tab' : 'revisit notebook tab and retry'}</div>
+        <button class="q-restart" onclick="restart()">Restart quiz</button>
+      </div>`;
+  } else {
+    renderQ();
+  }
+}
+
+function restart() { current = 0; score = 0; renderQ(); }
+
+renderQ();
+</script>

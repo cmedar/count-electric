@@ -280,6 +280,8 @@
     <a href="#med-dedup">Deduplication</a>
     <a href="#med-compare">Layer comparison</a>
     <a href="#med-pipeline">Silver pipeline</a>
+    <a href="#med-metastore">Metastore</a>
+    <a href="#med-oracle">Oracle &#8594; metastore</a>
   </div>
 
   <h2>Medallion Architecture</h2>
@@ -433,6 +435,84 @@ df_silver = df_valid     .<span class="fn">withColumn</span>(<span class="str">"
         <tr><td>Gold — customer LTV</td><td>None (small table)</td><td>Full scans are fast; over-partitioning creates small files</td></tr>
       </tbody>
     </table>
+  </div>
+
+  <h3 id="med-metastore">Metastore — Three-Layer Stack</h3>
+  <p>The metastore is a small external relational database (MySQL/PostgreSQL) that maps table names to storage paths. It stores <em>metadata only</em> — never actual data rows. When you run <code>SELECT * FROM gold.ev_kpis</code>, Catalyst asks the metastore for the path, then opens the Delta log at that path to find valid Parquet files.</p>
+
+  <div class="card-grid">
+    <div class="card purple">
+      <div class="card-title">What it stores</div>
+      <div class="card-body">Table name &middot; column names + types &middot; file format &middot; physical location &middot; partition definitions &middot; table statistics</div>
+    </div>
+    <div class="card red">
+      <div class="card-title">What it does NOT store</div>
+      <div class="card-body">Data rows (those are in Parquet files) &middot; transaction history (that is the Delta log) &middot; the metastore only holds the address</div>
+    </div>
+    <div class="card teal">
+      <div class="card-title">Without a metastore</div>
+      <div class="card-body">Path-based reads still work: <code>spark.read.delta("/mnt/&hellip;")</code>. But SQL table names fail &mdash; no <code>SELECT * FROM gold.ev_kpis</code>.</div>
+    </div>
+    <div class="card blue">
+      <div class="card-title">HMS vs Unity Catalog</div>
+      <div class="card-body">Hive Metastore (HMS) originated in Apache Hive. Databricks manages it for you. Unity Catalog is the modern replacement &mdash; adds <code>catalog.schema.table</code> namespace, access control, lineage.</div>
+    </div>
+  </div>
+
+  <h3>Three Write Modes &mdash; metastore impact</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Write pattern</th><th>Metastore entry?</th><th>SQL name works?</th><th>DROP TABLE effect</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>saveAsTable("gold.ev_kpis")</code><br><small>Managed</small></td>
+          <td><span class="tag tag-green">Yes &mdash; Spark owns files</span></td>
+          <td><span class="tag tag-green">Yes</span></td>
+          <td><span class="tag tag-red">Deletes files + Delta log</span></td>
+        </tr>
+        <tr>
+          <td><code>CREATE TABLE &hellip; LOCATION '/mnt/&hellip;'</code><br><small>External</small></td>
+          <td><span class="tag tag-green">Yes &mdash; you own files</span></td>
+          <td><span class="tag tag-green">Yes</span></td>
+          <td><span class="tag tag-orange">Entry only &mdash; files survive</span></td>
+        </tr>
+        <tr>
+          <td><code>.save("/mnt/gold/ev_kpis")</code><br><small>Path-only</small></td>
+          <td><span class="tag tag-red">No entry</span></td>
+          <td><span class="tag tag-red">No &mdash; table not found error</span></td>
+          <td>Nothing to DROP</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout warn">
+    <strong>Exam trap &mdash; save() vs saveAsTable():</strong> <code>.save(path)</code> writes files but creates <em>no metastore entry</em>. A colleague querying <code>SELECT * FROM gold.ev_kpis</code> gets a table-not-found error even though the files are intact. Register with <code>CREATE TABLE &hellip; USING DELTA LOCATION path</code> to make it queryable by name.
+  </div>
+
+  <h3 id="med-oracle">Oracle &#8594; Metastore Mapping</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Oracle concept</th><th>Spark / Delta equivalent</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Data dictionary (<code>DBA_TABLES</code>)</td><td>Hive Metastore &mdash; one row per table with name, schema, format, location</td></tr>
+        <tr><td>Tablespace / <code>.dbf</code> datafile</td><td>S3 / DBFS path + Parquet files &mdash; actual data blocks</td></tr>
+        <tr><td>Redo log / undo segments</td><td>Delta <code>_delta_log/</code> &mdash; transaction history, which files are valid</td></tr>
+        <tr><td><code>CREATE TABLE</code> (heap)</td><td>Managed table via <code>saveAsTable()</code> &mdash; catalog owns the files</td></tr>
+        <tr><td><code>CREATE TABLE &hellip; ORGANIZATION EXTERNAL</code></td><td>External table &mdash; <code>LOCATION</code> path you own; DROP TABLE keeps files</td></tr>
+        <tr><td>DROP TABLE &rarr; segments deleted</td><td>DROP managed table &rarr; Parquet files + Delta log permanently deleted</td></tr>
+        <tr><td><code>SELECT &hellip; FROM tablename</code> &rarr; Oracle resolves via data dict</td><td><code>SELECT &hellip; FROM gold.ev_kpis</code> &rarr; Catalyst resolves via metastore &rarr; path &rarr; Delta log &rarr; Parquet scan</td></tr>
+        <tr><td><code>ANALYZE TABLE &hellip; COMPUTE STATISTICS</code></td><td><code>ANALYZE TABLE &hellip; COMPUTE STATISTICS FOR ALL COLUMNS</code> &mdash; stores column stats in metastore for cost-based optimizer</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout info">
+    <strong>Key difference from Oracle:</strong> Spark&rsquo;s metastore is <em>decoupled</em> &mdash; Spark works without one (path-based reads), and you can swap HMS for Unity Catalog or a Glue catalog without changing Spark code. Oracle&rsquo;s data dictionary is inseparable from the engine.
   </div>
 </section>
 <!-- ===========================================================

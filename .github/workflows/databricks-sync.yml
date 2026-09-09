@@ -10,6 +10,9 @@ on:
 jobs:
   sync:
     runs-on: ubuntu-latest
+    # Disabled — Databricks token expired (2026-09-09). Remove `if: false`
+    # to re-enable once a valid token is set in repo secrets.
+    if: false
     concurrency:
       group: databricks-sync
       cancel-in-progress: false

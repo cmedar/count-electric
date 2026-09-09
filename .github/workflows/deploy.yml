@@ -91,8 +91,9 @@ jobs:
 
   databricks-sync:
     runs-on: ubuntu-latest
-    # Runs independently of `deploy` (which is disabled) so Databricks
-    # stays in sync on every push regardless of AWS deploy status.
+    # Disabled — Databricks token expired (2026-09-09), on top of AWS
+    # deploy already being paused above. Remove `if: false` to re-enable.
+    if: false
     concurrency:
       group: databricks-sync
       cancel-in-progress: false

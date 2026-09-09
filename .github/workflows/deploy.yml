@@ -8,7 +8,10 @@ on:
       - 'data_engineering/**'
 
 jobs:
+  # AWS EC2 deploy is disabled — AWS subscription paused (2026-09-09).
+  # Re-enable by removing the `if: false` line below once AWS is back.
   deploy:
+    if: false
     runs-on: ubuntu-latest
 
     steps:
@@ -88,7 +91,8 @@ jobs:
 
   databricks-sync:
     runs-on: ubuntu-latest
-    needs: deploy
+    # Runs independently of `deploy` (which is disabled) so Databricks
+    # stays in sync on every push regardless of AWS deploy status.
     concurrency:
       group: databricks-sync
       cancel-in-progress: false

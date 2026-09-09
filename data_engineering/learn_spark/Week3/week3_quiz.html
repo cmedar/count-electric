@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+No<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -81,7 +81,7 @@
       <span class="deck-icon">⚡</span>
       <span>
         <span class="deck-name">Daily Quick Checks</span>
-        <span class="deck-sub">75 questions · Days 15–21</span>
+        <span class="deck-sub">88 questions · Days 15–21</span>
       </span>
     </button>
   </div>
@@ -221,7 +221,7 @@ const decks = {
   },
 
   daily: {
-    headerSub: "75 questions · Days 15–21 · added as the week progresses",
+    headerSub: "88 questions · Days 15–21 · added as the week progresses",
     passScore: null,
     passLabel: null,
     topics: [
@@ -594,7 +594,27 @@ const decks = {
           { q:"A container OOM kill happens on YARN even though the JVM heap (spark.executor.memory) is only 60% full. What should you increase?",
             opts:["spark.executor.memory — the JVM heap is clearly not enough","spark.executor.memoryOverhead — the OOM is from off-heap memory (Python worker, OS buffers, native libs)","spark.memory.fraction — reduce the Unified Memory pool","spark.sql.shuffle.partitions — reduce shuffle data size"],
             code:true, ans:1,
-            exp:"<strong>B.</strong> Container OOM kills with a healthy JVM heap almost always mean off-heap memory is exhausted. <code>spark.executor.memoryOverhead</code> covers Python worker processes, JVM native memory, OS buffers, and any native libraries. The cluster manager (YARN/K8s) sees total container memory usage — JVM heap + overhead — and kills the container when the total exceeds the limit." }
+            exp:"<strong>B.</strong> Container OOM kills with a healthy JVM heap almost always mean off-heap memory is exhausted. <code>spark.executor.memoryOverhead</code> covers Python worker processes, JVM native memory, OS buffers, and any native libraries. The cluster manager (YARN/K8s) sees total container memory usage — JVM heap + overhead — and kills the container when the total exceeds the limit." },
+          { q:"A task mutates a broadcast variable with bc.value['new_key'] = 'X'. What is the result?",
+            opts:["Only that executor's local in-memory copy is modified — the driver and other executors still see the original, and no error is raised","Spark raises a ReadOnlyError because broadcast variables are immutable at the Python level","The change propagates back to the driver and all other executors on task completion","The task fails with a serialization error when it tries to write back to the broadcast handle"],
+            code:true, ans:0,
+            exp:"<strong>A.</strong> Broadcast variables are read-only by contract, but Python dictionaries don't enforce immutability. Mutating <code>bc.value</code> modifies only the local copy on that executor — the change never propagates to the driver or other executors, and no exception is raised. This silent local mutation is one of the most commonly tested broadcast traps." },
+          { q:"A large broadcast variable is used alongside a cached DataFrame in the same job. Under memory pressure, what happens?",
+            opts:["Both live in the same storage memory pool — Spark evicts the LRU cached partition to make room for the broadcast","The broadcast variable is automatically moved to off-heap to avoid competing with the cache","Spark raises an OutOfMemoryError immediately since both compete for the same pool","The cached DataFrame always takes priority and the broadcast is rejected"],
+            ans:0,
+            exp:"<strong>A.</strong> <code>sc.broadcast()</code> variables and <code>cache()</code>/<code>persist()</code> partitions both live in the executor's storage memory pool. When a large broadcast consumes part of that pool, Spark uses LRU eviction on cached partitions to make room. The evicted partitions are recomputed from lineage on next access — a large broadcast can invisibly defeat a caching strategy." },
+          { q:"What is the correct distinction between spark.memory.offHeap and spark.executor.memoryOverhead?",
+            opts:["Off-heap is optional Tungsten-managed memory that must be explicitly enabled; overhead is always present and covers the Python worker, native libraries, and network buffers","They are the same physical region — just two different config names for the same off-JVM memory","Overhead is optional and covers Tungsten operations; off-heap is always present and covers the Python worker","Both are disabled by default and only differ in which Spark component reads them"],
+            code:true, ans:0,
+            exp:"<strong>A.</strong> These are two distinct physical memory regions the exam sometimes conflates. Off-heap (<code>spark.memory.offHeap.enabled</code>/<code>.size</code>) is optional, disabled by default, and used by Tungsten to bypass JVM GC for certain operations. Overhead (<code>spark.executor.memoryOverhead</code>, default max(384MB, 10% of executor.memory)) is always present and covers the Python worker process, native libraries, and network buffers — it cannot be disabled." },
+          { q:"An accumulator is incremented both inside a UDF used in withColumn() and inside a foreach() action. Which is more reliable for exact counts, and why?",
+            opts:["foreach() — it's an action that runs exactly once per row with no lazy re-evaluation, while the UDF pattern can double-count on task retry and is more prone to retries from Python exceptions","The UDF pattern — Spark deduplicates accumulator updates originating from UDFs but not from foreach()","Both are equally reliable — Spark guarantees exactly-once accumulator semantics everywhere","foreach() is less reliable because it executes on the driver rather than the executors"],
+            ans:0,
+            exp:"<strong>A.</strong> foreach() is an action — it triggers a single execution pass with no lazy re-evaluation. A UDF inside a transformation like withColumn() is lazy: if a task fails and is retried, the UDF re-executes for those rows and double-increments the accumulator. UDFs are also more likely to trigger retries since they can throw Python exceptions. For reliable counts, prefer foreach() or foreachPartition() over accumulator updates inside transformation UDFs." },
+          { q:"The Spark UI Executors tab shows GC Time at 45% on a stage using a Python UDF. What is the highest-priority fix?",
+            opts:["Replace the UDF with an equivalent built-in Spark function — built-ins run inside the JVM with no Python boundary and are fully visible to Catalyst","Increase spark.executor.memory to give the JVM heap more room","Switch the cache storage level to DISK_ONLY to free heap memory","Enable spark.memory.offHeap to move UDF objects outside the JVM heap"],
+            code:true, ans:0,
+            exp:"<strong>A.</strong> At 45% GC time the executor is spending nearly half its CPU on garbage collection. The root cause is the Python UDF: every row crosses the Python/JVM boundary, creating short-lived objects the GC must collect. The highest-priority fix is always to eliminate the UDF with a built-in function like F.when() — increasing memory or enabling off-heap delays the problem without fixing the underlying cause, and off-heap doesn't help Python UDF objects, which are JVM-side after serialization." }
         ]
       },
       { id:"d18-pandas", label:"Day 18 · Pandas API", day:"Day 18",
@@ -614,7 +634,39 @@ const decks = {
           { q:"A data scientist has pandas code using df.apply(lambda row: ...). When migrated to pandas-on-Spark, what executes under the hood?",
             opts:["Native Python row iteration on the driver","A Pandas UDF (Arrow-serialized) distributed across executors","A Python UDF with pickle serialization","A SQL TRANSFORM expression"],
             ans:1,
-            exp:"<strong>B.</strong> <code>apply()</code> in pandas-on-Spark is implemented as a Pandas UDF (vectorized, Arrow-serialized) under the hood. Each executor receives a partition as a Pandas Series/DataFrame, applies the function, and returns a Pandas object. This is much faster than a row-at-a-time Python UDF, but still crosses the JVM/Python boundary." }
+            exp:"<strong>B.</strong> <code>apply()</code> in pandas-on-Spark is implemented as a Pandas UDF (vectorized, Arrow-serialized) under the hood. Each executor receives a partition as a Pandas Series/DataFrame, applies the function, and returns a Pandas object. This is much faster than a row-at-a-time Python UDF, but still crosses the JVM/Python boundary." },
+          { q:"You have a small native pandas DataFrame (500 rows) of lookup data you want to use alongside a large Spark DataFrame. What is the correct conversion?",
+            opts:["ps.from_pandas(pdf) — wraps the small pandas DataFrame as a Pandas-on-Spark DataFrame and distributes it to the cluster","psdf.to_pandas() — converts the large Spark-backed data to pandas for the join","spark_df.pandas_api() — this converts pandas data into Spark","ps.read_csv() — re-read the lookup data directly into Pandas-on-Spark"],
+            ans:0,
+            exp:"<strong>A.</strong> <code>ps.from_pandas()</code> takes a native pandas DataFrame and distributes it to the cluster as Pandas-on-Spark. This is the right direction for small lookup tables — bring the small side up to Spark, not the large side down to pandas. <code>to_pandas()</code> goes the wrong direction and risks an OOM on large data; <code>pandas_api()</code> is for wrapping an existing Spark DataFrame, not a pandas one." },
+          { q:"You call psdf.to_pandas() on a Pandas-on-Spark DataFrame with 50 million rows. What happens?",
+            opts:["All 50 million rows are collected to the driver as a native pandas DataFrame — likely causing an OOM error","Spark automatically samples 1 million rows and returns them","Spark writes the result to /tmp and returns a file path","An error is raised immediately — to_pandas() only works under 1GB"],
+            code:true, ans:0,
+            exp:"<strong>A.</strong> <code>to_pandas()</code> is a full collect action — every row from every partition is pulled to the driver and assembled into a native pandas DataFrame in driver memory. On 50 million rows this will almost certainly OOM the driver. Aggregate or filter first to shrink the result, then call <code>to_pandas()</code> on the small remainder." },
+          { q:"What is the key difference between spark_df.pandas_api() and psdf.to_spark()?",
+            opts:["pandas_api() wraps a Spark DataFrame with a pandas-style interface with no data movement; to_spark() exposes the underlying Spark DataFrame from a Pandas-on-Spark object","pandas_api() copies all data to the driver; to_spark() distributes it back to executors","They are aliases for the same operation","to_spark() triggers a full shuffle to re-sort data; pandas_api() does not"],
+            code:true, ans:0,
+            exp:"<strong>A.</strong> <code>pandas_api()</code> is the entry point — it wraps an existing Spark DataFrame with the Pandas-on-Spark interface without moving data. <code>to_spark()</code> is the exit point — it exposes the underlying Spark DataFrame so you can use native PySpark operations. Neither call copies data; both are lazy wrappers over the same execution plan." },
+          { q:"Two consecutive runs of the same notebook produce different join results when joining two Pandas-on-Spark DataFrames by their default index. What is the root cause?",
+            opts:["The default index is a monotonically increasing ID generated from partition ordering at query time — partition order isn't guaranteed across runs, so index values assigned to rows can change","Spark cached the first run's result and returned a stale copy on the second run","ops_on_diff_frames must have been toggled between the two runs","Delta's MVCC versioning changed row order between runs"],
+            ans:0,
+            exp:"<strong>A.</strong> Without an explicit <code>index_col</code>, Pandas-on-Spark generates a monotonically increasing sequence ID based on partition assignment at execution time. Because partition ordering is not deterministic across re-executions, the same logical row can receive a different index value on a second run. Always specify <code>index_col</code> with a business key when row identity matters for a join." },
+          { q:"A pandas notebook uses df.iloc[100:200] to sample rows. You need to run the same logic on a 500 GB Pandas-on-Spark DataFrame. What is the right approach?",
+            opts:["iloc requires stable positional row numbering that doesn't exist in a distributed DataFrame — use df.sample() or filter on a business key instead","Switch the import to pyspark.pandas and iloc will work identically at scale","Call psdf.to_pandas().iloc[100:200] — collect first, then slice","Repartition the DataFrame by row number first, then iloc works safely"],
+            code:true, ans:0,
+            exp:"<strong>A.</strong> <code>iloc</code> depends on stable positional ordering, which a distributed DataFrame doesn't have — making it work would require sorting the full dataset by a generated row number, which is extremely expensive at 500 GB. The distributed alternatives are <code>df.sample()</code> for random sampling or filtering on a meaningful key. Collecting to pandas first would try to pull 500 GB into driver memory." },
+          { q:"You enable ops_on_diff_frames=True and successfully add two columns from DataFrames created by different read operations. What should you still verify?",
+            opts:["That the index values in both DataFrames actually correspond to the same logical rows — the setting makes the operation possible, not correct, and misaligned indices produce silently wrong results","Nothing further — enabling the setting guarantees Spark validated index alignment before executing","That both DataFrames have the same number of partitions, or the operation raises an error","That AQE is disabled, since it can override ops_on_diff_frames at runtime"],
+            ans:0,
+            exp:"<strong>A.</strong> <code>ops_on_diff_frames=True</code> tells Spark to perform a shuffle join to align the two DataFrames' indices — but Spark cannot verify that those index values represent the same logical entities. If they don't, the arithmetic completes with no warning or error, just meaningless numbers. This 'possible vs correct' distinction is the most subtle trap around this setting." },
+          { q:"Which method should you use in new code to wrap a Spark DataFrame as Pandas-on-Spark, and which is deprecated?",
+            opts:["pandas_api() is canonical since Spark 3.2; to_pandas_on_spark() still works but is deprecated and shouldn't appear in new code","to_pandas_on_spark() is canonical; pandas_api() was removed in Spark 3.4+","Both are equally valid and interchangeable","from_pandas() replaces both — it works for wrapping Spark DataFrames too"],
+            code:true, ans:0,
+            exp:"<strong>A.</strong> <code>pandas_api()</code> is the current, canonical method for wrapping an existing Spark DataFrame with the Pandas-on-Spark interface. <code>to_pandas_on_spark()</code> was the original name carried over from the Koalas era and was deprecated when Koalas merged into PySpark 3.2. <code>from_pandas()</code> is unrelated — it converts a native pandas DataFrame into Pandas-on-Spark, not a Spark DataFrame." },
+          { q:"You are building a production ETL pipeline that ingests daily data and writes a Gold Delta table. Should you use pyspark.pandas or the native PySpark DataFrame API?",
+            opts:["Native PySpark DataFrame API — it gives explicit control over joins, partitions, and write behavior; pyspark.pandas is better suited to data science exploration and pandas-code migration","pyspark.pandas — it is the modern replacement for the native API","Either works interchangeably — they compile to identical execution plans","pyspark.pandas for reading, native API only for the final write.format('delta') call"],
+            ans:0,
+            exp:"<strong>A.</strong> The native PySpark DataFrame API is the right choice for production ETL — it gives explicit control over partition strategy, join types, write modes, schema enforcement, and Delta-specific options like MERGE and partitionBy. pyspark.pandas is designed for exploration and migrating existing pandas code; its hidden costs (implicit shuffles, ops_on_diff_frames traps, no row-order guarantee) make it harder to reason about in production." }
         ]
       },
       { id:"d19-streaming", label:"Day 19 · Streaming Basics", day:"Day 19",

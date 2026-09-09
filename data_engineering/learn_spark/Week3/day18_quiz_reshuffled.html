@@ -1,0 +1,170 @@
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+.w { font-family: var(--font-sans); padding: 1rem 0; }
+p { font-size: 13px; color: var(--text-secondary); line-height: 1.7; margin-bottom: 0.6rem; }
+code { font-family: var(--font-mono); font-size: 12px; background: var(--surface-1); padding: 1px 5px; border-radius: 4px; color: var(--text-primary); }
+.q-progress { font-size: 12px; color: var(--text-muted); margin-bottom: 1rem; }
+.q-num { font-size: 11px; font-weight: 500; color: var(--text-secondary); letter-spacing: 0.04em; margin-bottom: 0.5rem; }
+.q-text { font-size: 14px; font-weight: 500; color: var(--text-primary); line-height: 1.6; margin-bottom: 1rem; }
+.q-options { display: flex; flex-direction: column; gap: 8px; margin-bottom: 1rem; }
+.q-opt { padding: 10px 14px; border: 0.5px solid var(--border-strong); border-radius: var(--radius); font-size: 13px; cursor: pointer; background: transparent; color: var(--text-primary); text-align: left; font-family: var(--font-sans); line-height: 1.5; }
+.q-opt:hover:not(:disabled) { background: var(--surface-1); }
+.q-opt.correct { background: var(--bg-success); border-color: var(--border-success); color: var(--text-success); }
+.q-opt.wrong { background: var(--bg-danger); border-color: var(--border-danger); color: var(--text-danger); }
+.q-opt.reveal { background: var(--bg-success); border-color: var(--border-success); color: var(--text-success); }
+.q-explain { background: var(--surface-1); border-radius: var(--radius); padding: 0.75rem 1rem; font-size: 13px; color: var(--text-secondary); line-height: 1.65; margin-bottom: 1rem; border-left: 3px solid var(--border-success); display: none; }
+.q-explain.show { display: block; }
+.q-next { padding: 8px 20px; border-radius: var(--radius); border: 0.5px solid var(--border-strong); background: transparent; font-size: 13px; cursor: pointer; color: var(--text-primary); font-family: var(--font-sans); display: none; }
+.q-next.show { display: inline-block; }
+.q-done { text-align: center; padding: 2rem 0; }
+.q-done-score { font-size: 28px; font-weight: 500; color: var(--text-primary); }
+.q-done-label { font-size: 14px; color: var(--text-secondary); margin: 0.5rem 0 1rem; }
+.q-restart { padding: 8px 20px; border-radius: var(--radius); border: 0.5px solid var(--border-strong); background: transparent; font-size: 13px; cursor: pointer; color: var(--text-primary); font-family: var(--font-sans); }
+</style>
+
+<div class="w">
+<div id="quiz-area"></div>
+</div>
+
+<script>
+const rawQuestions = [
+  {
+    q: "You have a native pandas DataFrame with 500 rows of EV vehicle lookup data. You want to use it alongside a large Spark DataFrame. What is the correct conversion?",
+    correct: "ps.from_pandas(pdf) — wraps the small pandas DataFrame as a Pandas-on-Spark DataFrame and distributes it to the cluster",
+    distractors: [
+      "psdf.to_pandas() — converts the large Spark data to pandas for the join",
+      "spark_df.pandas_api() — converts the Spark DataFrame to pandas API",
+      "ps.read_csv() — re-read the data directly into Pandas-on-Spark"
+    ],
+    explain: "ps.from_pandas() takes a native pandas DataFrame and distributes it to the cluster as a Pandas-on-Spark DataFrame. This is the right pattern for small lookup tables — bring the small side up to Spark, not the large side down to pandas. to_pandas() goes the wrong direction (and would OOM on large data). pandas_api() is for wrapping an existing Spark DataFrame, not a pandas one."
+  },
+  {
+    q: "A colleague runs df1['score'] + df2['score'] on two Pandas-on-Spark DataFrames from different read operations and gets an error. What is the most likely cause?",
+    correct: "ops_on_diff_frames is False by default — Spark can't safely align rows from two different distributed DataFrames by index position",
+    distractors: [
+      "The columns have incompatible types — cast them to the same type first",
+      "Pandas-on-Spark does not support the + operator — use df1.add(df2) instead",
+      "The DataFrames must be repartitioned to the same number of partitions before combining"
+    ],
+    explain: "ops_on_diff_frames is False by default because Spark cannot safely align rows from two different distributed DataFrames by index position the way pandas does in memory. Enabling it permits the operation but adds a hidden shuffle join, which may produce incorrect results if indices don't align. The safer production pattern is to convert to Spark DataFrames and join on an explicit key column."
+  },
+  {
+    q: "You call psdf.to_pandas() on a Pandas-on-Spark DataFrame with 50 million rows. What happens?",
+    correct: "All 50 million rows are collected to the driver as a native pandas DataFrame — likely causing an OOM error",
+    distractors: [
+      "Spark samples 1 million rows automatically and returns them — the rest are discarded",
+      "An error is raised immediately — to_pandas() only works on DataFrames under 1 GB",
+      "Spark writes the result to /tmp and returns a file path to the driver"
+    ],
+    explain: "to_pandas() is a full collect action — it pulls every row from every executor partition to the driver node and constructs a native pandas DataFrame in driver memory. On 50 million rows this will almost certainly OOM the driver. The correct pattern is to aggregate or filter first to reduce the row count, then call to_pandas() on the small result."
+  },
+  {
+    q: "What is the key difference between spark_df.pandas_api() and psdf.to_spark()?",
+    correct: "pandas_api() wraps a Spark DataFrame with a pandas-style interface (no data movement); to_spark() exposes the underlying Spark DataFrame from a Pandas-on-Spark object",
+    distractors: [
+      "pandas_api() copies all data to the driver; to_spark() distributes it to executors",
+      "to_spark() triggers a full shuffle to re-sort data by key; pandas_api() does not",
+      "They are identical — both are aliases for the same underlying conversion"
+    ],
+    explain: "pandas_api() is an entry point — it wraps an existing Spark DataFrame with the Pandas-on-Spark interface without moving any data. to_spark() is the exit point — it exposes the underlying Spark DataFrame from a Pandas-on-Spark object so you can use native PySpark operations. No data is copied in either direction for either call."
+  },
+  {
+    q: "Why can Pandas API on Spark not guarantee row order the way native pandas can?",
+    correct: "Distributed DataFrames are spread across many executor partitions with no global ordering — there is no single ordered sequence to read from",
+    distractors: [
+      "PySpark intentionally randomises row order on each operation for fault tolerance",
+      "Row order is preserved within each partition but intentionally scrambled across partitions",
+      "The Pandas API on Spark sorts by primary key by default, overriding the original source order"
+    ],
+    explain: "A Spark DataFrame is physically split across many partitions, each on a different executor node. There is no global row order — partitions can be processed and returned in any sequence. Native pandas holds all data in a single in-memory structure so row positions are stable. Operations like iloc[n] or positional slicing are therefore either expensive (requiring a full sort) or non-deterministic in Pandas-on-Spark."
+  },
+  {
+    q: "For a production EV registration ETL pipeline writing to Gold Delta daily, which API should you use?",
+    correct: "Native PySpark DataFrame API — gives explicit control over joins, partitions, and Delta write behaviour; pyspark.pandas is better suited for exploration and pandas migration",
+    distractors: [
+      "pyspark.pandas — it is the modern recommended replacement for the native DataFrame API",
+      "Either works — they compile to identical execution plans with the same performance",
+      "pyspark.pandas for reading raw CSV; native API only when calling write.format('delta')"
+    ],
+    explain: "The native PySpark DataFrame API is the right choice for production ETL. It gives you explicit control over partition strategy, join types, write modes, schema enforcement, and Delta-specific options. Pandas API on Spark is designed for exploration and migrating existing pandas code to scale — hidden costs like implicit shuffles, ops_on_diff_frames traps, and no row-order guarantee make it harder to reason about in production."
+  },
+  {
+    q: "What does pyspark.pandas use as a default index when wrapping a Spark DataFrame via pandas_api() without specifying index_col?",
+    correct: "A monotonically increasing ID generated at query time — not stable across re-runs",
+    distractors: [
+      "The first column in the DataFrame is automatically promoted to the index",
+      "Row number based on physical file order — deterministic and stable",
+      "A UUID assigned per partition — globally unique but not sequential"
+    ],
+    explain: "Without an explicit index_col, Pandas-on-Spark generates a monotonically increasing sequence ID. This ID is not stable across re-executions — Spark may reorder partitions, changing which rows get which ID. Never rely on the default index for joins or row identity. Always specify index_col='your_key_column' when row identity matters."
+  },
+  {
+    q: "A data scientist hands you a pandas notebook that uses df.iloc[100:200] to sample rows. You need to run this logic on a 500 GB dataset. What is the right approach?",
+    correct: "iloc on Pandas-on-Spark requires an expensive full sort across all partitions to make positions deterministic — use df.sample() or filter on a business key instead",
+    distractors: [
+      "Switch the import to pyspark.pandas — iloc will work identically at scale with no changes needed",
+      "Use psdf.to_pandas().iloc[100:200] — collect the full dataset first, then slice",
+      "Repartition the DataFrame by row number first, then iloc will work safely on each partition"
+    ],
+    explain: "iloc relies on stable positional row numbering, which does not exist in a distributed DataFrame. Making it work would require sorting all 500 GB by a generated row number — extremely expensive. The correct distributed alternatives are df.sample() for random sampling, or filtering on a meaningful business key. Collecting 500 GB to the driver before slicing would OOM immediately."
+  }
+];
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+const questions = rawQuestions.map(q => {
+  const opts = shuffle([q.correct, ...q.distractors]);
+  return { q: q.q, opts, correct: opts.indexOf(q.correct), explain: q.explain };
+});
+
+let current = 0, score = 0, answered = false;
+
+function renderQ() {
+  const q = questions[current];
+  document.getElementById('quiz-area').innerHTML = `
+    <div class="q-progress">${current + 1} of ${questions.length}</div>
+    <div class="q-num">QUESTION ${current + 1}</div>
+    <div class="q-text">${q.q}</div>
+    <div class="q-options">
+      ${q.opts.map((o,i) => `<button class="q-opt" id="opt${i}" onclick="answer(${i})">${o}</button>`).join('')}
+    </div>
+    <div class="q-explain" id="explain">${q.explain}</div>
+    <button class="q-next" id="next-btn" onclick="nextQ()">Next →</button>
+  `;
+  answered = false;
+}
+
+function answer(i) {
+  if (answered) return;
+  answered = true;
+  const q = questions[current];
+  document.querySelectorAll('.q-opt').forEach(o => o.disabled = true);
+  if (i === q.correct) { document.getElementById('opt'+i).classList.add('correct'); score++; }
+  else { document.getElementById('opt'+i).classList.add('wrong'); document.getElementById('opt'+q.correct).classList.add('reveal'); }
+  document.getElementById('explain').classList.add('show');
+  document.getElementById('next-btn').classList.add('show');
+}
+
+function nextQ() {
+  current++;
+  if (current >= questions.length) {
+    const pct = Math.round(score / questions.length * 100);
+    document.getElementById('quiz-area').innerHTML = `
+      <div class="q-done">
+        <div class="q-done-score">${score}/${questions.length}</div>
+        <div class="q-done-label">${pct}% — ${pct >= 80 ? 'solid' : pct >= 60 ? 'review the limitations tab' : 'revisit theory and conversions tabs'}</div>
+        <button class="q-restart" onclick="restart()">Restart quiz</button>
+      </div>`;
+  } else { renderQ(); }
+}
+
+function restart() { current = 0; score = 0; renderQ(); }
+renderQ();
+</script>

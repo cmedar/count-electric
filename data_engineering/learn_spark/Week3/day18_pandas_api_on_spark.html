@@ -1,0 +1,378 @@
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+.w { font-family: var(--font-sans); padding: 1rem 0; }
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 1.5rem; }
+.tab { padding: 6px 13px; border-radius: var(--radius); border: 0.5px solid var(--border-strong); font-size: 13px; cursor: pointer; background: transparent; color: var(--text-secondary); font-family: var(--font-sans); }
+.tab.active { background: var(--surface-1); color: var(--text-primary); font-weight: 500; border-color: var(--border-stronger); }
+.panel { display: none; } .panel.active { display: block; }
+h3 { font-size: 15px; font-weight: 500; color: var(--text-primary); margin: 1.25rem 0 0.6rem; }
+p { font-size: 13px; color: var(--text-secondary); line-height: 1.7; margin-bottom: 0.6rem; }
+code { font-family: var(--font-mono); font-size: 12px; background: var(--surface-1); padding: 1px 5px; border-radius: 4px; color: var(--text-primary); }
+pre { background: var(--surface-1); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 0.9rem; margin: 0.6rem 0; overflow-x: auto; }
+pre code { background: none; padding: 0; font-size: 11.5px; line-height: 1.7; }
+.divider { border: none; border-top: 0.5px solid var(--border); margin: 1rem 0; }
+.card { background: var(--surface-1); border: 0.5px solid var(--border); border-radius: 12px; padding: 0.85rem 1rem; margin-bottom: 0.75rem; }
+.card-title { font-size: 13px; font-weight: 500; color: var(--text-primary); margin-bottom: 4px; }
+.card-body { font-size: 12.5px; color: var(--text-secondary); line-height: 1.65; }
+.badge { display: inline-block; font-size: 11px; padding: 2px 7px; border-radius: var(--radius); font-weight: 500; margin-left: 6px; vertical-align: middle; }
+.b-warn { background: var(--bg-warning); color: var(--text-warning); }
+.b-ok { background: var(--bg-success); color: var(--text-success); }
+.b-info { background: var(--bg-accent); color: var(--text-accent); }
+.trap { border-radius: var(--radius); padding: 0.65rem 0.9rem; margin-bottom: 0.6rem; font-size: 13px; line-height: 1.6; border-left: 3px solid; border-radius: 0; }
+.trap-bad { background: var(--bg-danger); color: var(--text-danger); border-color: var(--border-danger); }
+.trap-good { background: var(--bg-success); color: var(--text-success); border-color: var(--border-success); }
+.trap-warn { background: var(--bg-warning); color: var(--text-warning); border-color: var(--border-warning); }
+.trap b { font-weight: 500; }
+.row2 { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; margin-bottom: 0.75rem; }
+.ora { background: var(--surface-1); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 0.6rem 0.8rem; }
+.ora-lbl { font-size: 11px; font-weight: 500; color: var(--text-accent); margin-bottom: 3px; }
+.ora-txt { font-size: 12px; color: var(--text-secondary); line-height: 1.5; }
+
+.q-progress { font-size: 12px; color: var(--text-muted); margin-bottom: 1rem; }
+.q-num { font-size: 11px; font-weight: 500; color: var(--text-secondary); letter-spacing: 0.04em; margin-bottom: 0.5rem; }
+.q-text { font-size: 14px; font-weight: 500; color: var(--text-primary); line-height: 1.6; margin-bottom: 1rem; }
+.q-options { display: flex; flex-direction: column; gap: 8px; margin-bottom: 1rem; }
+.q-opt { padding: 10px 14px; border: 0.5px solid var(--border-strong); border-radius: var(--radius); font-size: 13px; cursor: pointer; background: transparent; color: var(--text-primary); text-align: left; font-family: var(--font-sans); line-height: 1.5; }
+.q-opt:hover:not(:disabled) { background: var(--surface-1); }
+.q-opt.correct { background: var(--bg-success); border-color: var(--border-success); color: var(--text-success); }
+.q-opt.wrong { background: var(--bg-danger); border-color: var(--border-danger); color: var(--text-danger); }
+.q-opt.reveal { background: var(--bg-success); border-color: var(--border-success); color: var(--text-success); }
+.q-explain { background: var(--surface-1); border-radius: var(--radius); padding: 0.75rem 1rem; font-size: 13px; color: var(--text-secondary); line-height: 1.65; margin-bottom: 1rem; border-left: 3px solid var(--border-success); display: none; }
+.q-explain.show { display: block; }
+.q-next { padding: 8px 20px; border-radius: var(--radius); border: 0.5px solid var(--border-strong); background: transparent; font-size: 13px; cursor: pointer; color: var(--text-primary); font-family: var(--font-sans); display: none; }
+.q-next.show { display: inline-block; }
+.q-done { text-align: center; padding: 2rem 0; }
+.q-done-score { font-size: 28px; font-weight: 500; color: var(--text-primary); }
+.q-done-label { font-size: 14px; color: var(--text-secondary); margin: 0.5rem 0 1rem; }
+.q-restart { padding: 8px 20px; border-radius: var(--radius); border: 0.5px solid var(--border-strong); background: transparent; font-size: 13px; cursor: pointer; color: var(--text-primary); font-family: var(--font-sans); }
+</style>
+
+<div class="w">
+<div class="tabs">
+  <button class="tab active" onclick="show('theory')">Theory</button>
+  <button class="tab" onclick="show('conversions')">Conversions</button>
+  <button class="tab" onclick="show('limits')">Limitations</button>
+  <button class="tab" onclick="show('oracle')">Oracle analogy</button>
+  <button class="tab" onclick="show('quiz')">Quiz</button>
+</div>
+
+<div id="tab-theory" class="panel active">
+  <h3 style="margin-top:0;">What is the Pandas API on Spark?</h3>
+  <p>It lets you write pandas-style code that executes on a distributed Spark cluster. Import it as <code>pyspark.pandas</code> (formerly known as Koalas before it was merged into PySpark 3.2).</p>
+
+  <pre><code>import pyspark.pandas as ps
+
+df = ps.read_csv("/mnt/raw/ev_registrations.csv")
+df["year"] = df["registration_date"].dt.year
+df_grouped = df.groupby("county")["vehicle_count"].sum()
+print(df_grouped.head(10))</code></pre>
+
+  <p>This looks like pandas. It runs on Spark. The API translates pandas operations into Spark execution plans under the hood.</p>
+
+  <hr class="divider">
+  <h3>Why does it exist?</h3>
+
+  <div class="card">
+    <div class="card-title">The migration problem</div>
+    <div class="card-body">Most data scientists already know pandas. Moving from a local pandas notebook to a distributed Spark job normally means rewriting everything. Pandas API on Spark lets them scale existing code with minimal changes — just swap the import.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">The exam angle</div>
+    <div class="card-body">The exam tests whether you know <em>when it helps, when it hurts, and what breaks</em>. It is not a straight pandas replacement — key behaviours differ and some operations simply do not work.</div>
+  </div>
+
+  <hr class="divider">
+  <h3>The two execution modes</h3>
+  <div class="row2">
+    <div class="ora">
+      <div class="ora-lbl">pyspark.pandas</div>
+      <div class="ora-txt">Distributed. Operations run on the cluster. Large datasets. Lazy-ish execution.</div>
+    </div>
+    <div class="ora">
+      <div class="ora-lbl">native pandas</div>
+      <div class="ora-txt">Single node. Runs in driver memory. Fast for small data. Familiar API.</div>
+    </div>
+  </div>
+  <p>The Pandas API on Spark sits in between — pandas syntax, Spark engine. The tradeoff is that some pandas operations that assume a single ordered in-memory table simply cannot be made distributed safely.</p>
+</div>
+
+<div id="tab-conversions" class="panel">
+  <h3 style="margin-top:0;">Converting between the three worlds</h3>
+  <p>You will often need to move data between native pandas, Pandas-on-Spark DataFrames, and Spark DataFrames. Here is the full conversion map.</p>
+
+  <pre><code>import pyspark.pandas as ps
+import pandas as pd
+
+pandas_df = pd.DataFrame({"county": ["A","B"], "count": [10, 20]})
+
+psdf = ps.from_pandas(pandas_df)
+
+spark_df = psdf.to_spark()
+
+psdf2 = spark_df.pandas_api()
+
+pandas_df2 = psdf.to_pandas()</code></pre>
+
+  <hr class="divider">
+  <h3>Conversion methods at a glance</h3>
+
+  <div class="card">
+    <div class="card-title"><code>ps.from_pandas(pdf)</code> <span class="badge b-ok">pandas → ps</span></div>
+    <div class="card-body">Takes a native pandas DataFrame and wraps it as a Pandas-on-Spark DataFrame. Data is distributed to the cluster. Use this when you have small reference data in pandas and want to join it with large Spark data.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><code>psdf.to_spark()</code> <span class="badge b-ok">ps → Spark</span></div>
+    <div class="card-body">Returns a native PySpark DataFrame. Use this when you need to hand off to a Spark operation the Pandas API doesn't support, or when writing Delta with <code>.write.format("delta")</code>.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><code>spark_df.pandas_api()</code> <span class="badge b-ok">Spark → ps</span></div>
+    <div class="card-body">Wraps a Spark DataFrame as a Pandas-on-Spark DataFrame. Zero data movement — it's a view. This is the standard entry point from a Spark pipeline.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><code>psdf.to_pandas()</code> <span class="badge b-warn">ps → pandas ⚠</span></div>
+    <div class="card-body">Collects <em>all data to the driver</em> as a native pandas DataFrame. This is an action — triggers full execution. Will OOM the driver on large datasets. Only use on small results after aggregation.</div>
+  </div>
+
+  <hr class="divider">
+  <h3>The index column trap</h3>
+  <p>When converting Spark → ps via <code>.pandas_api()</code>, Spark DataFrames have no index. You can set one explicitly or let Spark generate a default. The generated default index is <em>not stable across runs</em> — Spark may reorder partitions.</p>
+
+  <pre><code>psdf = spark_df.pandas_api(index_col="registration_id")
+
+psdf = spark_df.pandas_api()
+</code></pre>
+
+  <div class="trap trap-warn"><b>Exam trap:</b> The default index in Pandas-on-Spark is a monotonically increasing ID that may not match the row order you expect from pandas. Never rely on it for joins or ordering.</div>
+</div>
+
+<div id="tab-limits" class="panel">
+  <h3 style="margin-top:0;"><code>ops_on_diff_frames</code> — the most-tested setting</h3>
+  <p>By default, operations between two Pandas-on-Spark DataFrames that come from <em>different Spark plans</em> are disallowed. This is because Spark cannot safely align rows from different distributed DataFrames by index the way pandas can in memory.</p>
+
+  <pre><code>import pyspark.pandas as ps
+
+ps.set_option("compute.ops_on_diff_frames", True)
+
+df1 = ps.read_csv("/mnt/raw/ev_registrations.csv")
+df2 = ps.read_csv("/mnt/raw/ev_lookup.csv")
+
+result = df1["vehicle_count"] + df2["capacity"]</code></pre>
+
+  <div class="trap trap-warn"><b>Why it's disabled by default:</b> Aligning two distributed DataFrames by index requires a shuffle join — expensive and potentially wrong if the indices don't line up the same way. Enabling it tells Spark to do the shuffle; it doesn't make the result <em>correct</em>, just <em>possible</em>.</div>
+
+  <div class="trap trap-bad"><b>Exam trap:</b> The exam may ask why this setting exists. The answer is: distributed DataFrames have no guaranteed row alignment by index. Enabling it permits cross-frame ops at the cost of a hidden shuffle. The safer pattern is to convert to Spark DataFrames and use an explicit join key.</div>
+
+  <hr class="divider">
+  <h3>What native pandas can do that Pandas API on Spark cannot</h3>
+
+  <div class="card">
+    <div class="card-title">No guaranteed order <span class="badge b-warn">key limitation</span></div>
+    <div class="card-body">Distributed DataFrames have no inherent row order. Operations that depend on position (e.g., <code>iloc[3]</code>, head with a specific offset) either trigger a full sort or return non-deterministic results. <code>df.sort_values()</code> works but is expensive.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">No in-place mutation <span class="badge b-warn">key limitation</span></div>
+    <div class="card-body">Pandas lets you do <code>df["col"] = value</code> in-place. Pandas-on-Spark creates a new DataFrame for each operation — it follows Spark's immutable DataFrame model. Some in-place APIs are emulated but create hidden copies.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Not all pandas methods exist <span class="badge b-warn">key limitation</span></div>
+    <div class="card-body">Complex pandas operations that cannot be expressed as distributed operations are simply not implemented. Calling them raises <code>PandasNotImplementedError</code> or <code>NotImplementedError</code>.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Performance differs <span class="badge b-info">important nuance</span></div>
+    <div class="card-body">Operations that are O(1) in pandas (e.g. <code>len(df)</code>) can be O(n) scans in Pandas-on-Spark. The API hides this cost — always check the Spark UI if something is slow.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">When to use it vs native Spark API <span class="badge b-ok">pattern</span></div>
+    <div class="card-body">Use Pandas API on Spark when migrating existing pandas code to the cluster, or for data science exploration on large data. Use the native PySpark DataFrame API for production pipelines — it gives you explicit control over joins, partitions, and execution.</div>
+  </div>
+</div>
+
+<div id="tab-oracle" class="panel">
+  <h3 style="margin-top:0;">Oracle / MSSQL analogy</h3>
+  <p>You've spent years writing T-SQL or PL/SQL. The Pandas API on Spark is like writing pandas syntax that gets rewritten into a distributed query plan — the same idea as an ORM translating method calls into SQL.</p>
+
+  <div class="card">
+    <div class="card-title">pandas ↔ SSMS query window</div>
+    <div class="card-body">Both operate on a single node, in memory. Fast for small data. Breaks on large data. Results are deterministic and ordered.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">pyspark.pandas ↔ SSIS Data Flow with distributed execution</div>
+    <div class="card-body">Same syntax as the single-node version, but execution is distributed. Some SSIS transforms that assume ordered rows don't work in parallel — same constraint applies here.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><code>to_pandas()</code> ↔ <code>SELECT * INTO #temp</code> in tempdb</div>
+    <div class="card-body">Collecting a huge distributed dataset to the driver is like pulling millions of rows into a local temp table — it works, but it can crash the server. Always aggregate first.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><code>ops_on_diff_frames</code> ↔ cross-database join without a shared key</div>
+    <div class="card-body">In MSSQL, joining across linked servers without a proper join key is slow and dangerous. Same idea — Spark can't safely align two distributed DataFrames by position the way pandas does in memory.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><code>pandas_api()</code> ↔ creating a view over an existing table</div>
+    <div class="card-body">No data copy, just a new way to access the same underlying data. The original Spark DataFrame is still there; <code>pandas_api()</code> just adds a pandas-style interface on top.</div>
+  </div>
+</div>
+
+<div id="tab-quiz" class="panel">
+  <div id="quiz-area"></div>
+</div>
+</div>
+
+<script>
+function show(name) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  event.target.classList.add('active');
+}
+
+const questions = [
+  {
+    q: "You have a native pandas DataFrame with 500 rows of EV vehicle lookup data. You want to use it alongside a large Spark DataFrame. What is the correct conversion?",
+    opts: [
+      "psdf.to_pandas() — converts the large Spark data to pandas for the join",
+      "ps.from_pandas(pdf) — wraps the small pandas DataFrame as a Pandas-on-Spark DataFrame and distributes it",
+      "spark_df.pandas_api() — converts the Spark DataFrame to pandas",
+      "ps.read_csv() — re-read the data directly into Pandas-on-Spark"
+    ],
+    correct: 1,
+    explain: "ps.from_pandas() takes a native pandas DataFrame and distributes it to the cluster as a Pandas-on-Spark DataFrame. This is the right pattern for small lookup tables — bring the small side up to Spark, not the large side down to pandas. to_pandas() goes the wrong direction (and would OOM on large data). pandas_api() is for wrapping an existing Spark DataFrame."
+  },
+  {
+    q: "A colleague runs df1['score'] + df2['score'] on two Pandas-on-Spark DataFrames from different read operations and gets an error. What is the cause and correct fix?",
+    opts: [
+      "The columns have incompatible types — cast them first",
+      "ops_on_diff_frames is disabled by default — enable it or convert both to Spark DataFrames and join on a key",
+      "Pandas-on-Spark does not support the + operator — use df1.add(df2) instead",
+      "The DataFrames must be repartitioned to the same number of partitions first"
+    ],
+    correct: 1,
+    explain: "ops_on_diff_frames is False by default because Spark cannot safely align rows from two different distributed DataFrames by index position the way pandas does in memory. Enabling it permits the operation but adds a hidden shuffle join, which may produce wrong results if indices don't align. The safer production pattern is to convert to Spark DataFrames and join on an explicit key column."
+  },
+  {
+    q: "You call psdf.to_pandas() on a Pandas-on-Spark DataFrame with 50 million rows. What happens?",
+    opts: [
+      "Spark samples 1 million rows and returns them to the driver — the rest are discarded",
+      "All 50 million rows are collected to the driver as a native pandas DataFrame — likely causing an OOM error",
+      "Spark writes the result to /tmp and returns a file path",
+      "An error is raised — to_pandas() only works on DataFrames under 1GB"
+    ],
+    correct: 1,
+    explain: "to_pandas() is a full collect action — it pulls every row from every executor partition to the driver node and constructs a native pandas DataFrame in driver memory. On 50 million rows this will almost certainly OOM the driver. The correct pattern is to aggregate or filter first to reduce the row count, then call to_pandas() on the small result."
+  },
+  {
+    q: "What is the key difference between spark_df.pandas_api() and psdf.to_spark()?",
+    opts: [
+      "pandas_api() copies data to the driver; to_spark() copies data to executors",
+      "pandas_api() wraps a Spark DataFrame with a pandas-style interface (no data movement); to_spark() exposes the underlying Spark DataFrame from a Pandas-on-Spark object",
+      "pandas_api() and to_spark() are identical — they are aliases for the same operation",
+      "to_spark() triggers a full shuffle to re-sort data; pandas_api() does not"
+    ],
+    correct: 1,
+    explain: "pandas_api() is an entry point — it wraps an existing Spark DataFrame with the Pandas-on-Spark interface without moving any data. to_spark() is the exit point — it exposes the underlying Spark DataFrame from a Pandas-on-Spark object so you can use native PySpark operations. No data is copied in either direction in either call — both are lazy wrappers."
+  },
+  {
+    q: "Why can Pandas API on Spark not guarantee row order the way native pandas can?",
+    opts: [
+      "PySpark intentionally shuffles rows for security reasons",
+      "Distributed DataFrames are spread across many executor partitions with no global ordering — there is no single ordered sequence to read from",
+      "The Pandas API on Spark sorts by primary key by default, overriding the original order",
+      "Row order is preserved within a partition but not across partitions — so order is always correct"
+    ],
+    correct: 1,
+    explain: "A Spark DataFrame is physically split across many partitions, each on a different executor node. There is no global row order — partitions can be processed and returned in any sequence. Native pandas holds all data in a single in-memory structure so row positions are stable. Operations like iloc[n] or positional slicing are therefore either expensive (requiring a full sort and collect) or non-deterministic in Pandas-on-Spark."
+  },
+  {
+    q: "You are writing a production ETL pipeline to ingest EV registrations daily and write Gold Delta. Should you use pyspark.pandas or the native PySpark DataFrame API?",
+    opts: [
+      "pyspark.pandas — it is the modern replacement for the native API",
+      "Native PySpark DataFrame API — gives explicit control over joins, partitions, and write behaviour; pyspark.pandas is better suited for data science exploration and pandas code migration",
+      "Either works — they compile to identical execution plans",
+      "pyspark.pandas for reading; native API only for writing Delta"
+    ],
+    correct: 1,
+    explain: "The native PySpark DataFrame API is the right choice for production ETL. It gives you explicit control over partition strategy, join types, write modes, schema enforcement, and Delta-specific options like MERGE and partitionBy. Pandas API on Spark is designed for data science exploration and migrating existing pandas code to scale — the hidden costs (implicit shuffles, unexpected behaviours with ops_on_diff_frames, no row order guarantees) make it harder to reason about in production pipelines."
+  },
+  {
+    q: "What does pyspark.pandas use as a default index when wrapping a Spark DataFrame via pandas_api() without specifying index_col?",
+    opts: [
+      "Row number based on physical file order — stable and deterministic",
+      "A monotonically increasing ID generated at query time — not stable across re-runs",
+      "The first column of the DataFrame is used as the index automatically",
+      "A UUID assigned per partition — unique but random"
+    ],
+    correct: 1,
+    explain: "Without an explicit index_col, Pandas-on-Spark generates a monotonically increasing sequence ID. This ID is not stable across re-executions — Spark may reorder partitions, changing which rows get which ID. Never rely on the default index for joins or row identity. Always specify index_col='your_key_column' when row identity matters."
+  },
+  {
+    q: "A data scientist hands you a pandas notebook that does df.iloc[100:200] to sample rows. You need to run this on a 500GB dataset. What is the correct approach?",
+    opts: [
+      "Switch the import to pyspark.pandas — iloc will work identically at scale",
+      "iloc on Pandas-on-Spark is either non-deterministic or forces an expensive full sort; use df.sample(frac=0.01) or filter on a business key instead",
+      "Use psdf.to_pandas().iloc[100:200] — collect first, then slice",
+      "Partition the DataFrame by row number first, then use iloc safely"
+    ],
+    correct: 1,
+    explain: "iloc relies on stable positional row numbering, which does not exist in a distributed DataFrame. Enabling it would require sorting all 500GB by a generated row number — extremely expensive. The correct distributed alternatives are df.sample() for random sampling, or filtering on a meaningful business key. to_pandas().iloc[100:200] would collect all 500GB to the driver before slicing — an OOM waiting to happen."
+  }
+];
+
+let current = 0, score = 0, answered = false;
+
+function renderQ() {
+  const q = questions[current];
+  const area = document.getElementById('quiz-area');
+  area.innerHTML = `
+    <div class="q-progress">${current + 1} of ${questions.length}</div>
+    <div class="q-num">QUESTION ${current + 1}</div>
+    <div class="q-text">${q.q}</div>
+    <div class="q-options" id="opts">
+      ${q.opts.map((o,i) => `<button class="q-opt" id="opt${i}" onclick="answer(${i})">${o}</button>`).join('')}
+    </div>
+    <div class="q-explain" id="explain">${q.explain}</div>
+    <button class="q-next" id="next-btn" onclick="nextQ()">Next →</button>
+  `;
+  answered = false;
+}
+
+function answer(i) {
+  if (answered) return;
+  answered = true;
+  const q = questions[current];
+  const opts = document.querySelectorAll('.q-opt');
+  opts.forEach(o => o.disabled = true);
+  if (i === q.correct) { opts[i].classList.add('correct'); score++; }
+  else { opts[i].classList.add('wrong'); opts[q.correct].classList.add('reveal'); }
+  document.getElementById('explain').classList.add('show');
+  document.getElementById('next-btn').classList.add('show');
+}
+
+function nextQ() {
+  current++;
+  if (current >= questions.length) {
+    const pct = Math.round(score / questions.length * 100);
+    document.getElementById('quiz-area').innerHTML = `
+      <div class="q-done">
+        <div class="q-done-score">${score}/${questions.length}</div>
+        <div class="q-done-label">${pct}% — ${pct >= 80 ? 'solid' : pct >= 60 ? 'review limitations tab' : 'revisit theory and conversions tabs'}</div>
+        <button class="q-restart" onclick="restart()">Restart quiz</button>
+      </div>`;
+  } else { renderQ(); }
+}
+
+function restart() { current = 0; score = 0; renderQ(); }
+renderQ();
+</script>

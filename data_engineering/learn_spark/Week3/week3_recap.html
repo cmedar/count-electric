@@ -932,6 +932,8 @@ spark.<span class="fn">history</span>.fs.logDirectory = <span class="str">"s3://
     <a href="#mem-layout">Executor memory layout</a>
     <a href="#mem-unified">Unified Memory Model</a>
     <a href="#mem-accum">Accumulators</a>
+    <a href="#mem-broadcast">Broadcast variables</a>
+    <a href="#mem-gc">GC pressure</a>
     <a href="#mem-kryo">Serialization</a>
     <a href="#mem-tuning">Tuning reference</a>
   </div>
@@ -1037,6 +1039,68 @@ df.<span class="fn">filter</span>(count_bad).count()          <span class="cm">#
     </table>
   </div>
 
+  <div class="callout warn">
+    <strong>Accumulators inside UDFs compound the retry risk.</strong> An accumulator incremented inside a UDF is subject to the same double-counting on task retry as any transformation — but the UDF boundary also makes retries <em>more likely</em> (a Python exception inside the UDF triggers a task failure) and adds GC overhead per row. Prefer incrementing accumulators inside <code>foreach()</code>/<code>foreachPartition()</code> actions, which run exactly once per execution with no UDF boundary.
+  </div>
+
+  <h3 id="mem-broadcast">Broadcast Variables</h3>
+  <p>When every task needs the same read-only data (a lookup table, a config map), broadcasting sends one copy per <strong>executor</strong> instead of serializing it into every task.</p>
+
+  <pre><span class="cm"># Explicit broadcast — RDD-style</span>
+sc = spark.sparkContext
+lookup = {<span class="str">"EV001"</span>: <span class="str">"Tesla"</span>, <span class="str">"EV002"</span>: <span class="str">"Rivian"</span>}
+bc = sc.<span class="fn">broadcast</span>(lookup)
+
+<span class="kw">def</span> <span class="fn">enrich</span>(row):
+    <span class="kw">return</span> row + (bc.value.<span class="fn">get</span>(row[<span class="num">0</span>], <span class="str">"Unknown"</span>),)
+
+rdd.<span class="fn">map</span>(enrich).<span class="fn">collect</span>()
+bc.<span class="fn">unpersist</span>()   <span class="cm"># free storage memory when done</span>
+
+<span class="cm"># DataFrame API — implicit broadcast join hint</span>
+df.<span class="fn">join</span>(<span class="fn">broadcast</span>(small_df), <span class="str">"key"</span>)</pre>
+
+  <div class="card-grid">
+    <div class="card blue">
+      <div class="card-title"><code>sc.broadcast(value)</code></div>
+      <div class="card-body">Explicit, RDD-style. You control the lifecycle — access via <code>bc.value</code>, free with <code>bc.unpersist()</code>. Lives in executor <strong>storage memory</strong>.</div>
+    </div>
+    <div class="card teal">
+      <div class="card-title"><code>join(broadcast(df), ...)</code></div>
+      <div class="card-body">Implicit, DataFrame API. Spark broadcasts the small side automatically; AQE can also trigger this at runtime once a partition shrinks below <code>spark.sql.autoBroadcastJoinThreshold</code> (default <strong>10 MB</strong>).</div>
+    </div>
+  </div>
+
+  <div class="callout warn">
+    <strong>Silent mutation trap:</strong> <code>bc.value["new_key"] = "x"</code> only modifies that executor's local in-memory copy — the driver and every other executor still see the original. No error is raised. This is one of the most commonly tested broadcast traps because it fails silently.
+  </div>
+
+  <div class="callout warn">
+    <strong>Competes with cached DataFrames:</strong> Broadcast variables land in the same <a href="#mem-unified">storage memory pool</a> as <code>cache()</code>/<code>persist()</code>. A large broadcast can evict an LRU-cached partition to make room, causing silent re-computation later.
+  </div>
+
+  <h3 id="mem-gc">GC Pressure — Diagnosis &amp; Fix Priority</h3>
+  <p>GC (garbage collection) pressure happens when the JVM heap fills with short-lived objects faster than the collector can reclaim them — the dominant cause in Spark is Python UDFs crossing the Python/JVM boundary on every row.</p>
+
+  <div class="callout info">
+    <strong>Where to look:</strong> Spark UI &rarr; Executors tab &rarr; <strong>GC Time</strong> column. Healthy is under ~10% of task time; 40%+ means the executor is spending nearly half its time collecting garbage instead of working.
+  </div>
+
+  <div class="card-grid">
+    <div class="card green">
+      <div class="card-title">1. Replace the UDF with a built-in <span class="tag tag-green">best</span></div>
+      <div class="card-body">Built-ins (<code>F.when()</code>, <code>F.regexp_replace()</code>, ...) run inside the JVM with no Python boundary — zero extra GC cost and fully visible to Catalyst.</div>
+    </div>
+    <div class="card accent">
+      <div class="card-title">2. Switch to Kryo serialization</div>
+      <div class="card-body">Smaller, faster serialized objects reduce heap pressure. Still crosses the Python/JVM boundary — treats the symptom, not the cause.</div>
+    </div>
+    <div class="card accent">
+      <div class="card-title">3. Cache with <code>MEMORY_ONLY_SER</code></div>
+      <div class="card-body">Stores cached partitions as serialized byte arrays instead of deserialized row objects — far cheaper for the GC than millions of individual objects.</div>
+    </div>
+  </div>
+
   <h3 id="mem-kryo">Kryo Serialization</h3>
   <pre><span class="cm"># Enable Kryo for RDD-based operations (not needed for DataFrame API)</span>
 spark = SparkSession.<span class="fn">builder</span> \
@@ -1058,10 +1122,15 @@ spark = SparkSession.<span class="fn">builder</span> \
         <tr><td><code>spark.executor.memory</code></td><td>1g</td><td>Increase if OOM on heap; start with 4–8g for large joins</td></tr>
         <tr><td><code>spark.memory.fraction</code></td><td>0.6</td><td>Raise (e.g. 0.7) if shuffle/join spills; lower if UDFs need more user memory</td></tr>
         <tr><td><code>spark.memory.storageFraction</code></td><td>0.5</td><td>Raise if cached DataFrames are evicted under shuffle pressure</td></tr>
-        <tr><td><code>spark.executor.memoryOverhead</code></td><td>10% of executor memory</td><td>Increase for Python UDFs, pandas UDFs, or native (off-heap) operations</td></tr>
+        <tr><td><code>spark.executor.memoryOverhead</code></td><td>max(384MB, 10% of executor memory)</td><td>Always present, cannot be disabled. Increase when the Python worker (pandas UDFs), native libs, or network buffers push past the JVM heap — the #1 cause of silent K8s pod OOMKills</td></tr>
+        <tr><td><code>spark.memory.offHeap.enabled</code> / <code>.size</code></td><td>false / 0</td><td>Separate region from memoryOverhead — optional Tungsten-managed memory outside the JVM heap. Enable only after eliminating UDFs and GC is still high</td></tr>
         <tr><td><code>spark.sql.shuffle.partitions</code></td><td>200</td><td>Tune to ~128 MB/partition; lower for small data, higher for large</td></tr>
       </tbody>
     </table>
+  </div>
+
+  <div class="callout warn">
+    <strong>Off-heap &ne; overhead — a commonly conflated exam distinction.</strong> <code>memoryOverhead</code> is always present and covers the Python worker process, native libraries, and network buffers; it cannot be disabled. <code>spark.memory.offHeap</code> is a completely separate, optional Tungsten-managed region you explicitly enable. On K8s, the pod memory limit must equal <code>executor.memory + memoryOverhead</code> — for an 8g executor that's roughly 8.8g; a pod capped at exactly 8g gets silently OOMKilled by the kernel with no Spark-level error.
   </div>
 </section>
 
@@ -1073,6 +1142,8 @@ spark = SparkSession.<span class="fn">builder</span> \
     <a href="#pandas-import">Import &amp; basics</a>
     <a href="#pandas-convert">Conversions</a>
     <a href="#pandas-diff">ops_on_diff_frames</a>
+    <a href="#pandas-apply">apply() &amp; Catalyst</a>
+    <a href="#pandas-index">Default index</a>
     <a href="#pandas-limits">Key limitations</a>
     <a href="#pandas-vs">vs Native pandas</a>
   </div>
@@ -1109,6 +1180,10 @@ pdf = psdf.<span class="fn">to_pandas</span>()   <span class="cm"># use only on 
     <strong>to_pandas() collects all data to the driver.</strong> Only use it when the result is small enough to fit in driver memory. For large DataFrames, stay in Spark and write to storage.
   </div>
 
+  <div class="callout info">
+    <strong><code>to_pandas_on_spark()</code> is deprecated.</strong> It still works as an alias but the canonical method since Spark 3.2 is <code>spark_df.pandas_api()</code> — use <code>pandas_api()</code> in new code.
+  </div>
+
   <h3 id="pandas-diff">ops_on_diff_frames</h3>
   <pre><span class="cm"># Operations across DataFrames from different origins are disabled by default</span>
 ps.<span class="fn">set_option</span>(<span class="str">"compute.ops_on_diff_frames"</span>, <span class="kw">True</span>)  <span class="cm"># enable</span>
@@ -1122,6 +1197,61 @@ combined = psdf1.<span class="fn">assign</span>(y=psdf2[<span class="str">"y"</s
 
   <div class="callout warn">
     <strong>Performance cost:</strong> Enabling <code>ops_on_diff_frames</code> triggers a <em>full shuffle</em> to align indexes. Default is <code>False</code> to prevent accidental expensive operations.
+  </div>
+
+  <div class="callout warn">
+    <strong>Enabling it makes the operation possible, not correct.</strong> If the two DataFrames' index values don't actually represent the same logical rows, the arithmetic completes with no error — and produces silently wrong numbers.
+  </div>
+
+  <pre><span class="cm"># Safer production pattern: convert to Spark and join on an explicit key</span>
+spark1 = df1.<span class="fn">to_spark</span>()
+spark2 = df2.<span class="fn">to_spark</span>()
+
+result = spark1.<span class="fn">join</span>(spark2, on=<span class="str">"registration_id"</span>, how=<span class="str">"inner"</span>) \
+    .<span class="fn">withColumn</span>(<span class="str">"total"</span>, spark1[<span class="str">"count"</span>] + spark2[<span class="str">"count"</span>])</pre>
+
+  <h3 id="pandas-apply">apply() Is a Pandas UDF — Opaque to Catalyst</h3>
+  <p><code>psdf["col"].apply(func)</code> is not free pandas syntax at scale — it's an Arrow-batched Pandas UDF under the hood. Each partition is serialized to Arrow, sent to a Python worker, executed as Python, and returned. Catalyst cannot see inside the function: no predicate pushdown, no whole-stage codegen, and the same <a href="#mem-gc">GC pressure</a> as any UDF.</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Layer</th><th>Visible to Catalyst?</th><th>Cost</th></tr></thead>
+      <tbody>
+        <tr><td>Python UDF (row-at-a-time)</td><td><span class="tag tag-red">No</span></td><td>Highest — Python/JVM boundary per row</td></tr>
+        <tr><td>Pandas UDF / <code>psdf.apply()</code></td><td><span class="tag tag-red">No</span></td><td>Lower — Arrow-batched per partition, still opaque</td></tr>
+        <tr><td>Built-in Spark functions</td><td><span class="tag tag-green">Yes</span></td><td>Lowest — fully optimized, whole-stage codegen</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <pre><span class="cm"># Instead of psdf["salary"].apply(grade)...</span>
+<span class="kw">from</span> pyspark.sql <span class="kw">import</span> functions <span class="kw">as</span> F
+
+psdf_spark = psdf.<span class="fn">to_spark</span>()
+psdf_spark = psdf_spark.<span class="fn">withColumn</span>(
+    <span class="str">"level"</span>,
+    F.<span class="fn">when</span>(F.<span class="fn">col</span>(<span class="str">"salary"</span>) &gt;= <span class="num">90000</span>, <span class="str">"Senior"</span>)
+     .<span class="fn">when</span>(F.<span class="fn">col</span>(<span class="str">"salary"</span>) &gt;= <span class="num">70000</span>, <span class="str">"Mid"</span>)
+     .<span class="fn">otherwise</span>(<span class="str">"Junior"</span>)
+)
+psdf = psdf_spark.<span class="fn">pandas_api</span>()</pre>
+
+  <h3 id="pandas-index">Default Index — Why It's Unstable</h3>
+  <pre><span class="cm"># No index_col specified — Spark generates one</span>
+psdf = spark_df.<span class="fn">pandas_api</span>()
+<span class="fn">print</span>(psdf.index)   <span class="cm"># looks stable: Int64Index([0, 1, 2], ...)</span></pre>
+
+  <div class="callout warn">
+    <strong>Looks stable, isn't.</strong> The default index is a monotonically increasing ID generated from partition ordering <em>at query time</em> — and partition ordering is not guaranteed across re-runs. Two executions of the same notebook can assign different index values to the same logical row.
+  </div>
+
+  <pre><span class="cm"># Fix: always set a meaningful business key when row identity matters</span>
+psdf = spark_df.<span class="fn">pandas_api</span>(index_col=<span class="str">"registration_id"</span>)
+<span class="cm"># or</span>
+psdf = psdf.<span class="fn">set_index</span>(<span class="str">"registration_id"</span>)</pre>
+
+  <div class="callout info">
+    <strong>The <code>iloc</code> consequence:</strong> <code>psdf.iloc[100:200]</code> relies on stable positional row numbering that doesn't exist in a distributed DataFrame — it either forces an expensive full sort or returns non-deterministic results. Use <code>df.sample()</code> or filter on a business key instead.
   </div>
 
   <h3 id="pandas-limits">Key Limitations</h3>

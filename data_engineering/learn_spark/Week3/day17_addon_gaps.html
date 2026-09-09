@@ -1,0 +1,328 @@
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+.w { font-family: var(--font-sans); padding: 1rem 0; }
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 1.5rem; }
+.tab { padding: 6px 13px; border-radius: var(--radius); border: 0.5px solid var(--border-strong); font-size: 13px; cursor: pointer; background: transparent; color: var(--text-secondary); font-family: var(--font-sans); }
+.tab.active { background: var(--surface-1); color: var(--text-primary); font-weight: 500; }
+.panel { display: none; } .panel.active { display: block; }
+h3 { font-size: 15px; font-weight: 500; color: var(--text-primary); margin: 1.25rem 0 0.6rem; }
+h3:first-child { margin-top: 0; }
+p { font-size: 13px; color: var(--text-secondary); line-height: 1.7; margin-bottom: 0.6rem; }
+code { font-family: var(--font-mono); font-size: 12px; background: var(--surface-1); padding: 1px 5px; border-radius: 4px; color: var(--text-primary); }
+pre { background: var(--surface-1); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 0.9rem; margin: 0.6rem 0; overflow-x: auto; }
+pre code { background: none; padding: 0; font-size: 11.5px; line-height: 1.7; }
+.divider { border: none; border-top: 0.5px solid var(--border); margin: 1rem 0; }
+.card { background: var(--surface-1); border: 0.5px solid var(--border); border-radius: 12px; padding: 0.85rem 1rem; margin-bottom: 0.75rem; }
+.card-title { font-size: 13px; font-weight: 500; color: var(--text-primary); margin-bottom: 4px; }
+.card-body { font-size: 12.5px; color: var(--text-secondary); line-height: 1.65; }
+.badge { display: inline-block; font-size: 11px; padding: 2px 7px; border-radius: var(--radius); font-weight: 500; margin-left: 6px; vertical-align: middle; }
+.b-warn { background: var(--bg-warning); color: var(--text-warning); }
+.b-bad { background: var(--bg-danger); color: var(--text-danger); }
+.b-good { background: var(--bg-success); color: var(--text-success); }
+.b-info { background: var(--bg-accent); color: var(--text-accent); }
+.trap { padding: 0.65rem 0.9rem; margin-bottom: 0.6rem; font-size: 13px; line-height: 1.65; border-left: 3px solid; border-radius: 0; }
+.trap-bad { background: var(--bg-danger); color: var(--text-danger); border-color: var(--border-danger); }
+.trap-warn { background: var(--bg-warning); color: var(--text-warning); border-color: var(--border-warning); }
+.trap-good { background: var(--bg-success); color: var(--text-success); border-color: var(--border-success); }
+.trap b { font-weight: 500; }
+.row2 { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; margin-bottom: 0.75rem; }
+
+.q-progress { font-size: 12px; color: var(--text-muted); margin-bottom: 1rem; }
+.q-num { font-size: 11px; font-weight: 500; color: var(--text-secondary); letter-spacing: 0.04em; margin-bottom: 0.5rem; }
+.q-text { font-size: 14px; font-weight: 500; color: var(--text-primary); line-height: 1.6; margin-bottom: 1rem; }
+.q-options { display: flex; flex-direction: column; gap: 8px; margin-bottom: 1rem; }
+.q-opt { padding: 10px 14px; border: 0.5px solid var(--border-strong); border-radius: var(--radius); font-size: 13px; cursor: pointer; background: transparent; color: var(--text-primary); text-align: left; font-family: var(--font-sans); line-height: 1.5; }
+.q-opt:hover:not(:disabled) { background: var(--surface-1); }
+.q-opt.correct { background: var(--bg-success); border-color: var(--border-success); color: var(--text-success); }
+.q-opt.wrong { background: var(--bg-danger); border-color: var(--border-danger); color: var(--text-danger); }
+.q-opt.reveal { background: var(--bg-success); border-color: var(--border-success); color: var(--text-success); }
+.q-explain { background: var(--surface-1); border-radius: var(--radius); padding: 0.75rem 1rem; font-size: 13px; color: var(--text-secondary); line-height: 1.65; margin-bottom: 1rem; border-left: 3px solid var(--border-success); display: none; }
+.q-explain.show { display: block; }
+.q-next { padding: 8px 20px; border-radius: var(--radius); border: 0.5px solid var(--border-strong); background: transparent; font-size: 13px; cursor: pointer; color: var(--text-primary); font-family: var(--font-sans); display: none; }
+.q-next.show { display: inline-block; }
+.q-done { text-align: center; padding: 2rem 0; }
+.q-done-score { font-size: 28px; font-weight: 500; color: var(--text-primary); }
+.q-done-label { font-size: 14px; color: var(--text-secondary); margin: 0.5rem 0 1rem; }
+.q-restart { padding: 8px 20px; border-radius: var(--radius); border: 0.5px solid var(--border-strong); background: transparent; font-size: 13px; cursor: pointer; color: var(--text-primary); font-family: var(--font-sans); }
+</style>
+
+<div class="w">
+<div class="tabs">
+  <button class="tab active" onclick="show('gaps')">Gaps found</button>
+  <button class="tab" onclick="show('broadcast')">Broadcast variables</button>
+  <button class="tab" onclick="show('overhead')">Off-heap vs overhead</button>
+  <button class="tab" onclick="show('udf_acc')">UDF inside accumulator</button>
+  <button class="tab" onclick="show('quiz')">Gap quiz</button>
+</div>
+
+<div id="tab-gaps" class="panel active">
+  <h3>Notebook validation — Day 17</h3>
+  <p>Solid notebook overall — the memory layout diagram is accurate, accumulator semantics are correct, the custom <code>AccumulatorParam</code> is a good addition not in the widget, and the config cheat sheet is useful. Three gaps to close.</p>
+
+  <div class="card">
+    <div class="card-title">Broadcast variables entirely absent <span class="badge b-bad">exam topic</span></div>
+    <div class="card-body">The notebook covers accumulators in depth but has no section on broadcast variables. The widget memory model even notes that broadcast variables live in storage memory — the notebook never mentions them. The DE Professional exam tests both APIs (<code>sc.broadcast()</code> vs join hint), the silent mutation trap, and the storage memory connection. This is a meaningful gap.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Off-heap vs overhead conflated in cheat sheet <span class="badge b-warn">exam distinction</span></div>
+    <div class="card-body">The cheat sheet entry for <code>memoryOverhead</code> says "OOM errors from off-heap, native libraries" — this mixes two separate concepts. Off-heap (<code>spark.memory.offHeap</code>) is optional Tungsten-managed memory. Overhead is always present and covers Python worker + native + network. The exam specifically tests that these are not the same thing. A K8s deployment question that relies on this distinction is very common.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Accumulator inside a UDF — a subtle problem <span class="badge b-warn">production trap</span></div>
+    <div class="card-body">Cell d17-06 correctly uses a UDF to update accumulators, and it works. But the notebook doesn't flag the specific risk: using an accumulator inside a UDF means the accumulator inherits the UDF's double-execution risk on task retry <em>and</em> the GC pressure of the UDF boundary. The exam-safe pattern is to use accumulators inside <code>foreach()</code> or <code>foreachPartition()</code> actions, not inside lazy transformation UDFs. Your cell d17-08 actually shows the right pattern with <code>foreach</code> — but doesn't explain why it's safer.</div>
+  </div>
+</div>
+
+<div id="tab-broadcast" class="panel">
+  <h3>Broadcast variables — the gap your notebook has</h3>
+  <p>Broadcast variables solve a specific problem: when every task needs the same read-only data (a lookup table, a config map), don't serialise it per-task — send one copy per executor.</p>
+
+  <pre><code>sc = spark.sparkContext
+
+ev_make_lookup = {"EV001": "Tesla", "EV002": "Rivian", "EV003": "Lucid"}
+bc = sc.broadcast(ev_make_lookup)
+
+def enrich(row):
+    make = bc.value.get(row["ev_id"], "Unknown")
+    return (row["ev_id"], row["count"], make)
+
+rdd.map(enrich).collect()
+
+bc.unpersist()</code></pre>
+
+  <hr class="divider">
+  <h3>Two APIs — both testable</h3>
+  <div class="card">
+    <div class="card-title"><code>sc.broadcast(value)</code> — explicit, RDD-style</div>
+    <div class="card-body">You control lifecycle. Access via <code>bc.value</code>. Free memory when done with <code>bc.unpersist()</code>. Lives in executor storage memory — competes with cached DataFrames.</div>
+  </div>
+  <div class="card">
+    <div class="card-title">Broadcast join hint — implicit, DataFrame API</div>
+    <div class="card-body"><code>df.join(broadcast(small_df), "key")</code>. Spark broadcasts the small side automatically. AQE can also trigger this at runtime when a partition shrinks below the broadcast threshold. No <code>.value</code> needed.</div>
+  </div>
+
+  <div class="trap trap-bad"><b>Silent mutation trap (exam favourite):</b> <code>bc.value["new_key"] = "x"</code> only modifies the local executor's copy. The driver and all other executors still see the original. No error is raised. The exam presents this as a scenario where "changes to the broadcast variable don't seem to take effect on some tasks."</div>
+
+  <div class="trap trap-warn"><b>Storage memory connection:</b> Broadcast variables land in the same storage memory pool as cached DataFrames. A large broadcast can evict an LRU-cached partition silently. Plan your storage memory budget to account for both.</div>
+
+  <div class="trap trap-good"><b>Why it's in Day 17:</b> Broadcast variables are a deliberate, controlled use of storage memory — which is why they belong alongside the memory model. Understanding the unified pool (execution ↔ storage) explains exactly why a large broadcast can hurt your cache hit rate.</div>
+</div>
+
+<div id="tab-overhead" class="panel">
+  <h3>Off-heap vs overhead — what your cheat sheet conflated</h3>
+
+  <p>Your cheat sheet says <code>memoryOverhead</code> covers "OOM errors from off-heap, native libraries." That's partially right but mixes two separate regions. Here's the clean distinction.</p>
+
+  <div class="row2">
+    <div class="card">
+      <div class="card-title">Off-heap <span class="badge b-info">optional</span></div>
+      <div class="card-body"><code>spark.memory.offHeap.enabled = true</code> + <code>spark.memory.offHeap.size</code>. Disabled by default. Used by Spark Tungsten internally for certain ops to bypass JVM GC entirely. You opt in explicitly. <em>Not</em> the Python worker.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Overhead <span class="badge b-warn">always present</span></div>
+      <div class="card-body"><code>spark.executor.memoryOverhead</code>. Default: <code>max(384MB, 10% × executor.memory)</code>. Covers Python worker process, native libraries, network buffers. Cannot be disabled. Always added to the executor's physical footprint.</div>
+    </div>
+  </div>
+
+  <div class="trap trap-bad"><b>The K8s OOMKill scenario your notebook doesn't cover:</b> You set <code>spark.executor.memory = 8g</code> and K8s pod limit = 8g. Executors keep disappearing. Why? The Python worker (overhead) pushes usage to ~8.8g. The kernel OOMKills the pod silently — no Spark error, no stack trace, just an executor vanishing. Fix: pod limit = <code>executor.memory + memoryOverhead</code> = at least 9g.</div>
+
+  <div class="trap trap-good"><b>Corrected cheat sheet entry:</b></div>
+
+  <pre><code>spark.executor.memoryOverhead   default: max(384MB, 10%)
+  → Covers: Python worker (PySpark), native libs, network buffers
+  → Always present, cannot be disabled
+  → Critical for K8s: pod limit must include this
+
+spark.memory.offHeap.enabled    default: false
+spark.memory.offHeap.size       default: 0
+  → Optional Tungsten-managed memory outside JVM heap
+  → Completely separate from memoryOverhead
+  → Tune when: Tungsten ops are causing GC pressure and you want to bypass it</code></pre>
+
+  <hr class="divider">
+  <h3>When to tune each</h3>
+  <div class="card">
+    <div class="card-title">Increase <code>memoryOverhead</code> when...</div>
+    <div class="card-body">Python worker is using a lot of memory (heavy pandas UDFs, large native library allocations), or K8s pods are being OOMKilled and you've already set executor.memory correctly.</div>
+  </div>
+  <div class="card">
+    <div class="card-title">Enable <code>offHeap</code> when...</div>
+    <div class="card-body">You've already eliminated UDFs and GC is still high. Off-heap lets Spark manage certain internal structures outside the JVM heap, reducing the GC workload. Rare in practice — usually you fix the UDFs first.</div>
+  </div>
+</div>
+
+<div id="tab-udf_acc" class="panel">
+  <h3>Accumulator inside a UDF — what your notebook does and why it's risky</h3>
+
+  <p>Cell d17-06 in your notebook uses this pattern:</p>
+
+  <pre><code>@udf(returnType=StringType())
+def check_and_flag(amount) -> str:
+    if amount is None:
+        null_count.add(1)      # accumulator update inside UDF
+        return "NULL"
+    ...
+
+result = df.withColumn("status", check_and_flag(col("amount")))
+result.show()  # action triggers execution</code></pre>
+
+  <p>This works in simple cases. But it has two compounding risks.</p>
+
+  <div class="trap trap-bad"><b>Risk 1 — double-count on task retry:</b> If any task fails and Spark re-executes it, the UDF runs again for those rows. The accumulator gets incremented twice. Your notebook mentions this risk for accumulators generally, but doesn't connect it to the UDF pattern specifically — and a UDF task retry is more likely than a plain transformation retry because UDFs can throw Python exceptions.</div>
+
+  <div class="trap trap-warn"><b>Risk 2 — GC pressure from the UDF itself:</b> A Python UDF creates the Python/JVM serialisation overhead on every row. Adding accumulator updates inside it doesn't change the GC cost, but it does mean your row-count metric is tightly coupled to an already-expensive operation. If you later replace the UDF with a built-in function (which you should), the accumulator update disappears with it.</div>
+
+  <hr class="divider">
+  <h3>The safer pattern — your cell d17-08 already shows it</h3>
+
+  <pre><code>named_acc = spark.sparkContext.accumulator(0, "processed_rows")
+
+df.foreach(lambda row: named_acc.add(1))
+print(f"Processed rows: {named_acc.value}")</code></pre>
+
+  <div class="trap trap-good"><b>Why <code>foreach</code> is safer:</b> <code>foreach()</code> is an action — it runs exactly once per row per execution, with no lazy re-evaluation. There's no UDF boundary, no Python serialisation overhead, and no ambiguity about when the accumulator updates. For counting records, always prefer <code>foreach</code> or <code>foreachPartition</code> over accumulator updates inside transformations. Your notebook has both patterns — it just doesn't explain why one is safer than the other.</div>
+
+  <hr class="divider">
+  <h3>Exam framing</h3>
+  <div class="card">
+    <div class="card-title">Scenario the exam uses</div>
+    <div class="card-body">A job counts null records using an accumulator inside a UDF. After a node failure, the count is higher than the actual number of null records in the dataset. What is the cause? Answer: task retry double-counting — the UDF ran twice for the rows on the failed task.</div>
+  </div>
+</div>
+
+<div id="tab-quiz" class="panel">
+  <div id="quiz-area"></div>
+</div>
+</div>
+
+<script>
+function show(name) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  event.target.classList.add('active');
+}
+
+const rawQ = [
+  {
+    q: "Your notebook's cheat sheet says memoryOverhead covers 'OOM errors from off-heap, native libraries.' What is wrong with this description?",
+    correct: "It conflates two separate regions: overhead is always present and covers the Python worker + native + network; off-heap is a completely separate optional Tungsten-managed region that must be explicitly enabled",
+    distractors: [
+      "It's correct — memoryOverhead and off-heap are the same region, just named differently in different Spark versions",
+      "The description is accurate but incomplete — it should also mention that memoryOverhead covers the JVM reserved 300MB",
+      "memoryOverhead only covers network buffers — native libraries are handled by spark.memory.fraction"
+    ],
+    explain: "spark.executor.memoryOverhead and spark.memory.offHeap are two completely separate physical memory regions. Overhead (default: max(384MB, 10% × executor.memory)) is always present and covers the Python worker process in PySpark, native libraries, and network buffers — it cannot be disabled. Off-heap (spark.memory.offHeap.enabled, spark.memory.offHeap.size) is optional Tungsten-managed memory outside the JVM heap that you explicitly enable. Conflating them leads to wrong K8s pod sizing, which is a very common production mistake."
+  },
+  {
+    q: "A broadcast variable bc is created on the driver. Inside a map() transformation, one executor does bc.value['new_key'] = 'EV999'. What is the result?",
+    correct: "Only that executor's local in-memory copy is modified — the driver and all other executors still see the original, and no error is raised",
+    distractors: [
+      "Spark raises a ReadOnlyError because broadcast variables are immutable at the Python level",
+      "The change propagates back to the driver and all other executors on task completion",
+      "The task fails with a serialization error when it tries to write back to the broadcast handle"
+    ],
+    explain: "Broadcast variables are read-only by contract but Python dictionaries don't enforce immutability. Mutating bc.value modifies the local copy on that executor only — the change never propagates anywhere. The driver and other executors still see the original dictionary. No exception is raised, making this a silent correctness bug. This is one of the most-tested broadcast traps on the DE Professional exam precisely because it fails silently."
+  },
+  {
+    q: "In your notebook, cell d17-06 uses an accumulator inside a UDF inside withColumn(). Cell d17-08 uses an accumulator inside foreach(). Which is more reliable for exact counts, and why?",
+    correct: "foreach() is safer — it's an action that runs exactly once per row, with no lazy re-evaluation or UDF retry risk. The UDF pattern can double-count on task retry because the UDF may re-execute for rows on a failed task",
+    distractors: [
+      "The UDF pattern is safer because Spark automatically deduplicates accumulator updates from UDFs but not from foreach()",
+      "Both are equally reliable — Spark guarantees exactly-once accumulator semantics regardless of where the update occurs",
+      "foreach() is less reliable because it runs on the driver, not executors, making the count slower and potentially inaccurate"
+    ],
+    explain: "foreach() is an action — it triggers a single execution pass over the data with no lazy re-evaluation. Accumulator updates inside actions are as reliable as Spark's task execution (still subject to task retry, but far less common than UDF-triggered retries). A UDF inside withColumn() is a lazy transformation: if a task fails and Spark re-executes it, the UDF runs again for the same rows and the accumulator gets double-incremented. Additionally, UDFs can themselves throw Python exceptions, making retry more likely. For reliable counts, always prefer foreach() or foreachPartition() over accumulator updates inside transformation UDFs."
+  },
+  {
+    q: "You configure spark.executor.memory = 8g on a K8s cluster and set the pod memory limit to 8g. After a few minutes, executors disappear with no Spark error or stack trace. What is the most likely cause?",
+    correct: "The Python worker (memoryOverhead, default ~820MB for 8g) pushes the executor's total memory footprint above 8g — the Linux kernel OOMKills the pod silently before Spark can log an error",
+    distractors: [
+      "The driver ran out of memory and is forcibly terminating executors as a back-pressure mechanism",
+      "spark.memory.offHeap is enabled by default on K8s and is consuming memory outside the pod limit",
+      "Spark's GC ran out of time and triggered a JVM abort, which K8s interprets as a pod failure"
+    ],
+    explain: "spark.executor.memoryOverhead defaults to max(384MB, 10% × executor.memory). For 8g, that's max(384MB, 819MB) = 819MB. The executor process total footprint is approximately 8g (JVM heap) + 0.82g (overhead) = 8.82g. With a pod limit of 8g, the moment the Python worker or network buffers push usage past 8g, the Linux kernel OOMKills the pod — no graceful shutdown, no Spark-level error message. This is why K8s Spark deployments always need pod limit = executor.memory + memoryOverhead, typically rounded up to at least 9–10g for an 8g executor."
+  },
+  {
+    q: "A large 400MB broadcast variable is used in a stage. The same job also caches a 2GB DataFrame. After a few stages, the cached DataFrame needs to be re-read from disk on some executors. What is the most likely explanation?",
+    correct: "The broadcast variable and the cached DataFrame both live in storage memory — the 400MB broadcast consumed part of the storage pool, leaving less room for the cached DataFrame partitions, which were evicted under memory pressure",
+    distractors: [
+      "Broadcast variables automatically trigger cache invalidation on any DataFrames that share the same key columns",
+      "The cached DataFrame was evicted because spark.memory.fraction was set too low, unrelated to the broadcast",
+      "Databricks Runtime evicts cached DataFrames after a fixed TTL regardless of memory pressure"
+    ],
+    explain: "Both sc.broadcast() variables and cached DataFrame partitions (from cache()/persist()) live in the executor's storage memory pool — the same pool. The broadcast variable's 400MB reduces the available space for cached DataFrame partitions. Under memory pressure, Spark evicts LRU cached partitions to make room for execution or to accommodate the broadcast. This is a direct consequence of the unified memory model: storage and execution share a pool, and broadcast is a deliberate consumer of storage memory. Planning for this means either increasing executor memory, reducing the broadcast size, or accepting that some cache partitions will be re-computed."
+  },
+  {
+    q: "Your notebook adds a custom SetAccumulator to collect unique region values. A node fails mid-job and one task is retried. What risk does the custom accumulator face that a simple Long accumulator also faces?",
+    correct: "Double-counting — the retried task runs addInPlace() again for the same rows, potentially adding region values that were already accumulated from the first (failed) attempt",
+    distractors: [
+      "Custom accumulators using AccumulatorParam are immune to retry double-counting — only built-in Long accumulators are affected",
+      "The Set accumulator would throw a ConcurrentModificationException on retry because sets are not thread-safe in Python",
+      "Spark resets all custom accumulators to their zero() value before a task retry, so no double-counting occurs"
+    ],
+    explain: "Task retry double-counting affects all accumulator types equally — Long, Double, and custom AccumulatorParam subclasses. When Spark retries a failed task, it calls addInPlace() again for the rows that task processed. For a Long accumulator this means an overcounted integer. For a SetAccumulator this means the same region strings are unioned in again — though since it's a set, duplicates are naturally deduplicated. This actually makes Set accumulators more resilient to double-counting than Long accumulators, which is a useful nuance. However, if the addInPlace logic were not idempotent (e.g. a List accumulator that appends), retry would produce duplicates."
+  }
+];
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+const questions = rawQ.map(q => {
+  const opts = shuffle([q.correct, ...q.distractors]);
+  return { q: q.q, opts, correct: opts.indexOf(q.correct), explain: q.explain };
+});
+
+let current = 0, score = 0, answered = false;
+
+function renderQ() {
+  const q = questions[current];
+  document.getElementById('quiz-area').innerHTML = `
+    <div class="q-progress">${current + 1} of ${questions.length}</div>
+    <div class="q-num">QUESTION ${current + 1}</div>
+    <div class="q-text">${q.q}</div>
+    <div class="q-options">
+      ${q.opts.map((o,i) => `<button class="q-opt" id="opt${i}" onclick="answer(${i})">${o}</button>`).join('')}
+    </div>
+    <div class="q-explain" id="explain">${q.explain}</div>
+    <button class="q-next" id="next-btn" onclick="nextQ()">Next →</button>
+  `;
+  answered = false;
+}
+
+function answer(i) {
+  if (answered) return;
+  answered = true;
+  const q = questions[current];
+  document.querySelectorAll('.q-opt').forEach(o => o.disabled = true);
+  if (i === q.correct) { document.getElementById('opt'+i).classList.add('correct'); score++; }
+  else { document.getElementById('opt'+i).classList.add('wrong'); document.getElementById('opt'+q.correct).classList.add('reveal'); }
+  document.getElementById('explain').classList.add('show');
+  document.getElementById('next-btn').classList.add('show');
+}
+
+function nextQ() {
+  current++;
+  if (current >= questions.length) {
+    const pct = Math.round(score / questions.length * 100);
+    document.getElementById('quiz-area').innerHTML = `
+      <div class="q-done">
+        <div class="q-done-score">${score}/${questions.length}</div>
+        <div class="q-done-label">${pct >= 83 ? 'Gaps closed — Day 17 complete' : pct >= 66 ? 'Review the broadcast and overhead tabs' : 'Revisit all four gap tabs before moving on'}</div>
+        <button class="q-restart" onclick="restart()">Restart</button>
+      </div>`;
+  } else { renderQ(); }
+}
+
+function restart() { current = 0; score = 0; renderQ(); }
+renderQ();
+</script>

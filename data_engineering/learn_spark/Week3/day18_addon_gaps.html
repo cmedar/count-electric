@@ -1,0 +1,335 @@
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+.w { font-family: var(--font-sans); padding: 1rem 0; }
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 1.5rem; }
+.tab { padding: 6px 13px; border-radius: var(--radius); border: 0.5px solid var(--border-strong); font-size: 13px; cursor: pointer; background: transparent; color: var(--text-secondary); font-family: var(--font-sans); }
+.tab.active { background: var(--surface-1); color: var(--text-primary); font-weight: 500; }
+.panel { display: none; } .panel.active { display: block; }
+h3 { font-size: 15px; font-weight: 500; color: var(--text-primary); margin: 1.25rem 0 0.6rem; }
+h3:first-child { margin-top: 0; }
+p { font-size: 13px; color: var(--text-secondary); line-height: 1.7; margin-bottom: 0.6rem; }
+code { font-family: var(--font-mono); font-size: 12px; background: var(--surface-1); padding: 1px 5px; border-radius: 4px; color: var(--text-primary); }
+pre { background: var(--surface-1); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 0.9rem; margin: 0.6rem 0; overflow-x: auto; }
+pre code { background: none; padding: 0; font-size: 11.5px; line-height: 1.7; }
+.divider { border: none; border-top: 0.5px solid var(--border); margin: 1rem 0; }
+.trap { padding: 0.65rem 0.9rem; margin-bottom: 0.6rem; font-size: 13px; line-height: 1.65; border-left: 3px solid; border-radius: 0; }
+.trap-bad { background: var(--bg-danger); color: var(--text-danger); border-color: var(--border-danger); }
+.trap-warn { background: var(--bg-warning); color: var(--text-warning); border-color: var(--border-warning); }
+.trap-good { background: var(--bg-success); color: var(--text-success); border-color: var(--border-success); }
+.trap b { font-weight: 500; }
+.card { background: var(--surface-1); border: 0.5px solid var(--border); border-radius: 12px; padding: 0.85rem 1rem; margin-bottom: 0.75rem; }
+.card-title { font-size: 13px; font-weight: 500; color: var(--text-primary); margin-bottom: 4px; }
+.card-body { font-size: 12.5px; color: var(--text-secondary); line-height: 1.65; }
+.badge { display: inline-block; font-size: 11px; padding: 2px 7px; border-radius: var(--radius); font-weight: 500; margin-left: 6px; vertical-align: middle; }
+.b-warn { background: var(--bg-warning); color: var(--text-warning); }
+.b-bad { background: var(--bg-danger); color: var(--text-danger); }
+.b-good { background: var(--bg-success); color: var(--text-success); }
+.b-info { background: var(--bg-accent); color: var(--text-accent); }
+
+.q-progress { font-size: 12px; color: var(--text-muted); margin-bottom: 1rem; }
+.q-num { font-size: 11px; font-weight: 500; color: var(--text-secondary); letter-spacing: 0.04em; margin-bottom: 0.5rem; }
+.q-text { font-size: 14px; font-weight: 500; color: var(--text-primary); line-height: 1.6; margin-bottom: 1rem; }
+.q-options { display: flex; flex-direction: column; gap: 8px; margin-bottom: 1rem; }
+.q-opt { padding: 10px 14px; border: 0.5px solid var(--border-strong); border-radius: var(--radius); font-size: 13px; cursor: pointer; background: transparent; color: var(--text-primary); text-align: left; font-family: var(--font-sans); line-height: 1.5; }
+.q-opt:hover:not(:disabled) { background: var(--surface-1); }
+.q-opt.correct { background: var(--bg-success); border-color: var(--border-success); color: var(--text-success); }
+.q-opt.wrong { background: var(--bg-danger); border-color: var(--border-danger); color: var(--text-danger); }
+.q-opt.reveal { background: var(--bg-success); border-color: var(--border-success); color: var(--text-success); }
+.q-explain { background: var(--surface-1); border-radius: var(--radius); padding: 0.75rem 1rem; font-size: 13px; color: var(--text-secondary); line-height: 1.65; margin-bottom: 1rem; border-left: 3px solid var(--border-success); display: none; }
+.q-explain.show { display: block; }
+.q-next { padding: 8px 20px; border-radius: var(--radius); border: 0.5px solid var(--border-strong); background: transparent; font-size: 13px; cursor: pointer; color: var(--text-primary); font-family: var(--font-sans); display: none; }
+.q-next.show { display: inline-block; }
+.q-done { text-align: center; padding: 2rem 0; }
+.q-done-score { font-size: 28px; font-weight: 500; color: var(--text-primary); }
+.q-done-label { font-size: 14px; color: var(--text-secondary); margin: 0.5rem 0 1rem; }
+.q-restart { padding: 8px 20px; border-radius: var(--radius); border: 0.5px solid var(--border-strong); background: transparent; font-size: 13px; cursor: pointer; color: var(--text-primary); font-family: var(--font-sans); }
+</style>
+
+<div class="w">
+<div class="tabs">
+  <button class="tab active" onclick="show('gaps')">Gaps found</button>
+  <button class="tab" onclick="show('ops')">ops_on_diff_frames</button>
+  <button class="tab" onclick="show('apply')">apply + Catalyst</button>
+  <button class="tab" onclick="show('index')">default index trap</button>
+  <button class="tab" onclick="show('quiz')">Gap quiz</button>
+</div>
+
+<div id="tab-gaps" class="panel active">
+  <h3>Notebook validation — Day 18</h3>
+  <p>Overall the notebook is solid: import path, all four conversion methods, practical operations, and a good when-to-use comparison table. Four gaps to close.</p>
+
+  <div class="card">
+    <div class="card-title"><code>ops_on_diff_frames</code> silently enabled <span class="badge b-bad">exam trap</span></div>
+    <div class="card-body">Cell d18-02 sets <code>ps.set_option("compute.ops_on_diff_frames", True)</code> at the top with a comment "to suppress index warnings." This is the most-tested setting on the exam. The notebook never explains what it does, why it's off by default, or the hidden shuffle cost. Examiners expect you to know the setting exists, what it protects against, and when enabling it is dangerous.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><code>apply</code> is a Pandas UDF — Catalyst cannot see it <span class="badge b-warn">connects to Day 17</span></div>
+    <div class="card-body">Cell d18-15 uses <code>psdf["salary"].apply(grade)</code> correctly but doesn't flag that <code>apply</code> on a Pandas-on-Spark column uses a Pandas UDF (Arrow-based) under the hood. That means Catalyst cannot push filters through it, whole-stage codegen is disabled for that stage, and GC pressure is exactly the same as a Python UDF. This connects directly to the UDF opacity lesson from Days 4–6 and the GC deep-dive from Day 17.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Default index instability not demonstrated in code <span class="badge b-warn">subtle trap</span></div>
+    <div class="card-body">The differences table in cell d18-18 mentions "default index is not guaranteed ordered" but there's no code cell showing what this means in practice or how to fix it. The exam may present a scenario where code relies on index position and ask why it's non-deterministic.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><code>to_pandas_on_spark()</code> is deprecated <span class="badge b-info">naming trap</span></div>
+    <div class="card-body">Cell d18-06 shows <code>spark_df.to_pandas_on_spark()</code> as a current alias for <code>pandas_api()</code>. It still works but is deprecated since Spark 3.2. The canonical method is <code>pandas_api()</code>. On the exam, always use the canonical name.</div>
+  </div>
+</div>
+
+<div id="tab-ops" class="panel">
+  <h3><code>ops_on_diff_frames</code> — the full story your notebook skipped</h3>
+
+  <p>Your notebook enables this silently at the top. Here's what it actually controls and why it matters.</p>
+
+  <pre><code>import pyspark.pandas as ps
+
+ps.set_option("compute.ops_on_diff_frames", True)
+
+df1 = ps.read_csv("/mnt/raw/ev_2023.csv")
+df2 = ps.read_csv("/mnt/raw/ev_2024.csv")
+
+result = df1["vehicle_count"] + df2["vehicle_count"]</code></pre>
+
+  <div class="trap trap-bad"><b>Why this is off by default:</b> df1 and df2 come from two different Spark execution plans. They have no shared partition layout. To add them element-wise by index position, Spark must shuffle both DataFrames to align index values — an expensive hidden join. In pandas, two Series in memory just line up by integer position. In a distributed system, there is no "position" — rows live on different nodes in unpredictable order.</div>
+
+  <div class="trap trap-warn"><b>Enabling it doesn't make the result correct — it makes the operation possible.</b> If the indices of df1 and df2 don't actually correspond to the same logical rows, the arithmetic will silently produce wrong numbers. No error. Just wrong results.</div>
+
+  <div class="trap trap-good"><b>Safe production pattern:</b> Convert to Spark DataFrames and join on an explicit business key. Then the alignment is deterministic and auditable.</div>
+
+  <pre><code>spark1 = df1.to_spark()
+spark2 = df2.to_spark()
+
+result = spark1.join(spark2, on="registration_id", how="inner") \
+               .withColumn("total", spark1["vehicle_count"] + spark2["vehicle_count"])</code></pre>
+
+  <hr class="divider">
+  <h3>What your notebook should have said in cell d18-02</h3>
+  <pre><code>ps.set_option("compute.ops_on_diff_frames", True)
+</code></pre>
+  <p>Add this comment alongside it in your notebook:</p>
+  <pre><code>ps.set_option("compute.ops_on_diff_frames", True)
+</code></pre>
+</div>
+
+<div id="tab-apply" class="panel">
+  <h3><code>apply</code> is a UDF — Catalyst cannot optimise it</h3>
+
+  <p>Your notebook uses <code>apply</code> cleanly. But the exam tests whether you know what's happening underneath.</p>
+
+  <pre><code>def grade(salary):
+    if salary >= 90000: return "Senior"
+    if salary >= 70000: return "Mid"
+    return "Junior"
+
+psdf["level"] = psdf["salary"].apply(grade)</code></pre>
+
+  <div class="trap trap-bad"><b>What actually happens:</b> <code>.apply()</code> on a Pandas-on-Spark Series translates to a Pandas UDF (Arrow-batched). Each partition is serialised to Arrow format, sent to a Python worker, the function runs as Python, and results are deserialised back to the JVM. Catalyst cannot see inside the function — no predicate pushdown, no filter reordering, no whole-stage codegen for that stage.</div>
+
+  <div class="trap trap-warn"><b>Connection to Day 17:</b> This is exactly the GC pressure scenario from the broadcast/GC add-on. Python UDFs create short-lived objects that the JVM garbage collector has to clean up. The fix priority is the same: (1) replace with a built-in or Spark SQL expression, (2) if you must use apply, accept the UDF penalty.</div>
+
+  <pre><code>from pyspark.sql import functions as F
+
+psdf_spark = psdf.to_spark()
+
+psdf_spark = psdf_spark.withColumn(
+    "level",
+    F.when(F.col("salary") >= 90000, "Senior")
+     .when(F.col("salary") >= 70000, "Mid")
+     .otherwise("Junior")
+)
+
+psdf = psdf_spark.pandas_api()</code></pre>
+
+  <div class="trap trap-good"><b>Pattern:</b> For conditional column logic, drop to native Spark with <code>.to_spark()</code>, use <code>F.when().otherwise()</code> (fully visible to Catalyst), then return to Pandas-on-Spark with <code>.pandas_api()</code> if needed.</div>
+
+  <hr class="divider">
+  <h3>The full UDF opacity chain (connecting Days 4–6, 17, 18)</h3>
+  <div class="card">
+    <div class="card-title">Python UDF (Days 4–6)</div>
+    <div class="card-body">Row-by-row. Python/JVM boundary per row. Maximum GC pressure. No Arrow batching. Slowest.</div>
+  </div>
+  <div class="card">
+    <div class="card-title">Pandas UDF / apply in pyspark.pandas (Day 18)</div>
+    <div class="card-body">Arrow-batched per partition. Less GC pressure than Python UDF. Still opaque to Catalyst — no pushdown, no codegen. What <code>psdf.apply()</code> uses.</div>
+  </div>
+  <div class="card">
+    <div class="card-title">Built-in Spark functions (Days 4–6, 18)</div>
+    <div class="card-body">Fully visible to Catalyst. Whole-stage codegen active. No Python/JVM boundary. Always the first choice.</div>
+  </div>
+</div>
+
+<div id="tab-index" class="panel">
+  <h3>Default index — what "not stable" actually means in code</h3>
+
+  <p>Your notebook mentions the instability in the table but doesn't show it. Here's the concrete version.</p>
+
+  <pre><code>import pyspark.pandas as ps
+
+psdf = ps.DataFrame({
+    "ev_id":    ["EV001", "EV002", "EV003"],
+    "county":   ["Cluj", "Iași", "Bucharest"],
+    "count":    [120, 95, 340],
+})
+
+print(psdf.index)
+</code></pre>
+
+  <div class="trap trap-warn"><b>What you see:</b> Something like <code>Int64Index([0, 1, 2], dtype='int64')</code>. Looks stable. But this index is generated by Spark at query time from partition ordering — and partition ordering is not guaranteed across re-runs.</div>
+
+  <pre><code>psdf_indexed = psdf.set_index("ev_id")
+
+psdf_from_spark = spark_df.pandas_api(index_col="ev_id")</code></pre>
+
+  <div class="trap trap-good"><b>Fix:</b> Always set a meaningful business key as the index when row identity matters. This makes joins by index deterministic and reproducible.</div>
+
+  <hr class="divider">
+  <h3>Why this matters for the exam</h3>
+
+  <div class="card">
+    <div class="card-title">Scenario the exam uses</div>
+    <div class="card-body">Two runs of the same notebook produce different join results when using the default index. The question asks why. The answer: the default monotonically increasing ID is generated from partition ordering at runtime and is not stable across re-executions.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">The <code>iloc</code> consequence</div>
+    <div class="card-body"><code>psdf.iloc[5]</code> depends on positional row ordering. Because the default index is not stable, positional access is either non-deterministic or forces an expensive sort. Never use <code>iloc</code> on large distributed data without an explicit sort first.</div>
+  </div>
+</div>
+
+<div id="tab-quiz" class="panel">
+  <div id="quiz-area"></div>
+</div>
+</div>
+
+<script>
+function show(name) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  event.target.classList.add('active');
+}
+
+const rawQ = [
+  {
+    q: "Your notebook sets ops_on_diff_frames = True at the top and never explains it. What is the actual risk of leaving it enabled in a production pipeline?",
+    correct: "Two DataFrames with misaligned indices will be combined with a hidden shuffle join that may silently produce wrong numerical results — no error is raised",
+    distractors: [
+      "It enables a debug mode that significantly slows down all operations by logging every shuffle",
+      "It causes Catalyst to disable predicate pushdown globally for all operations in the session",
+      "It forces all DataFrames to be collected to the driver before any cross-frame operation"
+    ],
+    explain: "ops_on_diff_frames=True permits arithmetic and comparisons between DataFrames from different execution plans by performing a hidden shuffle join on their indices. The risk is that if the indices don't represent the same logical rows, the operation completes without error but the result is meaningless. This is why it's off by default — Spark forces you to opt in to the cost and accept responsibility for index alignment."
+  },
+  {
+    q: "psdf['salary'].apply(grade) works in your notebook. What does the exam expect you to know about what happens under the hood?",
+    correct: "apply uses a Pandas UDF (Arrow-batched) which is opaque to Catalyst — no predicate pushdown, no whole-stage codegen, same GC pressure implications as a Python UDF",
+    distractors: [
+      "apply compiles the Python function to JVM bytecode at runtime, making it transparent to Catalyst",
+      "apply is implemented as a Spark SQL CASE WHEN expression internally, so Catalyst can optimise it",
+      "apply runs on the driver and broadcasts the result back to executors, bypassing the shuffle entirely"
+    ],
+    explain: "psdf.apply() translates to an Arrow-batched Pandas UDF internally. Each partition is serialised to Arrow, sent to a Python worker process, the function runs as Python, and results are sent back to the JVM. Catalyst cannot see inside the function body — it treats the entire apply as an opaque black box. This means no filter pushdown through it, no whole-stage codegen for that stage, and the same GC pressure you'd see with any UDF. The fix is to use native Spark F.when().otherwise() instead."
+  },
+  {
+    q: "A colleague's notebook produces different join results on two consecutive runs when joining two Pandas-on-Spark DataFrames by their default index. What is the root cause?",
+    correct: "The default index is a monotonically increasing ID generated from partition ordering at query time — partition order is not guaranteed across runs, so the index values assigned to rows can change",
+    distractors: [
+      "Spark caches the first run result and returns a stale copy on the second run",
+      "ops_on_diff_frames must have been toggled between runs, changing how the join is executed",
+      "The DataFrames were written to disk between runs, and Delta's MVCC versioning changed the row order"
+    ],
+    explain: "When you call pandas_api() without specifying index_col, Pandas-on-Spark generates a monotonically increasing sequence ID based on how Spark assigns rows to partitions at execution time. Because Spark's partition ordering is not deterministic across re-executions (different worker availability, different task scheduling), the same row may receive a different index value on the second run. The fix is to always specify a business key as index_col — set_index('ev_id') or pandas_api(index_col='ev_id')."
+  },
+  {
+    q: "Which method for wrapping a Spark DataFrame as Pandas-on-Spark should you use in new code, and which is deprecated?",
+    correct: "Use pandas_api() — this is the canonical method since Spark 3.2. to_pandas_on_spark() still works but is deprecated and should not appear in new code or on the exam",
+    distractors: [
+      "Use to_pandas_on_spark() — pandas_api() was renamed and is no longer supported in Spark 3.4+",
+      "Both are equally valid; the exam accepts either form interchangeably",
+      "Use from_pandas() — this replaces both deprecated methods for wrapping Spark DataFrames"
+    ],
+    explain: "pandas_api() is the canonical, current method for wrapping an existing Spark DataFrame with the Pandas-on-Spark interface. to_pandas_on_spark() was the original name from the Koalas era and was deprecated when Koalas was merged into PySpark 3.2 as pyspark.pandas. It still works but shouldn't appear in new code. from_pandas() is a completely different operation — it converts a native pandas DataFrame to Pandas-on-Spark, not a Spark DataFrame."
+  },
+  {
+    q: "You want to add a 'level' column to a large Pandas-on-Spark DataFrame based on salary thresholds. What is the most Catalyst-friendly approach?",
+    correct: "Convert to a Spark DataFrame, use F.when().otherwise() which Catalyst can fully optimise, then optionally wrap back with pandas_api()",
+    distractors: [
+      "Use psdf['salary'].apply(lambda s: 'Senior' if s >= 90000 else 'Mid' if s >= 70000 else 'Junior') — this is equivalent to F.when() internally",
+      "Use psdf.map() instead of apply — map bypasses the Pandas UDF overhead and is visible to Catalyst",
+      "Write a Python UDF and register it with spark.udf.register() — registered UDFs are optimised by Catalyst automatically"
+    ],
+    explain: "F.when().otherwise() in the native PySpark API is a built-in Spark SQL expression — Catalyst can see every branch, apply predicate pushdown, and use whole-stage codegen. psdf.apply() (and psdf.map()) both translate to Pandas UDFs that are opaque to Catalyst. Registered Python UDFs are also opaque. The pattern is: to_spark() → F.when() → pandas_api() if you need the pandas interface back. This is the same lesson as Days 4–6 and 17: built-in functions always beat UDFs."
+  },
+  {
+    q: "What is the key exam distinction between ops_on_diff_frames=True enabling the operation and it producing correct results?",
+    correct: "Enabling it only allows the operation to run — correctness depends entirely on whether the two DataFrames' indices genuinely correspond to the same logical rows, which Spark cannot verify",
+    distractors: [
+      "ops_on_diff_frames=True also validates index alignment before executing, so correctness is guaranteed when enabled",
+      "Enabling it triggers a warning if indices are misaligned, so you can detect wrong results at runtime",
+      "The setting only affects performance — results are always correct regardless of index alignment"
+    ],
+    explain: "This is the most subtle trap around ops_on_diff_frames. Setting it to True tells Spark 'I accept the cost and responsibility of aligning these two DataFrames by index.' Spark will perform a shuffle join to align the index values, but it cannot know whether those index values actually represent the same logical entities. If df1 has index [0,1,2] from one CSV and df2 has index [0,1,2] from another CSV but they represent different rows, the arithmetic silently produces meaningless results. No warning, no error — just wrong numbers."
+  }
+];
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+const questions = rawQ.map(q => {
+  const opts = shuffle([q.correct, ...q.distractors]);
+  return { q: q.q, opts, correct: opts.indexOf(q.correct), explain: q.explain };
+});
+
+let current = 0, score = 0, answered = false;
+
+function renderQ() {
+  const q = questions[current];
+  document.getElementById('quiz-area').innerHTML = `
+    <div class="q-progress">${current + 1} of ${questions.length}</div>
+    <div class="q-num">QUESTION ${current + 1}</div>
+    <div class="q-text">${q.q}</div>
+    <div class="q-options">
+      ${q.opts.map((o,i) => `<button class="q-opt" id="opt${i}" onclick="answer(${i})">${o}</button>`).join('')}
+    </div>
+    <div class="q-explain" id="explain">${q.explain}</div>
+    <button class="q-next" id="next-btn" onclick="nextQ()">Next →</button>
+  `;
+  answered = false;
+}
+
+function answer(i) {
+  if (answered) return;
+  answered = true;
+  const q = questions[current];
+  document.querySelectorAll('.q-opt').forEach(o => o.disabled = true);
+  if (i === q.correct) { document.getElementById('opt'+i).classList.add('correct'); score++; }
+  else { document.getElementById('opt'+i).classList.add('wrong'); document.getElementById('opt'+q.correct).classList.add('reveal'); }
+  document.getElementById('explain').classList.add('show');
+  document.getElementById('next-btn').classList.add('show');
+}
+
+function nextQ() {
+  current++;
+  if (current >= questions.length) {
+    const pct = Math.round(score / questions.length * 100);
+    document.getElementById('quiz-area').innerHTML = `
+      <div class="q-done">
+        <div class="q-done-score">${score}/${questions.length}</div>
+        <div class="q-done-label">${pct >= 83 ? 'Solid — gaps closed' : pct >= 66 ? 'Review the ops_on_diff_frames and apply tabs' : 'Revisit all four gap tabs before moving on'}</div>
+        <button class="q-restart" onclick="restart()">Restart</button>
+      </div>`;
+  } else { renderQ(); }
+}
+
+function restart() { current = 0; score = 0; renderQ(); }
+renderQ();
+</script>

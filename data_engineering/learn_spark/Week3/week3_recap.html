@@ -1299,9 +1299,11 @@ psdf = psdf.<span class="fn">set_index</span>(<span class="str">"registration_id
 <section class="tab-panel" id="panel-stream">
   <div class="section-links">
     <a href="#stream-model">Unbounded table model</a>
+    <a href="#stream-autoloader">Auto Loader</a>
     <a href="#stream-modes">Output modes</a>
     <a href="#stream-triggers">Triggers</a>
     <a href="#stream-checkpoint">checkpointLocation</a>
+    <a href="#stream-progress">Monitoring (lastProgress)</a>
     <a href="#stream-sinks">Sinks</a>
   </div>
 
@@ -1327,7 +1329,47 @@ query = result.writeStream \
 query.<span class="fn">awaitTermination</span>()</pre>
 
   <div class="callout warn">
-    <strong>No inferSchema on streaming:</strong> <code>spark.readStream.json(path)</code> requires an explicit schema. <code>inferSchema=True</code> is not supported for streaming sources — it would require reading all data upfront.
+    <strong>No inferSchema on streaming:</strong> <code>spark.readStream.json(path)</code> requires an explicit schema. <code>inferSchema=True</code> is not supported for streaming sources — schema inference scans a sample of a complete, fixed dataset before the query runs, and a streaming source is unbounded, so no complete sample ever exists. Extra columns not in the declared schema are silently dropped; missing columns are set to null.
+  </div>
+
+  <h3 id="stream-autoloader">Auto Loader — the standard Bronze ingestion pattern</h3>
+  <p>Auto Loader (<code>cloudFiles</code> format) is Databricks's recommended way to incrementally ingest new files from cloud storage into the Bronze layer.</p>
+  <pre><span class="cm"># Plain readStream (local/small-scale testing — full directory listing every micro-batch)</span>
+stream_df = spark.readStream \
+  .<span class="fn">schema</span>(order_schema) \
+  .<span class="fn">json</span>(SOURCE_DIR)
+
+<span class="cm"># Auto Loader (production — cloud notification tracking, no directory listing)</span>
+bronze_stream = (spark.readStream
+    .<span class="fn">format</span>(<span class="str">"cloudFiles"</span>)
+    .<span class="fn">option</span>(<span class="str">"cloudFiles.format"</span>, <span class="str">"json"</span>)
+    .<span class="fn">option</span>(<span class="str">"cloudFiles.schemaLocation"</span>, <span class="str">"/mnt/schemas/ev_raw"</span>)
+    .<span class="fn">load</span>(<span class="str">"/mnt/landing/ev_registrations/"</span>))
+
+(bronze_stream.writeStream
+    .<span class="fn">format</span>(<span class="str">"delta"</span>)
+    .<span class="fn">outputMode</span>(<span class="str">"append"</span>)
+    .<span class="fn">option</span>(<span class="str">"checkpointLocation"</span>, <span class="str">"/mnt/checkpoints/bronze_ev"</span>)
+    .<span class="fn">option</span>(<span class="str">"mergeSchema"</span>, <span class="str">"true"</span>)
+    .<span class="fn">start</span>(<span class="str">"/mnt/bronze/ev_registrations"</span>))</pre>
+
+  <div class="card-grid">
+    <div class="card blue">
+      <div class="card-title">Cloud notification tracking</div>
+      <div class="card-body">Plain <code>readStream</code> lists the entire directory every micro-batch to find new files — the bottleneck at scale. Auto Loader subscribes to S3 Event Notifications / Azure Event Grid, so only newly arrived files trigger a batch.</div>
+    </div>
+    <div class="card accent">
+      <div class="card-title">Schema inference + evolution</div>
+      <div class="card-body">Infers schema from the first batch and stores it in <code>schemaLocation</code>. Detects new columns on later batches and either merges them (<code>mergeSchema=true</code>) or quarantines the file.</div>
+    </div>
+    <div class="card green">
+      <div class="card-title">Exactly-once file tracking</div>
+      <div class="card-body">Maintains its own internal file manifest, independent of directory listings — each file is processed exactly once, even across restarts.</div>
+    </div>
+  </div>
+
+  <div class="callout warn">
+    <strong>schemaLocation &#8800; checkpointLocation:</strong> <code>schemaLocation</code> stores inferred column names/types; <code>checkpointLocation</code> stores streaming offsets and the commit log. They write incompatible file formats — always use separate paths. Any exam question about incrementally ingesting new cloud files on Databricks &#8594; Auto Loader is the answer; <code>cloudFiles</code> does not exist in open-source Spark.
   </div>
 
   <h3 id="stream-modes">Output Modes</h3>
@@ -1425,6 +1467,32 @@ query.<span class="fn">awaitTermination</span>()</pre>
       <div class="card-title">commits/</div>
       <div class="card-body">Commit log — records which micro-batches have been fully processed and written to the sink.</div>
     </div>
+  </div>
+
+  <h3 id="stream-progress">Monitoring — query.lastProgress</h3>
+  <p><code>query.lastProgress</code> returns the metrics of the most recent micro-batch as JSON — also visible as a dashboard on the Spark UI's Structured Streaming tab.</p>
+  <pre>{
+  <span class="str">"batchId"</span>: 3,
+  <span class="str">"numInputRows"</span>: 1500,
+  <span class="str">"inputRowsPerSecond"</span>: 750.0,
+  <span class="str">"processedRowsPerSecond"</span>: 1200.0,
+  <span class="str">"sources"</span>: [{ <span class="str">"endOffset"</span>: { <span class="str">"logOffset"</span>: 3 } }]
+}</pre>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Field</th><th>Meaning</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>numInputRows</code></td><td>Rows processed this micro-batch. Steady 0 &#8594; no new data arriving, check the source.</td></tr>
+        <tr><td><code>inputRowsPerSecond</code> vs <code>processedRowsPerSecond</code></td><td>Arrival rate vs consumption rate. Input &gt; processed &#8594; the stream is falling behind, like growing Kafka consumer lag.</td></tr>
+        <tr><td><code>batchId</code></td><td>Monotonically increasing batch counter, matches the checkpoint's commit log. Resets to 0 on restart &#8594; checkpoint was missing/deleted/changed.</td></tr>
+        <tr><td><code>sources[].endOffset</code></td><td>Offset this batch stopped reading at — the bookmark Spark resumes from on restart.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="callout warn">
+    <strong>Exam scenario:</strong> a restarted stream shows <code>batchId</code> reset to 0 &#8594; <code>checkpointLocation</code> was never set, the checkpoint directory was deleted, or a different path was used after restart. Without the checkpoint, Spark treats the stream as brand new and reprocesses from the beginning.
   </div>
 
   <h3 id="stream-sinks">Common Sinks</h3>

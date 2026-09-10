@@ -1,0 +1,418 @@
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+.w { font-family: var(--font-sans); padding: 1rem 0; }
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 1.5rem; }
+.tab { padding: 6px 13px; border-radius: var(--radius); border: 0.5px solid var(--border-strong); font-size: 13px; cursor: pointer; background: transparent; color: var(--text-secondary); font-family: var(--font-sans); }
+.tab.active { background: var(--surface-1); color: var(--text-primary); font-weight: 500; }
+.panel { display: none; } .panel.active { display: block; }
+h3 { font-size: 15px; font-weight: 500; color: var(--text-primary); margin: 1.25rem 0 0.6rem; }
+h3:first-child { margin-top: 0; }
+p { font-size: 13px; color: var(--text-secondary); line-height: 1.7; margin-bottom: 0.6rem; }
+code { font-family: var(--font-mono); font-size: 12px; background: var(--surface-1); padding: 1px 5px; border-radius: 4px; color: var(--text-primary); }
+pre { background: var(--surface-1); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 0.9rem; margin: 0.6rem 0; overflow-x: auto; }
+pre code { background: none; padding: 0; font-size: 11.5px; line-height: 1.7; }
+.divider { border: none; border-top: 0.5px solid var(--border); margin: 1rem 0; }
+.card { background: var(--surface-1); border: 0.5px solid var(--border); border-radius: 12px; padding: 0.85rem 1rem; margin-bottom: 0.75rem; }
+.card-title { font-size: 13px; font-weight: 500; color: var(--text-primary); margin-bottom: 4px; }
+.card-body { font-size: 12.5px; color: var(--text-secondary); line-height: 1.65; }
+.badge { display: inline-block; font-size: 11px; padding: 2px 7px; border-radius: var(--radius); font-weight: 500; margin-left: 6px; vertical-align: middle; }
+.b-warn { background: var(--bg-warning); color: var(--text-warning); }
+.b-bad { background: var(--bg-danger); color: var(--text-danger); }
+.b-good { background: var(--bg-success); color: var(--text-success); }
+.b-info { background: var(--bg-accent); color: var(--text-accent); }
+.trap { padding: 0.65rem 0.9rem; margin-bottom: 0.6rem; font-size: 13px; line-height: 1.65; border-left: 3px solid; }
+.trap-bad { background: var(--bg-danger); color: var(--text-danger); border-color: var(--border-danger); }
+.trap-warn { background: var(--bg-warning); color: var(--text-warning); border-color: var(--border-warning); }
+.trap-good { background: var(--bg-success); color: var(--text-success); border-color: var(--border-success); }
+.trap b { font-weight: 500; }
+.row2 { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; margin-bottom: 0.75rem; }
+.row3 { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; margin-bottom: 0.75rem; }
+.tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; margin: 0.75rem 0; }
+.tbl th { text-align: left; padding: 6px 10px; font-size: 11px; font-weight: 500; color: var(--text-muted); border-bottom: 0.5px solid var(--border-strong); }
+.tbl td { padding: 7px 10px; border-bottom: 0.5px solid var(--border); color: var(--text-secondary); vertical-align: top; }
+.tbl td:first-child { font-family: var(--font-mono); font-size: 11.5px; color: var(--text-primary); }
+
+.q-progress { font-size: 12px; color: var(--text-muted); margin-bottom: 1rem; }
+.q-num { font-size: 11px; font-weight: 500; color: var(--text-secondary); letter-spacing: 0.04em; margin-bottom: 0.5rem; }
+.q-text { font-size: 14px; font-weight: 500; color: var(--text-primary); line-height: 1.6; margin-bottom: 1rem; }
+.q-options { display: flex; flex-direction: column; gap: 8px; margin-bottom: 1rem; }
+.q-opt { padding: 10px 14px; border: 0.5px solid var(--border-strong); border-radius: var(--radius); font-size: 13px; cursor: pointer; background: transparent; color: var(--text-primary); text-align: left; font-family: var(--font-sans); line-height: 1.5; }
+.q-opt:hover:not(:disabled) { background: var(--surface-1); }
+.q-opt.correct { background: var(--bg-success); border-color: var(--border-success); color: var(--text-success); }
+.q-opt.wrong { background: var(--bg-danger); border-color: var(--border-danger); color: var(--text-danger); }
+.q-opt.reveal { background: var(--bg-success); border-color: var(--border-success); color: var(--text-success); }
+.q-explain { background: var(--surface-1); border-radius: var(--radius); padding: 0.75rem 1rem; font-size: 13px; color: var(--text-secondary); line-height: 1.65; margin-bottom: 1rem; border-left: 3px solid var(--border-success); display: none; }
+.q-explain.show { display: block; }
+.q-next { padding: 8px 20px; border-radius: var(--radius); border: 0.5px solid var(--border-strong); background: transparent; font-size: 13px; cursor: pointer; color: var(--text-primary); font-family: var(--font-sans); display: none; }
+.q-next.show { display: inline-block; }
+.q-done { text-align: center; padding: 2rem 0; }
+.q-done-score { font-size: 28px; font-weight: 500; color: var(--text-primary); }
+.q-done-label { font-size: 14px; color: var(--text-secondary); margin: 0.5rem 0 1rem; }
+.q-restart { padding: 8px 20px; border-radius: var(--radius); border: 0.5px solid var(--border-strong); background: transparent; font-size: 13px; cursor: pointer; color: var(--text-primary); font-family: var(--font-sans); }
+</style>
+
+<div class="w">
+<div class="tabs">
+  <button class="tab active" onclick="show('theory')">Theory</button>
+  <button class="tab" onclick="show('autoloader')">Auto Loader</button>
+  <button class="tab" onclick="show('triggers')">Triggers</button>
+  <button class="tab" onclick="show('output')">Output modes</button>
+  <button class="tab" onclick="show('oracle')">Oracle analogy</button>
+  <button class="tab" onclick="show('quiz')">Quiz</button>
+</div>
+
+<!-- THEORY -->
+<div id="tab-theory" class="panel active">
+  <h3>What is Structured Streaming?</h3>
+  <p>Structured Streaming treats a live data stream as an unbounded table that keeps growing. You write a normal Spark query against it — Spark figures out how to run it incrementally as new data arrives.</p>
+
+  <pre><code>stream_df = (spark.readStream
+    .format("delta")
+    .load("/mnt/bronze/ev_events"))
+
+query = (stream_df
+    .filter(col("event_type") == "charge_start")
+    .writeStream
+    .format("delta")
+    .outputMode("append")
+    .option("checkpointLocation", "/mnt/checkpoints/ev_charges")
+    .start("/mnt/silver/ev_charges"))
+
+query.awaitTermination()</code></pre>
+
+  <div class="trap trap-good"><b>The key mental model:</b> Every time a micro-batch triggers, Spark reads only the <em>new</em> rows since the last batch, runs your query on them, and writes results. The checkpoint tracks exactly where it left off — like a bookmark.</div>
+
+  <hr class="divider">
+  <h3>Streaming vs batch — what changes and what doesn't</h3>
+  <div class="row2">
+    <div class="card">
+      <div class="card-title">Same as batch</div>
+      <div class="card-body">Same DataFrame/SQL API. Same Catalyst optimizer. Same Delta write semantics. Same Spark UI tabs (plus two new streaming ones).</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Different from batch</div>
+      <div class="card-body"><code>readStream</code> instead of <code>read</code>. <code>writeStream</code> instead of <code>write</code>. Output mode required. Checkpoint required. Query runs continuously until stopped.</div>
+    </div>
+  </div>
+
+  <hr class="divider">
+  <h3>The checkpoint — why it matters</h3>
+  <p>The checkpoint directory stores two things: the <strong>offset log</strong> (what data has been read) and the <strong>commit log</strong> (what has been written). Together they guarantee exactly-once processing after a restart.</p>
+
+  <div class="trap trap-bad"><b>Exam trap:</b> Running a streaming query without a checkpoint location is valid syntax but breaks fault tolerance. On restart, Spark has no record of where it stopped and will reprocess data from the beginning — or miss data entirely depending on the source.</div>
+
+  <div class="trap trap-warn"><b>One checkpoint per query:</b> Never share a checkpoint directory between two streaming queries. Each query writes its own offset and commit logs — sharing corrupts both.</div>
+</div>
+
+<!-- AUTO LOADER -->
+<div id="tab-autoloader" class="panel">
+  <h3>Auto Loader — the standard Bronze ingestion pattern</h3>
+  <p>Auto Loader (<code>cloudFiles</code> format) incrementally ingests new files from cloud storage as they arrive. It is Databricks's recommended way to build the Bronze layer of a streaming medallion pipeline.</p>
+
+  <pre><code>bronze_stream = (spark.readStream
+    .format("cloudFiles")
+    .option("cloudFiles.format", "json")
+    .option("cloudFiles.schemaLocation", "/mnt/schemas/ev_raw")
+    .load("/mnt/landing/ev_registrations/"))
+
+(bronze_stream.writeStream
+    .format("delta")
+    .outputMode("append")
+    .option("checkpointLocation", "/mnt/checkpoints/bronze_ev")
+    .option("mergeSchema", "true")
+    .start("/mnt/bronze/ev_registrations"))</code></pre>
+
+  <hr class="divider">
+  <h3>Why Auto Loader instead of plain readStream?</h3>
+  <div class="card">
+    <div class="card-title">File tracking — no full directory listing</div>
+    <div class="card-body">Plain <code>readStream.format("json")</code> on a cloud path must list the entire directory on every micro-batch to find new files — expensive at scale. Auto Loader uses cloud notification services (S3 Event Notifications, Azure Event Grid) to track only newly arrived files. Scales to millions of files.</div>
+  </div>
+  <div class="card">
+    <div class="card-title">Schema inference + evolution</div>
+    <div class="card-body">Auto Loader infers schema on the first batch and stores it in <code>schemaLocation</code>. On subsequent batches it detects schema changes and either evolves the schema (with <code>mergeSchema</code>) or quarantines unexpected files. No manual schema management needed.</div>
+  </div>
+  <div class="card">
+    <div class="card-title">Exactly-once file ingestion</div>
+    <div class="card-body">Auto Loader tracks which files have been processed in its own internal checkpoint. Even if the stream restarts, each file is ingested exactly once — no duplicates, no missed files.</div>
+  </div>
+
+  <div class="trap trap-warn"><b>schemaLocation is separate from checkpointLocation:</b> <code>schemaLocation</code> stores the inferred schema. <code>checkpointLocation</code> stores the streaming offset and commit log. Both are required. A common mistake is pointing them at the same directory — they must be different paths.</div>
+
+  <div class="trap trap-bad"><b>Exam trap:</b> Auto Loader is Databricks-specific. The <code>cloudFiles</code> format does not exist in open-source Spark. On the exam, if a question asks about ingesting new files incrementally from S3/ADLS on Databricks, Auto Loader is almost always the right answer.</div>
+</div>
+
+<!-- TRIGGERS -->
+<div id="tab-triggers" class="panel">
+  <h3>Triggers — how often does a micro-batch run?</h3>
+  <p>A trigger controls the cadence at which Spark checks for new data and processes a micro-batch. Different triggers trade latency against throughput.</p>
+
+  <table class="tbl">
+    <tr><th>Trigger</th><th>Syntax</th><th>Behaviour</th></tr>
+    <tr>
+      <td>Default (unspecified)</td>
+      <td>— omit trigger —</td>
+      <td>Next batch starts as soon as the previous one finishes. Maximum throughput, variable latency.</td>
+    </tr>
+    <tr>
+      <td>Fixed interval</td>
+      <td><code>trigger(processingTime="30 seconds")</code></td>
+      <td>Batch runs every 30s. If batch takes longer than 30s, next batch starts immediately after. Never runs more often than the interval.</td>
+    </tr>
+    <tr>
+      <td>Available now</td>
+      <td><code>trigger(availableNow=True)</code></td>
+      <td>Processes all available data in one or more batches, then stops. The modern replacement for Trigger.Once.</td>
+    </tr>
+    <tr>
+      <td>Once (deprecated)</td>
+      <td><code>trigger(once=True)</code></td>
+      <td>Processes all available data in a single batch, then stops. Deprecated in favour of availableNow.</td>
+    </tr>
+    <tr>
+      <td>Continuous</td>
+      <td><code>trigger(continuous="1 second")</code></td>
+      <td>Experimental. Millisecond latency. Only supports simple map/filter — no aggregations.</td>
+    </tr>
+  </table>
+
+  <pre><code>query = (stream_df.writeStream
+    .format("delta")
+    .outputMode("append")
+    .option("checkpointLocation", "/mnt/checkpoints/ev")
+    .trigger(processingTime="1 minute")
+    .start("/mnt/silver/ev_charges"))</code></pre>
+
+  <hr class="divider">
+  <h3>availableNow vs Once — know the difference</h3>
+  <div class="row2">
+    <div class="card">
+      <div class="card-title"><code>trigger(availableNow=True)</code> <span class="badge b-good">current</span></div>
+      <div class="card-body">Processes all pending data in multiple micro-batches (respects <code>maxFilesPerTrigger</code>), then terminates. Better for large backlogs — splits work into manageable chunks.</div>
+    </div>
+    <div class="card">
+      <div class="card-title"><code>trigger(once=True)</code> <span class="badge b-warn">deprecated</span></div>
+      <div class="card-body">Processes all pending data in a single batch, then terminates. Can create one massive batch for large backlogs. Still functional but avoid in new code.</div>
+    </div>
+  </div>
+
+  <div class="trap trap-warn"><b>Common use case for availableNow:</b> Running a streaming pipeline on a schedule (e.g. via Databricks Jobs) rather than continuously. Start the stream, process everything available, stop. Cheaper than running a continuous stream for near-batch workloads.</div>
+</div>
+
+<!-- OUTPUT MODES -->
+<div id="tab-output" class="panel">
+  <h3>Output modes — what gets written each micro-batch?</h3>
+  <p>Output mode controls which rows are written to the sink on each micro-batch. The choice depends on whether your query produces aggregations and what your sink supports.</p>
+
+  <div class="card">
+    <div class="card-title">Append <span class="badge b-good">most common</span></div>
+    <div class="card-body">Only newly added rows since the last trigger are written. No row is ever updated or deleted in the sink. Valid for: stateless queries (filter, map, select), streaming joins, and aggregations with watermarks where late data is fully handled. Default for Delta sinks.</div>
+  </div>
+  <div class="card">
+    <div class="card-title">Update</div>
+    <div class="card-body">Only rows that changed since the last trigger are written — both new rows and updated aggregation results. More efficient than Complete for large running aggregations. Not supported by all sinks (Delta supports it via MERGE semantics internally).</div>
+  </div>
+  <div class="card">
+    <div class="card-title">Complete</div>
+    <div class="card-body">The entire result table is rewritten on every trigger. Only valid for aggregations — Spark must maintain the full state to produce the complete result. Very expensive at scale; use only when you genuinely need the full aggregated result every batch.</div>
+  </div>
+
+  <hr class="divider">
+  <h3>Which mode is valid for which query type?</h3>
+  <table class="tbl">
+    <tr><th>Query type</th><th>Append</th><th>Update</th><th>Complete</th></tr>
+    <tr><td>Stateless (filter, select, map)</td><td>✓</td><td>✓</td><td>✗</td></tr>
+    <tr><td>Aggregation without watermark</td><td>✗</td><td>✓</td><td>✓</td></tr>
+    <tr><td>Aggregation with watermark</td><td>✓</td><td>✓</td><td>✓</td></tr>
+    <tr><td>Stream-static join</td><td>✓</td><td>✗</td><td>✗</td></tr>
+    <tr><td>Distinct / dedup</td><td>✓ (with watermark)</td><td>✗</td><td>✗</td></tr>
+  </table>
+
+  <div class="trap trap-bad"><b>Most-tested trap:</b> Using <code>outputMode("append")</code> on a streaming aggregation <em>without</em> a watermark throws an <code>AnalysisException</code> at query start. Without a watermark, Spark doesn't know when aggregation state is final — it can never safely append a result it might still update later. The fix is either add a watermark (Day 20) or switch to <code>update</code> mode.</div>
+
+  <div class="trap trap-warn"><b>Complete mode + Delta sink:</b> Complete mode rewrites the full result every batch. On a Delta table this means rewriting potentially millions of rows every minute. Almost always the wrong choice in production — use Update or Append with a watermark instead.</div>
+</div>
+
+<!-- ORACLE ANALOGY -->
+<div id="tab-oracle" class="panel">
+  <h3>Oracle / MSSQL analogy</h3>
+  <p>Structured Streaming is a new paradigm but everything maps to something you already know.</p>
+
+  <div class="card">
+    <div class="card-title">Unbounded table ↔ Oracle change table / CDC queue</div>
+    <div class="card-body">In Oracle CDC (LogMiner or GoldenGate), you consume a stream of change records from the redo log — the log keeps growing, you consume incrementally. Structured Streaming's unbounded table is the same idea: a source that keeps arriving, consumed in order, exactly once.</div>
+  </div>
+  <div class="card">
+    <div class="card-title">Checkpoint ↔ Oracle LogMiner SCN / Kafka offset</div>
+    <div class="card-body">Oracle LogMiner uses an SCN (System Change Number) to mark how far you've read in the redo log. Structured Streaming's checkpoint stores the equivalent: the offset into the source (file list position for Auto Loader, Kafka offset for Kafka). On restart, it resumes from the last committed offset.</div>
+  </div>
+  <div class="card">
+    <div class="card-title">Auto Loader ↔ Oracle External Table + directory watch</div>
+    <div class="card-body">In Oracle you might poll an external table directory for new CSV drops. Auto Loader does this natively with cloud notification events — no polling, no full directory scan, exactly-once ingestion. It's the production-grade version of a directory watch.</div>
+  </div>
+  <div class="card">
+    <div class="card-title">trigger(availableNow) ↔ scheduled SSIS package</div>
+    <div class="card-body">Running a streaming job with <code>availableNow=True</code> on a schedule is almost identical to a timed SSIS package that runs, processes what's available, and exits. The streaming machinery gives you exactly-once semantics and schema evolution for free.</div>
+  </div>
+  <div class="card">
+    <div class="card-title">outputMode("append") ↔ INSERT-only staging table</div>
+    <div class="card-body">An append-mode streaming sink is like a staging table that only ever gets INSERTs — no UPDATEs, no DELETEs. Update mode is like an UPSERT target. Complete mode is like TRUNCATE + full INSERT every run — almost always too expensive in production.</div>
+  </div>
+</div>
+
+<!-- QUIZ -->
+<div id="tab-quiz" class="panel">
+  <div id="quiz-area"></div>
+</div>
+</div>
+
+<script>
+function show(name) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  event.target.classList.add('active');
+}
+
+const rawQ = [
+  {
+    q: "A streaming query on a Delta source runs without a checkpointLocation. What happens on restart after a failure?",
+    correct: "Spark has no record of its last position and reprocesses data from the beginning, producing duplicates in the sink",
+    distractors: [
+      "Spark automatically infers the checkpoint from the Delta transaction log and resumes without data loss",
+      "The query raises an AnalysisException at startup, refusing to run without a checkpoint",
+      "Spark skips all previously seen offsets by comparing sink row counts to source row counts"
+    ],
+    explain: "The checkpoint directory is what gives Structured Streaming its exactly-once guarantee. It stores the offset log (how far into the source the query has read) and the commit log (what has been written). Without it, Spark has no bookmark and starts from the beginning of the source on every restart. The query runs fine — no error — but you get duplicate data in the sink. Always provide checkpointLocation in production."
+  },
+  {
+    q: "What is the key advantage of Auto Loader (cloudFiles) over plain readStream.format('json') on a cloud storage path?",
+    correct: "Auto Loader uses cloud notification events to track only newly arrived files, avoiding a full directory listing on every micro-batch — critical at millions-of-files scale",
+    distractors: [
+      "Auto Loader compresses files before ingestion, reducing the data volume that hits the Bronze table",
+      "Auto Loader skips schema inference entirely, making it faster than format-based readers",
+      "Auto Loader runs on the driver instead of executors, reducing cluster cost for file ingestion"
+    ],
+    explain: "Plain readStream on a cloud path must list the entire directory on every micro-batch to discover new files. At scale (millions of files) this listing becomes the bottleneck. Auto Loader integrates with cloud notification services (S3 Event Notifications, Azure Event Grid) so only newly arrived files trigger processing — no full listing needed. It also handles schema inference and evolution automatically, and tracks processed files in its own internal checkpoint for exactly-once ingestion."
+  },
+  {
+    q: "A streaming aggregation query uses outputMode('append') with no watermark. What happens when the query starts?",
+    correct: "Spark throws an AnalysisException — without a watermark it cannot determine when aggregation state is final, so it refuses to use append mode",
+    distractors: [
+      "The query starts successfully and writes partial aggregations every micro-batch, updating them in place",
+      "Spark silently switches to update mode and logs a deprecation warning in the driver log",
+      "The query starts but produces empty output every batch until a watermark is configured at runtime"
+    ],
+    explain: "Append mode means 'write a row only when it will never be updated again.' For an aggregation, Spark needs to know when a group's result is final before it can safely append it. That finality signal is provided by a watermark — once the event-time watermark passes a window boundary, results from that window are considered final and can be appended. Without a watermark, Spark has no such signal and refuses to start the query with an AnalysisException. Fix: add a watermark (covered in Day 20) or switch to update or complete mode."
+  },
+  {
+    q: "Your pipeline processes EV registration files dropped into S3 throughout the day. You want to run it on a schedule every hour, process all available files, then let the cluster terminate. Which trigger is correct?",
+    correct: "trigger(availableNow=True) — processes all pending files across multiple micro-batches respecting maxFilesPerTrigger, then terminates cleanly",
+    distractors: [
+      "trigger(processingTime='60 minutes') — runs the stream on a fixed one-hour interval continuously",
+      "trigger(continuous='1 hour') — processes files with millisecond latency in continuous mode",
+      "trigger(once=True) — the recommended modern approach for scheduled batch-style streaming"
+    ],
+    explain: "availableNow=True is the modern pattern for scheduled streaming jobs. It processes all data that has arrived since the last checkpoint run, spreads the work across multiple micro-batches (respecting maxFilesPerTrigger to avoid one massive batch), then stops — allowing the cluster to terminate. trigger(once=True) does the same but forces everything into a single batch, which can be problematic for large backlogs. processingTime runs continuously on a fixed interval — the cluster never terminates. continuous mode is experimental and only supports simple stateless operations, not file ingestion."
+  },
+  {
+    q: "Which output mode rewrites the entire aggregation result table on every micro-batch trigger?",
+    correct: "Complete mode — Spark maintains full aggregation state and rewrites all rows to the sink every batch",
+    distractors: [
+      "Update mode — Spark rewrites the full table but only marks changed rows with an update timestamp",
+      "Append mode — all rows including previously written ones are re-emitted every batch",
+      "Overwrite mode — a special streaming mode that truncates and replaces the sink on each trigger"
+    ],
+    explain: "Complete mode instructs Spark to output the full result of the streaming aggregation every time a micro-batch runs — not just the changed rows. Spark must therefore maintain the complete aggregation state in memory. For a running count of EV registrations by county, Complete mode would rewrite every county's count every minute even if only one county had new data. This makes it very expensive for large result sets. In practice, Update mode (write only changed rows) or Append mode with a watermark (write only finalised window results) are almost always better choices."
+  },
+  {
+    q: "Two streaming queries share the same checkpointLocation directory. What is the consequence?",
+    correct: "Both queries corrupt each other's offset and commit logs, causing incorrect resumption offsets, duplicate processing, or data loss",
+    distractors: [
+      "Spark detects the conflict and assigns sub-directories automatically to keep the logs separate",
+      "The second query to start raises a FileLockException and refuses to run until the first releases the directory",
+      "Both queries work correctly as long as they read from different source paths"
+    ],
+    explain: "Each streaming query writes its own offset log and commit log to its checkpoint directory. The offset log tracks how far into the source the query has read; the commit log tracks what has been written to the sink. If two queries share the same directory, their logs overwrite each other. Query A might read Query B's offsets and resume from the wrong position — causing it to reprocess data, skip data, or corrupt the sink. Always use a unique checkpoint path per streaming query."
+  },
+  {
+    q: "Auto Loader is configured with a schemaLocation. What does schemaLocation store, and how is it different from checkpointLocation?",
+    correct: "schemaLocation stores the inferred schema (column names and types) so Auto Loader can detect schema evolution; checkpointLocation stores streaming offsets and commit logs for fault tolerance — they must be different paths",
+    distractors: [
+      "schemaLocation and checkpointLocation store identical data — using the same path for both is recommended to simplify configuration",
+      "schemaLocation stores the Delta table schema for the Bronze target; checkpointLocation stores the source file manifest",
+      "schemaLocation is only used on the first run and is ignored on subsequent batches once the schema is written to the Delta log"
+    ],
+    explain: "These are two completely separate concerns. checkpointLocation is the standard Structured Streaming mechanism — it stores the offset log (which files/Kafka offsets have been read) and commit log (what has been written) to guarantee exactly-once resumption. schemaLocation is specific to Auto Loader — it stores the inferred schema from the first batch so that subsequent batches can detect schema changes (new columns, type changes) and either merge them in or quarantine the new files. They must be different directories because their file formats and update patterns are incompatible."
+  },
+  {
+    q: "A stateless streaming query (filter + select, no aggregation) writes to a Delta table. Which output modes are valid?",
+    correct: "Append and Update are both valid for stateless queries — Complete is not, because Complete requires aggregation state to produce a meaningful full result",
+    distractors: [
+      "Only Append is valid — Update requires at least one groupBy to define which rows are being updated",
+      "All three modes are valid for stateless queries — the choice only affects performance, not correctness",
+      "Only Complete is valid for stateless queries — Append and Update require watermarks to ensure ordering"
+    ],
+    explain: "For stateless operations (filter, select, map — no groupBy or aggregation), both Append and Update are valid output modes. Append writes only new rows each batch, which is correct because stateless queries never update previously written rows. Update also works and behaves identically to Append for stateless queries since there is no state to update. Complete mode is invalid for stateless queries — it requires Spark to maintain a full result table to rewrite each batch, which only makes sense for aggregations. Applying Complete to a stateless query would require Spark to buffer the entire unbounded stream in memory."
+  }
+];
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+// shuffle and balance: pad short options to be visually similar length
+const questions = rawQ.map(q => {
+  const opts = shuffle([q.correct, ...q.distractors]);
+  return { q: q.q, opts, correct: opts.indexOf(q.correct), explain: q.explain };
+});
+
+let current = 0, score = 0, answered = false;
+
+function renderQ() {
+  const q = questions[current];
+  document.getElementById('quiz-area').innerHTML = `
+    <div class="q-progress">${current + 1} of ${questions.length}</div>
+    <div class="q-num">QUESTION ${current + 1}</div>
+    <div class="q-text">${q.q}</div>
+    <div class="q-options">
+      ${q.opts.map((o,i) => `<button class="q-opt" id="opt${i}" onclick="answer(${i})">${o}</button>`).join('')}
+    </div>
+    <div class="q-explain" id="explain">${q.explain}</div>
+    <button class="q-next" id="next-btn" onclick="nextQ()">Next →</button>
+  `;
+  answered = false;
+}
+
+function answer(i) {
+  if (answered) return;
+  answered = true;
+  const q = questions[current];
+  document.querySelectorAll('.q-opt').forEach(o => o.disabled = true);
+  if (i === q.correct) { document.getElementById('opt'+i).classList.add('correct'); score++; }
+  else { document.getElementById('opt'+i).classList.add('wrong'); document.getElementById('opt'+q.correct).classList.add('reveal'); }
+  document.getElementById('explain').classList.add('show');
+  document.getElementById('next-btn').classList.add('show');
+}
+
+function nextQ() {
+  current++;
+  if (current >= questions.length) {
+    const pct = Math.round(score / questions.length * 100);
+    document.getElementById('quiz-area').innerHTML = `
+      <div class="q-done">
+        <div class="q-done-score">${score}/${questions.length}</div>
+        <div class="q-done-label">${pct >= 87 ? 'Solid — Day 19 locked in' : pct >= 62 ? 'Review output modes and checkpoint tabs' : 'Revisit theory, triggers, and output modes before Day 20'}</div>
+        <button class="q-restart" onclick="restart()">Restart</button>
+      </div>`;
+  } else { renderQ(); }
+}
+
+function restart() { current = 0; score = 0; renderQ(); }
+renderQ();
+</script>

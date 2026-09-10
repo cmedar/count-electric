@@ -1,0 +1,341 @@
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+.w { font-family: var(--font-sans); padding: 1rem 0; }
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 1.5rem; }
+.tab { padding: 6px 13px; border-radius: var(--radius); border: 0.5px solid var(--border-strong); font-size: 13px; cursor: pointer; background: transparent; color: var(--text-secondary); font-family: var(--font-sans); }
+.tab.active { background: var(--surface-1); color: var(--text-primary); font-weight: 500; }
+.panel { display: none; } .panel.active { display: block; }
+h3 { font-size: 15px; font-weight: 500; color: var(--text-primary); margin: 1.25rem 0 0.6rem; }
+h3:first-child { margin-top: 0; }
+p { font-size: 13px; color: var(--text-secondary); line-height: 1.7; margin-bottom: 0.6rem; }
+code { font-family: var(--font-mono); font-size: 12px; background: var(--surface-1); padding: 1px 5px; border-radius: 4px; color: var(--text-primary); }
+pre { background: var(--surface-1); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 0.9rem; margin: 0.6rem 0; overflow-x: auto; }
+pre code { background: none; padding: 0; font-size: 11.5px; line-height: 1.7; }
+.divider { border: none; border-top: 0.5px solid var(--border); margin: 1rem 0; }
+.card { background: var(--surface-1); border: 0.5px solid var(--border); border-radius: 12px; padding: 0.85rem 1rem; margin-bottom: 0.75rem; }
+.card-title { font-size: 13px; font-weight: 500; color: var(--text-primary); margin-bottom: 4px; }
+.card-body { font-size: 12.5px; color: var(--text-secondary); line-height: 1.65; }
+.badge { display: inline-block; font-size: 11px; padding: 2px 7px; border-radius: var(--radius); font-weight: 500; margin-left: 6px; vertical-align: middle; }
+.b-warn { background: var(--bg-warning); color: var(--text-warning); }
+.b-bad { background: var(--bg-danger); color: var(--text-danger); }
+.b-good { background: var(--bg-success); color: var(--text-success); }
+.b-info { background: var(--bg-accent); color: var(--text-accent); }
+.trap { padding: 0.65rem 0.9rem; margin-bottom: 0.6rem; font-size: 13px; line-height: 1.65; border-left: 3px solid; }
+.trap-bad { background: var(--bg-danger); color: var(--text-danger); border-color: var(--border-danger); }
+.trap-warn { background: var(--bg-warning); color: var(--text-warning); border-color: var(--border-warning); }
+.trap-good { background: var(--bg-success); color: var(--text-success); border-color: var(--border-success); }
+.trap b { font-weight: 500; }
+
+.q-progress { font-size: 12px; color: var(--text-muted); margin-bottom: 1rem; }
+.q-num { font-size: 11px; font-weight: 500; color: var(--text-secondary); letter-spacing: 0.04em; margin-bottom: 0.5rem; }
+.q-text { font-size: 14px; font-weight: 500; color: var(--text-primary); line-height: 1.6; margin-bottom: 1rem; }
+.q-options { display: flex; flex-direction: column; gap: 8px; margin-bottom: 1rem; }
+.q-opt { padding: 10px 14px; border: 0.5px solid var(--border-strong); border-radius: var(--radius); font-size: 13px; cursor: pointer; background: transparent; color: var(--text-primary); text-align: left; font-family: var(--font-sans); line-height: 1.5; }
+.q-opt:hover:not(:disabled) { background: var(--surface-1); }
+.q-opt.correct { background: var(--bg-success); border-color: var(--border-success); color: var(--text-success); }
+.q-opt.wrong { background: var(--bg-danger); border-color: var(--border-danger); color: var(--text-danger); }
+.q-opt.reveal { background: var(--bg-success); border-color: var(--border-success); color: var(--text-success); }
+.q-explain { background: var(--surface-1); border-radius: var(--radius); padding: 0.75rem 1rem; font-size: 13px; color: var(--text-secondary); line-height: 1.65; margin-bottom: 1rem; border-left: 3px solid var(--border-success); display: none; }
+.q-explain.show { display: block; }
+.q-next { padding: 8px 20px; border-radius: var(--radius); border: 0.5px solid var(--border-strong); background: transparent; font-size: 13px; cursor: pointer; color: var(--text-primary); font-family: var(--font-sans); display: none; }
+.q-next.show { display: inline-block; }
+.q-done { text-align: center; padding: 2rem 0; }
+.q-done-score { font-size: 28px; font-weight: 500; color: var(--text-primary); }
+.q-done-label { font-size: 14px; color: var(--text-secondary); margin: 0.5rem 0 1rem; }
+.q-restart { padding: 8px 20px; border-radius: var(--radius); border: 0.5px solid var(--border-strong); background: transparent; font-size: 13px; cursor: pointer; color: var(--text-primary); font-family: var(--font-sans); }
+</style>
+
+<div class="w">
+<div class="tabs">
+  <button class="tab active" onclick="show('gaps')">Gaps found</button>
+  <button class="tab" onclick="show('schema')">Explicit schema</button>
+  <button class="tab" onclick="show('autoloader')">Auto Loader absent</button>
+  <button class="tab" onclick="show('progress')">lastProgress</button>
+  <button class="tab" onclick="show('quiz')">Gap quiz</button>
+</div>
+
+<div id="tab-gaps" class="panel active">
+  <h3>Notebook validation — Day 19</h3>
+  <p>Very solid notebook. Correct mental model, good coverage of output modes and triggers, checkpoint explanation is accurate, and the <code>rate</code> source + <code>lastProgress</code> inspection are good additions not in the widget. Three gaps to close.</p>
+
+  <div class="card">
+    <div class="card-title">Explicit schema requirement mentioned but not explained <span class="badge b-warn">exam trap</span></div>
+    <div class="card-body">The checklist mentions "streaming requires explicit schema (no inference)" and cell d19-06 uses one — but the notebook never explains <em>why</em> schema inference is disabled for streaming sources, or what happens if you omit it. The exam tests this specifically: schema inference requires reading data to determine types, which is incompatible with a continuously arriving stream that hasn't fully arrived yet.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Auto Loader entirely absent <span class="badge b-bad">exam topic</span></div>
+    <div class="card-body">The widget covered Auto Loader as the standard Bronze ingestion pattern on Databricks. Your notebook uses plain <code>readStream.json()</code> — perfectly valid for learning, but the exam will test <code>cloudFiles</code> format, <code>schemaLocation</code> vs <code>checkpointLocation</code>, and why Auto Loader beats plain file streaming at scale. No code or mention of it in the notebook.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><code>lastProgress</code> shown but not interpreted <span class="badge b-info">good addition</span></div>
+    <div class="card-body">Cell d19-16 prints <code>query2.lastProgress</code> as raw JSON — a genuinely useful addition to the widget. But the notebook doesn't explain what the key fields mean. The exam can ask about <code>numInputRows</code>, <code>processedRowsPerSecond</code>, <code>inputRowsPerSecond</code>, and <code>sources[].endOffset</code> in a diagnostic scenario. The <code>lastProgress</code> tab closes this.</div>
+  </div>
+</div>
+
+<div id="tab-schema" class="panel">
+  <h3>Why streaming requires an explicit schema</h3>
+  <p>Your notebook declares a schema correctly in cell d19-05 but never explains why it's required. Here's the full story.</p>
+
+  <div class="trap trap-bad"><b>Schema inference is disabled for streaming sources.</b> If you try <code>spark.readStream.json(path)</code> without a schema, Spark throws: <code>AnalysisException: Schema must be specified when creating a streaming source for FileFormat</code>.</div>
+
+  <p>The reason is fundamental to how streaming works:</p>
+
+  <div class="card">
+    <div class="card-title">Batch schema inference reads the data first</div>
+    <div class="card-body">In batch mode, <code>spark.read.json(path)</code> scans a sample of the files to infer column names and types before the query runs. That scan is a blocking operation on a fixed, complete dataset.</div>
+  </div>
+  <div class="card">
+    <div class="card-title">Streaming data hasn't fully arrived yet</div>
+    <div class="card-body">A streaming source is unbounded — new files keep arriving. Spark cannot scan "a sample of the stream" to infer types because the stream has no end. The schema must be declared upfront so Spark knows how to parse every file, including ones that haven't arrived yet.</div>
+  </div>
+  <div class="card">
+    <div class="card-title">Auto Loader is the exception</div>
+    <div class="card-body">Auto Loader (<code>cloudFiles</code>) can infer schema from the first batch and store it in <code>schemaLocation</code>. It then uses that stored schema for all subsequent batches. This is why <code>schemaLocation</code> exists — it's the answer to "how do we get schema inference in streaming?" without violating the rule above.</div>
+  </div>
+
+  <hr class="divider">
+  <h3>What to add to your notebook</h3>
+  <pre><code># Why schema is required — add this comment above your schema declaration:
+
+# Schema inference reads a sample of the data before the query runs.
+# Streaming sources are unbounded — no complete sample exists yet.
+# Schema must be declared explicitly so Spark can parse every future file.
+# Exception: Auto Loader (cloudFiles) stores inferred schema in schemaLocation.
+
+order_schema = StructType([
+    StructField("order_id",   StringType(),  True),
+    StructField("amount",     IntegerType(), True),
+    StructField("event_time", TimestampType(), True),
+])</code></pre>
+
+  <div class="trap trap-warn"><b>Schema mismatch at runtime:</b> If a new file arrives with a column the declared schema doesn't include, that column is silently dropped. If a file has a type that can't be cast to the declared type, the row is set to null. Auto Loader handles this with <code>mergeSchema</code> and file quarantining — another reason to use it in production.</div>
+</div>
+
+<div id="tab-autoloader" class="panel">
+  <h3>Auto Loader — the gap your notebook has</h3>
+  <p>Your notebook uses plain <code>readStream.json()</code> which is fine for local testing. Production Databricks pipelines and the exam expect <code>cloudFiles</code>. Here's the production equivalent of what you wrote.</p>
+
+  <pre><code># Your notebook (local testing — valid):
+stream_df = spark.readStream \
+    .schema(order_schema) \
+    .option("maxFilesPerTrigger", 1) \
+    .json(SOURCE_DIR)
+
+# Production equivalent with Auto Loader:
+stream_df = (spark.readStream
+    .format("cloudFiles")
+    .option("cloudFiles.format", "json")
+    .option("cloudFiles.schemaLocation", "/mnt/schemas/ev_registrations")
+    .option("cloudFiles.maxFilesPerTrigger", 1)
+    .load("/mnt/landing/ev_registrations/"))</code></pre>
+
+  <hr class="divider">
+  <h3>The three things Auto Loader adds that plain readStream doesn't have</h3>
+
+  <div class="card">
+    <div class="card-title">1. Cloud notification tracking <span class="badge b-good">scalability</span></div>
+    <div class="card-body">Plain <code>readStream</code> on a cloud path lists the entire directory every micro-batch to find new files. At millions of files this becomes the bottleneck. Auto Loader subscribes to S3 Event Notifications or Azure Event Grid — only newly arrived files trigger a micro-batch. No directory scan.</div>
+  </div>
+  <div class="card">
+    <div class="card-title">2. Schema inference + evolution <span class="badge b-good">production</span></div>
+    <div class="card-body">Auto Loader infers schema from the first batch and writes it to <code>schemaLocation</code>. On subsequent batches it detects new columns and either merges them (with <code>mergeSchema=true</code>) or quarantines the file. No manual schema maintenance as sources evolve.</div>
+  </div>
+  <div class="card">
+    <div class="card-title">3. Exactly-once file tracking <span class="badge b-good">correctness</span></div>
+    <div class="card-body">Auto Loader maintains its own internal file manifest. Even if the stream restarts, each file is processed exactly once — no duplicates from re-listing, no missed files from notification gaps.</div>
+  </div>
+
+  <div class="trap trap-bad"><b>schemaLocation ≠ checkpointLocation — must be different paths:</b> <code>schemaLocation</code> stores column names and types. <code>checkpointLocation</code> stores streaming offsets and commit logs. They write incompatible file formats to the same directory structure. Always use separate paths.</div>
+
+  <pre><code>(bronze_stream.writeStream
+    .format("delta")
+    .outputMode("append")
+    .option("checkpointLocation", "/mnt/checkpoints/bronze_ev")   # offset + commit log
+    .option("mergeSchema", "true")
+    .start("/mnt/bronze/ev_registrations"))</code></pre>
+
+  <div class="trap trap-warn"><b>Exam signal:</b> Any question about incrementally ingesting new files from cloud storage on Databricks → Auto Loader is the answer. Any question about why you need <code>schemaLocation</code> separately from <code>checkpointLocation</code> → they store different things and corrupt each other if shared.</div>
+</div>
+
+<div id="tab-progress" class="panel">
+  <h3><code>lastProgress</code> — interpreting what your notebook prints</h3>
+  <p>Cell d19-16 prints the raw JSON. Here's what the key fields actually mean and how the exam uses them.</p>
+
+  <pre><code>{
+  "id": "abc123",
+  "runId": "def456",
+  "name": null,
+  "timestamp": "2026-09-07T10:00:00.000Z",
+  "batchId": 3,
+  "numInputRows": 1500,
+  "inputRowsPerSecond": 750.0,
+  "processedRowsPerSecond": 1200.0,
+  "durationMs": { "triggerExecution": 1250, "getBatch": 80 },
+  "sources": [{
+    "description": "FileStreamSource[/mnt/landing/ev]",
+    "startOffset": { "logOffset": 2 },
+    "endOffset":   { "logOffset": 3 },
+    "numInputRows": 1500,
+    "inputRowsPerSecond": 750.0
+  }],
+  "sink": { "description": "DeltaSink[/mnt/silver/ev]" }
+}</code></pre>
+
+  <div class="card">
+    <div class="card-title"><code>numInputRows</code></div>
+    <div class="card-body">How many rows were processed in this micro-batch. If this is 0 consistently, no new data is arriving — check the source.</div>
+  </div>
+  <div class="card">
+    <div class="card-title"><code>inputRowsPerSecond</code> vs <code>processedRowsPerSecond</code></div>
+    <div class="card-body"><code>inputRowsPerSecond</code> = how fast data is arriving from the source. <code>processedRowsPerSecond</code> = how fast Spark is consuming it. If input > processed, the stream is falling behind — your micro-batch is slower than the arrival rate. This is the streaming equivalent of a Kafka consumer lag.</div>
+  </div>
+  <div class="card">
+    <div class="card-title"><code>batchId</code></div>
+    <div class="card-body">Monotonically increasing batch counter. Matches the commit log entries in <code>checkpointLocation</code>. If you restart a stream and batchId starts at 0, the checkpoint was either lost or not set.</div>
+  </div>
+  <div class="card">
+    <div class="card-title"><code>sources[].endOffset</code></div>
+    <div class="card-body">The offset at which this batch stopped reading. On restart, Spark reads the last committed offset from the checkpoint and resumes from there. This is the bookmark.</div>
+  </div>
+
+  <div class="trap trap-warn"><b>Exam scenario:</b> A streaming job was restarted and <code>batchId</code> reset to 0. What happened? Either <code>checkpointLocation</code> was not set, the checkpoint directory was deleted, or a different checkpoint path was used after restart. Without the checkpoint, Spark treats the stream as brand new.</div>
+
+  <div class="trap trap-good"><b>How to monitor in production:</b> <code>query.lastProgress</code> is also exposed via the Spark UI Structured Streaming tab — the same fields appear as a visual dashboard. <code>query.status</code> gives the current micro-batch state (<code>isDataAvailable</code>, <code>isTriggerActive</code>).</div>
+</div>
+
+<div id="tab-quiz" class="panel">
+  <div id="quiz-area"></div>
+</div>
+</div>
+
+<script>
+function show(name) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  event.target.classList.add('active');
+}
+
+const rawQ = [
+  {
+    q: "Your notebook uses spark.readStream.json(path) without a schema. What error does Spark raise at query start?",
+    correct: "AnalysisException: Schema must be specified when creating a streaming source for FileFormat — inference requires scanning a complete dataset, which an unbounded stream cannot provide",
+    distractors: [
+      "StreamingQueryException: Schema inference timed out waiting for the first file to arrive at the source path",
+      "No error — Spark infers the schema from the first micro-batch and applies it to all subsequent batches automatically",
+      "IllegalArgumentException: readStream does not support JSON format — use cloudFiles or Kafka sources instead"
+    ],
+    explain: "Schema inference in batch mode works by scanning a sample of a complete, fixed dataset before the query runs. A streaming source is unbounded — there is no complete dataset to scan, and new files with potentially different structures keep arriving. Spark therefore refuses to infer schema for streaming file sources and throws an AnalysisException. The fix is to declare the schema explicitly with StructType, or use Auto Loader which stores an inferred schema in schemaLocation after the first batch."
+  },
+  {
+    q: "After restarting a streaming query, you notice batchId starts at 0 again and rows that were already in the sink are being written a second time. What is the root cause?",
+    correct: "The checkpoint was not found — either checkpointLocation was not set, the directory was deleted, or a different path was used after restart, so Spark treated the stream as brand new",
+    distractors: [
+      "trigger(availableNow=True) always resets batchId to 0 on each run by design — this is expected behaviour",
+      "The Delta sink's transaction log conflicted with the checkpoint, forcing Spark to reset its offset tracking",
+      "update output mode was used — it always replays from the beginning to recompute changed rows correctly"
+    ],
+    explain: "batchId is a monotonically increasing counter stored in the checkpoint's commit log. If batchId resets to 0, Spark found no existing checkpoint and started the stream from scratch — reprocessing all available source data from the beginning. This causes duplicate rows in the sink. The three common causes are: checkpointLocation was never set, the checkpoint directory was accidentally deleted, or the path was changed between runs. Always use a stable, persistent path for checkpoints in production."
+  },
+  {
+    q: "In lastProgress, inputRowsPerSecond is 5000 and processedRowsPerSecond is 800. What does this indicate?",
+    correct: "The stream is falling behind — data is arriving faster than Spark can process it, equivalent to a growing consumer lag in Kafka",
+    distractors: [
+      "The stream is healthy — processedRowsPerSecond is always lower because it excludes filtered-out rows",
+      "The trigger interval is too short — Spark is batching rows across multiple triggers before processing",
+      "The sink is throttling writes — the source is fine but the Delta table OPTIMIZE is blocking commits"
+    ],
+    explain: "inputRowsPerSecond measures how fast rows arrive from the source. processedRowsPerSecond measures how fast Spark finishes processing and commits each micro-batch. When input significantly exceeds processed, the stream is accumulating a backlog — each micro-batch takes longer than the interval at which new data arrives. Left unaddressed, this backlog grows unboundedly. Fixes include increasing executor resources, reducing per-row processing cost (replace UDFs with built-ins), increasing the trigger interval to process larger batches, or scaling the cluster horizontally."
+  },
+  {
+    q: "Why must schemaLocation and checkpointLocation be different paths in an Auto Loader configuration?",
+    correct: "They store different things in incompatible formats — schemaLocation holds inferred column types, checkpointLocation holds streaming offsets and commit logs — mixing them corrupts both",
+    distractors: [
+      "They can share the same path as long as they use different subdirectory names within it",
+      "schemaLocation is only written once on first run and is safe to merge with the checkpoint after that",
+      "Databricks enforces different paths as a billing requirement — each location is metered separately"
+    ],
+    explain: "schemaLocation is specific to Auto Loader — it stores the inferred schema (column names and types) discovered from the first batch, so that subsequent batches can detect schema evolution. checkpointLocation is the standard Structured Streaming mechanism — it stores the offset log (which files have been read) and commit log (which batches have completed). Both write their own file structures to their assigned directories. Pointing them at the same path causes one to overwrite the other's metadata, leading to schema loss or incorrect offset resumption — both silent correctness bugs."
+  },
+  {
+    q: "A streaming query reads from a file source. A new file arrives whose JSON contains a column not in the declared schema. What happens?",
+    correct: "The extra column is silently dropped — only columns matching the declared schema are parsed; unrecognised columns are ignored without error",
+    distractors: [
+      "The query fails with a schema mismatch exception and stops until the schema is updated",
+      "Spark automatically widens the schema to include the new column and continues processing",
+      "The entire file is skipped and quarantined, and a warning is written to the checkpoint log"
+    ],
+    explain: "When a streaming file source has an explicit schema declared, Spark uses it to parse every incoming file regardless of what the file actually contains. Extra columns not in the schema are silently dropped. Columns in the schema but absent from the file are set to null. No error is raised — the data loss is silent, which is why schema governance matters in production. Auto Loader handles this more gracefully: with mergeSchema=true it can detect new columns and widen the schema, or quarantine files with unexpected structures rather than silently dropping columns."
+  },
+  {
+    q: "What is the practical difference between trigger(once=True) and trigger(availableNow=True) when a large backlog of files has accumulated?",
+    correct: "once=True forces all backlog into a single massive batch; availableNow=True spreads it across multiple micro-batches respecting maxFilesPerTrigger, avoiding executor OOM on large backlogs",
+    distractors: [
+      "They are functionally identical — availableNow is just the newer name for the same behaviour",
+      "once=True is faster because it skips the checkpoint between batches; availableNow checkpoints after every micro-batch",
+      "availableNow=True runs continuously until manually stopped; once=True terminates after the first batch only"
+    ],
+    explain: "Both triggers process all available data and then terminate — that much is the same. The key difference is how they handle a large backlog. trigger(once=True) reads everything available into a single micro-batch, which can cause executor OOM or very long batch times when the backlog is large. trigger(availableNow=True) respects maxFilesPerTrigger and processes the backlog across multiple manageable micro-batches before terminating. This makes availableNow safer and more predictable for scheduled streaming jobs, which is why it replaced once=True as the recommended pattern."
+  }
+];
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+const questions = rawQ.map(q => {
+  const opts = shuffle([q.correct, ...q.distractors]);
+  return { q: q.q, opts, correct: opts.indexOf(q.correct), explain: q.explain };
+});
+
+let current = 0, score = 0, answered = false;
+
+function renderQ() {
+  const q = questions[current];
+  document.getElementById('quiz-area').innerHTML = `
+    <div class="q-progress">${current + 1} of ${questions.length}</div>
+    <div class="q-num">QUESTION ${current + 1}</div>
+    <div class="q-text">${q.q}</div>
+    <div class="q-options">
+      ${q.opts.map((o,i) => `<button class="q-opt" id="opt${i}" onclick="answer(${i})">${o}</button>`).join('')}
+    </div>
+    <div class="q-explain" id="explain">${q.explain}</div>
+    <button class="q-next" id="next-btn" onclick="nextQ()">Next →</button>
+  `;
+  answered = false;
+}
+
+function answer(i) {
+  if (answered) return;
+  answered = true;
+  const q = questions[current];
+  document.querySelectorAll('.q-opt').forEach(o => o.disabled = true);
+  if (i === q.correct) { document.getElementById('opt'+i).classList.add('correct'); score++; }
+  else { document.getElementById('opt'+i).classList.add('wrong'); document.getElementById('opt'+q.correct).classList.add('reveal'); }
+  document.getElementById('explain').classList.add('show');
+  document.getElementById('next-btn').classList.add('show');
+}
+
+function nextQ() {
+  current++;
+  if (current >= questions.length) {
+    const pct = Math.round(score / questions.length * 100);
+    document.getElementById('quiz-area').innerHTML = `
+      <div class="q-done">
+        <div class="q-done-score">${score}/${questions.length}</div>
+        <div class="q-done-label">${pct >= 83 ? 'Gaps closed — Day 19 complete' : pct >= 66 ? 'Review the Auto Loader and schema tabs' : 'Revisit all gap tabs before Day 20'}</div>
+        <button class="q-restart" onclick="restart()">Restart</button>
+      </div>`;
+  } else { renderQ(); }
+}
+
+function restart() { current = 0; score = 0; renderQ(); }
+renderQ();
+</script>

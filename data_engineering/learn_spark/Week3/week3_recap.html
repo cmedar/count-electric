@@ -1303,6 +1303,7 @@ psdf = psdf.<span class="fn">set_index</span>(<span class="str">"registration_id
     <a href="#stream-modes">Output modes</a>
     <a href="#stream-triggers">Triggers</a>
     <a href="#stream-checkpoint">checkpointLocation</a>
+    <a href="#stream-guarantees">At-least-once vs exactly-once</a>
     <a href="#stream-progress">Monitoring (lastProgress)</a>
     <a href="#stream-sinks">Sinks</a>
   </div>
@@ -1360,7 +1361,7 @@ bronze_stream = (spark.readStream
     </div>
     <div class="card accent">
       <div class="card-title">Schema inference + evolution</div>
-      <div class="card-body">Infers schema from the first batch and stores it in <code>schemaLocation</code>. Detects new columns on later batches and either merges them (<code>mergeSchema=true</code>) or quarantines the file.</div>
+      <div class="card-body">Infers schema from the first batch and stores it in <code>schemaLocation</code>. Detects new columns on later batches and reacts according to <code>cloudFiles.schemaEvolutionMode</code>.</div>
     </div>
     <div class="card green">
       <div class="card-title">Exactly-once file tracking</div>
@@ -1368,8 +1369,26 @@ bronze_stream = (spark.readStream
     </div>
   </div>
 
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>schemaEvolutionMode</th><th>On a new column</th><th>Use when</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>addNewColumns</code></td><td>Writes a new schema version, stops the stream with <code>UnknownFieldException</code>, continues after restart</td><td>Default. Pair with a job that retries</td></tr>
+        <tr><td><code>rescue</code></td><td>Schema stays fixed; unexpected data goes into the <code>_rescued_data</code> column</td><td>Bronze must never stop and never lose data</td></tr>
+        <tr><td><code>failOnNewColumns</code></td><td>Stops until the schema is updated manually</td><td>Strict contracts</td></tr>
+        <tr><td><code>none</code></td><td>Ignores new columns silently — the data is dropped</td><td>Rarely</td></tr>
+      </tbody>
+    </table>
+  </div>
+
   <div class="callout warn">
-    <strong>schemaLocation &#8800; checkpointLocation:</strong> <code>schemaLocation</code> stores inferred column names/types; <code>checkpointLocation</code> stores streaming offsets and the commit log. They write incompatible file formats — always use separate paths. Any exam question about incrementally ingesting new cloud files on Databricks &#8594; Auto Loader is the answer; <code>cloudFiles</code> does not exist in open-source Spark.
+    <strong>schemaLocation &#8800; checkpointLocation:</strong> <code>schemaLocation</code> stores inferred column names/types, versioned under <code>_schemas/</code>; <code>checkpointLocation</code> stores streaming offsets and the commit log. They write incompatible file formats — always use separate paths. Any exam question about incrementally ingesting new cloud files on Databricks &#8594; Auto Loader is the answer; <code>cloudFiles</code> does not exist in open-source Spark.
+  </div>
+
+  <div class="callout warn">
+    <strong>Correction — Auto Loader does not evolve schema via <code>mergeSchema</code>:</strong> Auto Loader's own schema-evolution mechanism is <code>cloudFiles.schemaEvolutionMode</code>, shown above. <code>mergeSchema=true</code> on the <code>writeStream</code> call above is a separate, unrelated option — it tells the <strong>target Delta table</strong> to accept columns it hasn't seen before when the incoming DataFrame already has them. Mixing the two up is an easy exam trap: schema detection happens on the source side (Auto Loader); schema acceptance happens on the sink side (Delta's <code>mergeSchema</code>).
   </div>
 
   <h3 id="stream-modes">Output Modes</h3>
@@ -1450,23 +1469,61 @@ bronze_stream = (spark.readStream
 
   <h3 id="stream-checkpoint">checkpointLocation</h3>
   <div class="callout info">
-    <strong>checkpointLocation is mandatory for fault tolerance.</strong> Without it, a restart replays the entire stream from the beginning (or fails).
+    <strong>checkpointLocation is mandatory for fault tolerance.</strong> Without it, the engine has no bookmark on restart, so it falls back to the source's own default starting position — a file source typically starts from the earliest available data (duplicates), while Kafka defaults to the <em>latest</em> offsets for a new query (silently skipped, not reprocessed data). What happens on restart depends on the source, not a universal "from the beginning" rule.
   </div>
 
-  <p>The checkpoint directory contains three things:</p>
+  <p>The checkpoint directory contains three things — one per query, never shared:</p>
   <div class="card-grid">
     <div class="card blue">
-      <div class="card-title">offsets/</div>
-      <div class="card-body">Source offset log — tracks which data has been read. Guarantees no data is re-read or skipped on restart.</div>
+      <div class="card-title">offsets/ — the plan</div>
+      <div class="card-body">One file per micro-batch, written <em>before</em> processing starts. Each entry is a pointer (start/end of the range), never the data itself. Batch <em>n</em>'s start is batch <em>n-1</em>'s end.</div>
     </div>
     <div class="card accent">
       <div class="card-title">state/</div>
-      <div class="card-body">Aggregation state (window counts, watermark values). Allows stateful queries to resume correctly after failure.</div>
+      <div class="card-body">Aggregation state (window counts, watermark values). Allows stateful queries to resume correctly after failure — see Day 20.</div>
     </div>
     <div class="card green">
-      <div class="card-title">commits/</div>
-      <div class="card-body">Commit log — records which micro-batches have been fully processed and written to the sink.</div>
+      <div class="card-title">commits/ — the done record</div>
+      <div class="card-body">One file per micro-batch, written <em>after</em> the sink write succeeds. A batch is complete only once its number is in both <code>offsets/</code> and <code>commits/</code>.</div>
     </div>
+  </div>
+
+  <pre><code>checkpoint/
+  metadata        &#8592; query ID, set once
+  offsets/        &#8592; the offsets LOG (the plan)
+    0             &#8592; batch 0 plan
+    1             &#8592; batch 1 plan
+    2             &#8592; batch 2 plan
+  commits/        &#8592; the commit LOG (the done record)
+    0             &#8592; batch 0 done
+    1             &#8592; batch 1 done
+                    (no 2 yet &#8594; batch 2 gets REPLAYED on restart)
+  state/          &#8592; only for stateful queries (Day 20)
+  sources/        &#8592; Auto Loader's list of processed files</code></pre>
+
+  <div class="callout">
+    <strong>Replay:</strong> an offsets entry with no matching commit means the batch started but never finished. The engine reruns it with the <em>same</em> planned range from <code>offsets/</code> — never a newly computed one, since the plan was already written before any work happened.
+  </div>
+
+  <h3 id="stream-guarantees">At-least-once vs. exactly-once</h3>
+  <p>The engine alone guarantees <strong>at-least-once</strong>: no row is lost, but a crash after the sink write and before the commit log entry causes a replay, so the batch can be written twice.</p>
+  <pre><code>Batch 1:
+  1. offsets/1: "orders #4, #5"    &#10003;
+  2. process #4, #5                &#10003;
+  3. write #4, #5 to the sink      &#10003; rows are in the table
+  &#10007; CRASH
+  4. commits/1                     &#10007; never written
+
+Restart &#8594; batch 1 replayed &#8594; #4, #5 written again
+  Plain INSERT sink  &#8594; 2 copies            (at-least-once)
+  Delta sink         &#8594; txn marker found, write skipped  (exactly-once)</code></pre>
+
+  <div class="callout">
+    <strong>Exactly-once formula:</strong> at-least-once replay + an <strong>idempotent sink</strong> (writing a batch twice ends the same as writing it once) = exactly-once. Delta gets this for free: every streaming write adds a <code>txn</code> marker (<code>appId</code> = query ID, <code>version</code> = batch ID) in the same atomic commit as the data, and a replay with an already-recorded marker is skipped.
+  </div>
+
+  <div class="callout warn">
+    <strong><code>foreachBatch</code> exam trap:</strong> inside <code>foreachBatch</code>, you own idempotency — Delta's automatic txn-marker check does not apply to whatever custom write logic runs inside the function. Use a <code>MERGE</code> on a key, or pass <code>txnAppId</code>/<code>txnVersion</code> explicitly on the Delta write. Spark's built-in file sink (Parquet/CSV/JSON) is also exactly-once on its own, via a committed-batches log in <code>_spark_metadata</code>.
   </div>
 
   <h3 id="stream-progress">Monitoring — query.lastProgress</h3>
@@ -1492,7 +1549,7 @@ bronze_stream = (spark.readStream
     </table>
   </div>
   <div class="callout warn">
-    <strong>Exam scenario:</strong> a restarted stream shows <code>batchId</code> reset to 0 &#8594; <code>checkpointLocation</code> was never set, the checkpoint directory was deleted, or a different path was used after restart. Without the checkpoint, Spark treats the stream as brand new and reprocesses from the beginning.
+    <strong>Exam scenario:</strong> a restarted stream shows <code>batchId</code> reset to 0 &#8594; <code>checkpointLocation</code> was never set, the checkpoint directory was deleted, or a different path was used after restart. Without the checkpoint, Spark treats the stream as brand new and falls back to the source's default starting position — for a file source that typically means rereading everything (duplicates); Kafka would instead resume from the latest offsets (silently skipped data), not "from the beginning" either way.
   </div>
 
   <h3 id="stream-sinks">Common Sinks</h3>

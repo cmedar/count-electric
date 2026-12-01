@@ -64,7 +64,7 @@ No<!DOCTYPE html>
 
 <div class="header">
   <h1>Week 3 Quiz — Batch Pipelines, Performance &amp; Streaming</h1>
-  <p id="header-sub">20 questions &nbsp;·&nbsp; Target: 16 / 20 (80%) before moving to Week 4</p>
+  <p id="header-sub">21 questions &nbsp;·&nbsp; Target: 16 / 21 (76%) before moving to Week 4</p>
 </div>
 
 <div class="container">
@@ -74,14 +74,14 @@ No<!DOCTYPE html>
       <span class="deck-icon">🎓</span>
       <span>
         <span class="deck-name">Certification Practice</span>
-        <span class="deck-sub">20 questions · exam-style · 80% to pass</span>
+        <span class="deck-sub">21 questions · exam-style · 76% to pass</span>
       </span>
     </button>
     <button class="deck-btn" id="deck-daily" onclick="switchDeck('daily')">
       <span class="deck-icon">⚡</span>
       <span>
         <span class="deck-name">Daily Quick Checks</span>
-        <span class="deck-sub">100 questions · Days 15–21</span>
+        <span class="deck-sub">106 questions · Days 15–21</span>
       </span>
     </button>
   </div>
@@ -99,7 +99,7 @@ No<!DOCTYPE html>
 const decks = {
 
   cert: {
-    headerSub: "20 questions · Target: 16 / 20 (80%) before moving to Week 4",
+    headerSub: "21 questions · Target: 16 / 21 (76%) before moving to Week 4",
     passScore: 16,
     passLabel: "Ready for Week 4",
     topics: [
@@ -221,7 +221,7 @@ const decks = {
   },
 
   daily: {
-    headerSub: "100 questions · Days 15–21 · added as the week progresses",
+    headerSub: "106 questions · Days 15–21 · added as the week progresses",
     passScore: null,
     passLabel: null,
     topics: [
@@ -578,7 +578,7 @@ const decks = {
           { q:"A streaming query reads from a file source. A new file arrives whose JSON contains a column not in the declared schema. What happens?",
             opts:["The extra column is silently dropped — only columns matching the declared schema are parsed; unrecognised columns are ignored without error","The query fails with a schema mismatch exception and stops until the schema is updated","Spark automatically widens the schema to include the new column and continues processing","The entire file is skipped and quarantined, and a warning is written to the checkpoint log"],
             ans:0,
-            exp:"<strong>A.</strong> When a streaming file source has an explicit schema declared, Spark uses it to parse every incoming file regardless of what the file actually contains. Extra columns not in the schema are silently dropped. Columns in the schema but absent from the file are set to null. No error is raised — the data loss is silent, which is why schema governance matters in production. Auto Loader handles this more gracefully: with mergeSchema=true it can detect new columns and widen the schema, or quarantine files with unexpected structures rather than silently dropping columns." },
+            exp:"<strong>A.</strong> When a streaming file source has an explicit schema declared, Spark uses it to parse every incoming file regardless of what the file actually contains. Extra columns not in the schema are silently dropped. Columns in the schema but absent from the file are set to null. No error is raised — the data loss is silent, which is why schema governance matters in production. Auto Loader handles this more gracefully: it infers and stores a schema in schemaLocation, then reacts to new columns according to cloudFiles.schemaEvolutionMode — addNewColumns (default) stops the stream, rescue routes unexpected data to _rescued_data without stopping. mergeSchema is a separate Delta write option for the target table, not Auto Loader's own evolution mechanism." },
           { q:"What is the practical difference between trigger(once=True) and trigger(availableNow=True) when a large backlog of files has accumulated?",
             opts:["They are functionally identical — availableNow is just the newer name for the same behaviour","once=True is faster because it skips the checkpoint between batches; availableNow checkpoints after every micro-batch","availableNow=True runs continuously until manually stopped; once=True terminates after the first batch only","once=True forces all backlog into a single massive batch; availableNow=True spreads it across multiple micro-batches respecting maxFilesPerTrigger, avoiding executor OOM on large backlogs"],
             code:true, ans:3,
@@ -606,7 +606,31 @@ const decks = {
           { q:"Two streaming queries share the same checkpointLocation directory. What is the consequence?",
             opts:["Spark detects the conflict and assigns sub-directories automatically to keep the logs separate","The second query to start raises a FileLockException and refuses to run until the first releases the directory","Both queries work correctly as long as they read from different source paths","Both queries corrupt each other's offset and commit logs, causing incorrect resumption offsets, duplicate processing, or data loss"],
             ans:3,
-            exp:"<strong>D.</strong> Each streaming query writes its own offset log and commit log to its checkpoint directory. The offset log tracks how far into the source the query has read; the commit log tracks what has been written to the sink. If two queries share the same directory, their logs overwrite each other. Query A might read Query B's offsets and resume from the wrong position — causing it to reprocess data, skip data, or corrupt the sink. Always use a unique checkpoint path per streaming query." }
+            exp:"<strong>D.</strong> Each streaming query writes its own offset log and commit log to its checkpoint directory. The offset log tracks how far into the source the query has read; the commit log tracks what has been written to the sink. If two queries share the same directory, their logs overwrite each other. Query A might read Query B's offsets and resume from the wrong position — causing it to reprocess data, skip data, or corrupt the sink. Always use a unique checkpoint path per streaming query." },
+          { q:"Batch 9 has an entry in offsets/ but no matching entry in commits/. What does the engine do on restart?",
+            opts:["Skips batch 9 and starts batch 10 from the last known offset","Replays batch 9 using the exact range recorded in offsets/9","Recomputes a new range for batch 9 from the current end of the source","Restarts the entire query from the source's earliest available offset"],
+            ans:1,
+            exp:"<strong>B.</strong> The offsets log is written before processing, as the plan for the batch. A batch with an offsets entry but no commit entry means it started but never finished, so the engine reruns it using the exact range already recorded — never a newly computed range. Skipping ahead to batch 10 would silently drop data, and restarting from the earliest offset would reprocess everything already committed." },
+          { q:"A foreachBatch function runs a plain INSERT into an Oracle table. The query crashes after the insert completes but before the batch's commit log entry is written. What happens on restart?",
+            opts:["The batch is replayed and its rows are inserted into Oracle a second time","Oracle automatically rolls back the uncommitted insert on restart","The engine detects the existing rows in Oracle and skips the replay","The commit log entry is reconstructed by reading row counts from Oracle"],
+            ans:0,
+            exp:"<strong>A.</strong> This is at-least-once behaviour. The engine only trusts its own commit log, and that log has no entry for this batch, so it replays it on restart. A plain INSERT has no way to recognise rows it already wrote, so the same rows land in Oracle twice. Making this exactly-once needs an idempotent write — a MERGE on a key, or a batch ID check before inserting — not something Oracle or the engine does automatically." },
+          { q:"A micro-batch is replayed into a Delta table after a crash. How does the Delta sink avoid writing the same rows twice?",
+            opts:["It compares the replayed row count against the table's current row count","A txn marker with the query ID and batch ID was written in the same commit as the data, and is checked before the next write","It deletes all files written by the previous attempt before retrying","It waits for the offsets log to confirm the batch before writing anything"],
+            ans:1,
+            exp:"<strong>B.</strong> Every streaming write to Delta records a txn marker — the query's app ID and the batch ID — in the same atomic commit as the data files. On a replay, Delta checks that marker; if the batch ID has already been recorded for that query, the write is skipped. Row counts and file deletion play no part in the check, and the offsets log belongs to the engine, not the sink." },
+          { q:"orders_0042.csv has already been loaded when a late-arriving orders_0040.csv shows up in the landing folder. Which ingestion approach still picks it up?",
+            opts:["A high-water mark on the filename, since 0040 has not been loaded yet","Neither approach, since a file numbered before the last load is always skipped","Auto Loader, since it tracks every file it has already processed rather than just the latest one","Both approaches, since each one re-lists the entire folder on every run"],
+            ans:2,
+            exp:"<strong>C.</strong> A high-water mark like an etl_control table only asks whether a file is newer than the last one loaded — 0040 sorts before 0042, so it's skipped forever. Auto Loader keeps a full record of every processed file in its checkpoint, and asks whether this exact file has been seen. It hasn't, so the late file is read on the next batch." },
+          { q:"A Bronze ingestion pipeline must never stop when an unexpected column arrives, and must never lose that data. Which cloudFiles.schemaEvolutionMode fits?",
+            opts:["rescue — keeps the declared schema fixed and routes unexpected data into _rescued_data","addNewColumns — the default, which stops the stream until it is restarted","failOnNewColumns — stops the stream until the schema is updated manually","none — silently drops any column not in the declared schema"],
+            ans:0,
+            exp:"<strong>A.</strong> rescue keeps the schema fixed, so the stream never stops for a new column, and nothing is lost — unexpected fields land in the _rescued_data column instead. addNewColumns is the default but stops the stream on each new column until it restarts. failOnNewColumns stops until you change the schema yourself, and none drops unexpected data silently — the opposite of what this pipeline needs." },
+          { q:"lastProgress.numInputRows reads 0 for several micro-batches in a row, with no errors in the driver log. What should you check first?",
+            opts:["Whether the checkpoint directory was corrupted by a previous run","Whether new data is actually arriving at the upstream source","Whether the trigger interval is set too long to register any rows","Whether the sink is silently rejecting every write"],
+            ans:1,
+            exp:"<strong>B.</strong> numInputRows counts the rows read in each micro-batch. A steady run of zeros with no errors most often means the source simply has nothing new to read, so the upstream producer is the first thing to check. A longer trigger interval would mean fewer, larger batches, not empty ones, and a corrupted checkpoint or a failing sink would normally surface as an error rather than silent zeros." }
         ]
       },
       { id:"d20-stateful", label:"Day 20 · Watermarks & Windows", day:"Day 20",

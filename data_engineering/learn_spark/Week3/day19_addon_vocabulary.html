@@ -1,0 +1,412 @@
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+.w { font-family: var(--font-sans, system-ui, sans-serif); padding: 1rem 0; color: var(--text-primary, #1f1e1d); }
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 1.5rem; }
+.tab { padding: 6px 13px; border-radius: var(--radius, 8px); border: 0.5px solid var(--border-strong, rgba(0,0,0,0.2)); font-size: 13px; cursor: pointer; background: transparent; color: var(--text-secondary, #5f5e5a); font-family: inherit; }
+.tab.active { background: var(--surface-1, #f5f4ef); color: var(--text-primary, #1f1e1d); font-weight: 500; }
+.panel { display: none; } .panel.active { display: block; }
+h3 { font-size: 15px; font-weight: 500; color: var(--text-primary, #1f1e1d); margin: 1.25rem 0 0.6rem; }
+h3:first-child { margin-top: 0; }
+p { font-size: 13px; color: var(--text-secondary, #5f5e5a); line-height: 1.7; margin-bottom: 0.6rem; }
+code { font-family: var(--font-mono, ui-monospace, monospace); font-size: 12px; background: var(--surface-1, #f5f4ef); padding: 1px 5px; border-radius: 4px; color: var(--text-primary, #1f1e1d); }
+pre { background: var(--surface-1, #f5f4ef); border: 0.5px solid var(--border, rgba(0,0,0,0.1)); border-radius: var(--radius, 8px); padding: 0.9rem; margin: 0.6rem 0; overflow-x: auto; }
+pre code { background: none; padding: 0; font-size: 11.5px; line-height: 1.7; }
+.divider { border: none; border-top: 0.5px solid var(--border, rgba(0,0,0,0.1)); margin: 1rem 0; }
+.card { background: var(--surface-1, #f5f4ef); border: 0.5px solid var(--border, rgba(0,0,0,0.1)); border-radius: 12px; padding: 0.85rem 1rem; margin-bottom: 0.75rem; }
+.card-title { font-size: 13px; font-weight: 500; color: var(--text-primary, #1f1e1d); margin-bottom: 4px; }
+.card-body { font-size: 12.5px; color: var(--text-secondary, #5f5e5a); line-height: 1.65; }
+.card-body + .card-body { margin-top: 6px; }
+.lbl { font-weight: 500; color: var(--text-primary, #1f1e1d); }
+.badge { display: inline-block; font-size: 11px; padding: 2px 7px; border-radius: var(--radius, 8px); font-weight: 500; margin-left: 6px; vertical-align: middle; }
+.b-warn { background: var(--bg-warning, #faeeda); color: var(--text-warning, #854f0b); }
+.b-bad { background: var(--bg-danger, #fcebeb); color: var(--text-danger, #a32d2d); }
+.b-good { background: var(--bg-success, #eaf3de); color: var(--text-success, #3b6d11); }
+.b-info { background: var(--bg-accent, #e6f1fb); color: var(--text-accent, #185fa5); }
+.trap { padding: 0.65rem 0.9rem; margin-bottom: 0.6rem; font-size: 13px; line-height: 1.65; border-left: 3px solid; }
+.trap-bad { background: var(--bg-danger, #fcebeb); color: var(--text-danger, #a32d2d); border-color: var(--border-danger, #a32d2d); }
+.trap-warn { background: var(--bg-warning, #faeeda); color: var(--text-warning, #854f0b); border-color: var(--border-warning, #854f0b); }
+.trap-good { background: var(--bg-success, #eaf3de); color: var(--text-success, #3b6d11); border-color: var(--border-success, #3b6d11); }
+.trap b { font-weight: 500; }
+.tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; margin: 0.75rem 0; }
+.tbl th { text-align: left; padding: 6px 10px; font-size: 11px; font-weight: 500; color: var(--text-muted, #888780); border-bottom: 0.5px solid var(--border-strong, rgba(0,0,0,0.2)); }
+.tbl td { padding: 7px 10px; border-bottom: 0.5px solid var(--border, rgba(0,0,0,0.1)); color: var(--text-secondary, #5f5e5a); vertical-align: top; }
+.tbl td:first-child { font-family: var(--font-mono, ui-monospace, monospace); font-size: 11.5px; color: var(--text-primary, #1f1e1d); }
+
+.q-progress { font-size: 12px; color: var(--text-muted, #888780); margin-bottom: 1rem; }
+.q-num { font-size: 11px; font-weight: 500; color: var(--text-secondary, #5f5e5a); letter-spacing: 0.04em; margin-bottom: 0.5rem; }
+.q-text { font-size: 14px; font-weight: 500; color: var(--text-primary, #1f1e1d); line-height: 1.6; margin-bottom: 1rem; }
+.q-options { display: flex; flex-direction: column; gap: 8px; margin-bottom: 1rem; }
+.q-opt { padding: 10px 14px; border: 0.5px solid var(--border-strong, rgba(0,0,0,0.2)); border-radius: var(--radius, 8px); font-size: 13px; cursor: pointer; background: transparent; color: var(--text-primary, #1f1e1d); text-align: left; font-family: inherit; line-height: 1.5; }
+.q-opt:hover:not(:disabled) { background: var(--surface-1, #f5f4ef); }
+.q-opt.correct, .q-opt.reveal { background: var(--bg-success, #eaf3de); border-color: var(--border-success, #3b6d11); color: var(--text-success, #3b6d11); }
+.q-opt.wrong { background: var(--bg-danger, #fcebeb); border-color: var(--border-danger, #a32d2d); color: var(--text-danger, #a32d2d); }
+.q-explain { background: var(--surface-1, #f5f4ef); border-radius: var(--radius, 8px); padding: 0.75rem 1rem; font-size: 13px; color: var(--text-secondary, #5f5e5a); line-height: 1.65; margin-bottom: 1rem; border-left: 3px solid var(--border-success, #3b6d11); display: none; }
+.q-explain.show { display: block; }
+.q-next, .q-restart { padding: 8px 20px; border-radius: var(--radius, 8px); border: 0.5px solid var(--border-strong, rgba(0,0,0,0.2)); background: transparent; font-size: 13px; cursor: pointer; color: var(--text-primary, #1f1e1d); font-family: inherit; }
+.q-next { display: none; }
+.q-next.show { display: inline-block; }
+.q-done { text-align: center; padding: 2rem 0; }
+.q-done-score { font-size: 28px; font-weight: 500; color: var(--text-primary, #1f1e1d); }
+.q-done-label { font-size: 14px; color: var(--text-secondary, #5f5e5a); margin: 0.5rem 0 1rem; }
+</style>
+
+<div class="w">
+<div class="tabs">
+  <button class="tab active" onclick="show('vocab', this)">Vocabulary</button>
+  <button class="tab" onclick="show('trace', this)">Trace</button>
+  <button class="tab" onclick="show('autoloader', this)">Auto Loader</button>
+  <button class="tab" onclick="show('fixes', this)">Corrections</button>
+  <button class="tab" onclick="show('quiz', this)">Vocabulary quiz</button>
+</div>
+
+<!-- VOCABULARY -->
+<div id="tab-vocab" class="panel active">
+  <h3>Day 19 add-on: streaming vocabulary</h3>
+  <p>One idea holds it all together: <b>Structured Streaming is micro-batching</b>. A streaming query is an incremental batch job on a loop, and the engine keeps the bookkeeping that your <code>etl_control</code> table used to keep.</p>
+
+  <div class="card">
+    <div class="card-title">1. Micro-batch</div>
+    <div class="card-body"><span class="lbl">What:</span> one small incremental batch inside a streaming query. It reads only what's new since the last batch, processes it, and writes it.</div>
+    <div class="card-body"><span class="lbl">Analogy:</span> one run of your incremental Informatica session.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">2. Trigger</div>
+    <div class="card-body"><span class="lbl">What:</span> what starts each micro-batch. It decides <em>when</em>, never <em>what</em> data.</div>
+    <div class="card-body"><span class="lbl">Options:</span> none set = next batch as soon as the last one ends. <code>processingTime="5 minutes"</code> = fixed interval. <code>availableNow=True</code> = process the backlog in several batches, then stop.</div>
+    <div class="card-body"><span class="lbl">Analogy:</span> the scheduler. <code>availableNow</code> is a scheduled session that clears its backlog and exits.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">3. Offsets log <span class="badge b-info">the plan</span></div>
+    <div class="card-body"><span class="lbl">What:</span> the plan for a micro-batch, written <em>before</em> processing. It stores pointers (start and end of the range), never the data.</div>
+    <div class="card-body"><span class="lbl">On disk:</span> the <code>offsets/</code> folder, one file per batch. Each batch's start is the previous batch's end.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">4. Commit log <span class="badge b-good">the done record</span></div>
+    <div class="card-body"><span class="lbl">What:</span> the record that a micro-batch finished, written <em>after</em> the sink write.</div>
+    <div class="card-body"><span class="lbl">On disk:</span> the <code>commits/</code> folder, one file per batch. A batch is complete when its number is in both <code>offsets/</code> and <code>commits/</code>.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">5. Replay</div>
+    <div class="card-body"><span class="lbl">What:</span> rerunning an unfinished micro-batch, one with an offsets entry but no commit entry, using the <em>same</em> planned range. Never a new plan.</div>
+    <div class="card-body"><span class="lbl">Why it works:</span> the plan was written before the work, so the range is known exactly.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">6. Checkpoint</div>
+    <div class="card-body"><span class="lbl">What:</span> the folder holding <code>metadata</code> (query ID), <code>offsets/</code>, <code>commits/</code>, plus <code>state/</code> for stateful queries and <code>sources/</code> for Auto Loader's file list. One per query, never shared.</div>
+    <div class="card-body"><span class="lbl">Analogy:</span> your <code>etl_control</code> table, managed by the engine.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">7. Output mode <span class="badge b-warn">exam trap</span></div>
+    <div class="card-body"><span class="lbl">What:</span> what each micro-batch writes to the sink.</div>
+    <div class="card-body"><span class="lbl">Append</span> (default): only new rows that will never change. Like SCD Type 0. <span class="lbl">Update:</span> only rows that changed. Like SCD Type 1. <span class="lbl">Complete:</span> the whole result every batch. Truncate and reload.</div>
+    <div class="card-body"><span class="lbl">Stateless vs stateful:</span> a filter or select looks at each row alone, so append or update. One <code>groupBy</code> or count makes the whole query stateful. Complete only works for stateful queries. Append on an aggregation needs a watermark (Day 20).</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">8. At-least-once</div>
+    <div class="card-body"><span class="lbl">What:</span> what the engine alone guarantees. No row is lost, but a crash after the sink write and before the commit causes a replay, so the batch can be written twice.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">9. Exactly-once</div>
+    <div class="card-body"><span class="lbl">Formula:</span> at-least-once replay + an <b>idempotent sink</b> = exactly-once. Idempotent means writing the same batch twice ends the same as writing it once.</div>
+    <div class="card-body"><span class="lbl">How Delta does it:</span> each streaming write adds a <code>txn</code> marker (<code>appId</code> = query ID, <code>version</code> = batch ID) in the same atomic commit as the data. On replay, Delta sees the marker and skips the write.</div>
+    <div class="card-body"><span class="lbl">Trap:</span> in <code>foreachBatch</code> you own idempotency. Use a MERGE on a key, or pass <code>txnAppId</code> and <code>txnVersion</code> on the Delta write.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">10. Auto Loader (<code>cloudFiles</code>) <span class="badge b-bad">exam topic</span></div>
+    <div class="card-body"><span class="lbl">What:</span> a Databricks streaming source that finds new files in a cloud folder and remembers <em>every</em> file it has processed, in the checkpoint (a RocksDB store under <code>sources/</code>).</div>
+    <div class="card-body"><span class="lbl">Versus your high-water mark:</span> <code>etl_control</code> keeps only the last file name, so a late file with an older name is skipped forever. Auto Loader still picks it up.</div>
+    <div class="card-body"><span class="lbl">Discovery:</span> directory listing (default, simple) or file notification (<code>cloudFiles.useNotifications</code>, for millions of files).</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">11. schemaLocation</div>
+    <div class="card-body"><span class="lbl">What:</span> where Auto Loader stores the schema it inferred, with one version per change (<code>_schemas/0</code>, <code>_schemas/1</code>, ...). Always a different path from <code>checkpointLocation</code>.</div>
+    <div class="card-body"><span class="lbl">Inference:</span> plain streaming file sources refuse to infer a schema, because a stream has no complete sample. Auto Loader infers once and stores the result here.</div>
+    <div class="card-body"><span class="lbl">Evolution</span> (<code>cloudFiles.schemaEvolutionMode</code>): <code>addNewColumns</code> (default, stops then continues after restart), <code>rescue</code> (never stops, extra data goes to <code>_rescued_data</code>), <code>failOnNewColumns</code>, <code>none</code>.</div>
+  </div>
+</div>
+
+<!-- TRACE -->
+<div id="tab-trace" class="panel">
+  <h3>The whole loop in one picture</h3>
+  <pre><code>checkpoint/  (one per query)
+│
+├─ TRIGGER fires
+├─ MICRO-BATCH n starts
+│    1. write OFFSETS log entry n   (the plan)
+│    2. read the planned range, process it
+│    3. write to the sink           (OUTPUT MODE decides what)
+│    4. write COMMIT log entry n    (done)
+│
+└─ repeat. On crash: offsets entry without a commit → REPLAY it.</code></pre>
+
+  <h3>The checkpoint on disk</h3>
+  <pre><code>checkpoint/
+  metadata        ← query ID, set once
+  offsets/        ← the offsets LOG
+    0             ← batch 0 plan
+    1             ← batch 1 plan
+    2             ← batch 2 plan
+  commits/        ← the commit LOG
+    0             ← batch 0 done
+    1             ← batch 1 done
+                    (no 2 yet → batch 2 is replayed on restart)
+  state/          ← only for stateful queries (Day 20)
+  sources/        ← Auto Loader's list of processed files</code></pre>
+
+  <h3>Where at-least-once comes from</h3>
+  <pre><code>Batch 1:
+  1. offsets/1: "orders #4, #5"    ✅
+  2. process #4, #5                ✅
+  3. write #4, #5 to the sink      ✅ rows are in the table
+  ✗ CRASH
+  4. commits/1                     ❌ never written
+
+Restart → batch 1 replayed → #4, #5 written again
+  Plain insert sink   → 2 copies      (at-least-once)
+  Delta sink          → txn marker found, write skipped  (exactly-once)</code></pre>
+
+  <div class="trap trap-good"><b>Oracle analogy for exactly-once:</b> load the target rows and update <code>etl_control</code> with the batch ID in the same transaction, and check <code>etl_control</code> before each load.</div>
+</div>
+
+<!-- AUTO LOADER -->
+<div id="tab-autoloader" class="panel">
+  <h3>Auto Loader in the orders example</h3>
+  <pre><code>orders_stream = (spark.readStream
+    .format("cloudFiles")                                  # Auto Loader
+    .option("cloudFiles.format", "csv")
+    .option("cloudFiles.schemaLocation", "/chk/orders/schema")
+    .load("/landing/orders/"))
+
+(orders_stream.writeStream
+    .format("delta")
+    .outputMode("append")
+    .option("checkpointLocation", "/chk/orders_silver")    # not the same path
+    .trigger(availableNow=True)
+    .toTable("orders_silver"))</code></pre>
+
+  <h3>Schema evolution modes</h3>
+  <table class="tbl">
+    <tr><th>Mode</th><th>On a new column</th><th>Use when</th></tr>
+    <tr><td>addNewColumns</td><td>Writes a new schema version, stops with UnknownFieldException, continues after restart</td><td>Default. Pair with a job that retries</td></tr>
+    <tr><td>rescue</td><td>Schema stays fixed, unexpected data goes into <code>_rescued_data</code></td><td>Bronze must never stop and never lose data</td></tr>
+    <tr><td>failOnNewColumns</td><td>Stops until you change the schema yourself</td><td>Strict contracts</td></tr>
+    <tr><td>none</td><td>Ignores new columns silently</td><td>Rarely. Data is dropped</td></tr>
+  </table>
+
+  <div class="trap trap-warn"><b>Exam signal:</b> incrementally ingesting new files from cloud storage on Databricks → Auto Loader. Inferred schema → <code>schemaLocation</code>. Processed-file list and offsets → <code>checkpointLocation</code>.</div>
+</div>
+
+<!-- CORRECTIONS -->
+<div id="tab-fixes" class="panel">
+  <h3>Corrections to the earlier Day 19 widgets</h3>
+
+  <div class="card">
+    <div class="card-title">Auto Loader schema evolution is not <code>mergeSchema</code> <span class="badge b-bad">fix</span></div>
+    <div class="card-body">The earlier widgets say Auto Loader evolves the schema "with mergeSchema=true" or "quarantines the file". Auto Loader uses <code>cloudFiles.schemaEvolutionMode</code> (default <code>addNewColumns</code>) and keeps unexpected data in <code>_rescued_data</code>. <code>mergeSchema</code> is a Delta write option that lets the <em>target table</em> accept new columns.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">No checkpoint does not always mean "from the beginning" <span class="badge b-warn">precision</span></div>
+    <div class="card-body">Without a checkpoint, the query has no memory of its position. Where it starts depends on the source's starting-position setting. For example, Kafka defaults to the latest offsets for a new query, so data can be skipped rather than duplicated.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Update mode with a Delta table <span class="badge b-warn">precision</span></div>
+    <div class="card-body">The Delta streaming sink supports append and complete. For update-style writes (SCD1) into Delta, the usual pattern is <code>foreachBatch</code> with a MERGE on the key.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">The built-in file sink is exactly-once <span class="badge b-info">fact</span></div>
+    <div class="card-body">Spark's file sink (Parquet, CSV, JSON) keeps a log of committed batches in <code>_spark_metadata</code>, so it skips replayed batches too. A plain JDBC insert inside <code>foreachBatch</code> is the typical at-least-once case.</div>
+  </div>
+</div>
+
+<!-- QUIZ -->
+<div id="tab-quiz" class="panel">
+  <div id="quiz-area"></div>
+</div>
+</div>
+
+<script>
+function show(name, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  btn.classList.add('active');
+}
+
+const rawQ = [
+  {
+    q: "When is the offsets log entry for a micro-batch written?",
+    correct: "Before processing, as the plan for the batch",
+    distractors: [
+      "After the sink write, as the done record",
+      "Only once, when the query is first started",
+      "Only after a crash, during the recovery step"
+    ],
+    explain: "The offsets entry is the plan, so it must exist before any work happens. Writing it first is what makes a batch repeatable: after a crash, the engine knows exactly which range to read again. The done record is the commit log, written after the sink write. Neither log is written only at startup or only during recovery."
+  },
+  {
+    q: "Batch 7 has a file in offsets/ but no file in commits/. What does the engine do on restart?",
+    correct: "Replays batch 7 with its recorded range",
+    distractors: [
+      "Skips batch 7 and plans batch 8 next",
+      "Plans batch 7 again from the latest offsets",
+      "Restarts the query from the earliest offset"
+    ],
+    explain: "An offsets entry without a commit means the batch started but never finished. The engine reuses the range written in offsets/7, so the replay reads exactly the same data. Planning a new range could pull in different data, and starting from the earliest offset would reprocess everything. Only after commits/7 exists does batch 8 begin."
+  },
+  {
+    q: "A foreachBatch function does a plain INSERT into an Oracle table. The query crashes after the insert but before the commit log entry. What happens?",
+    correct: "The batch is replayed and its rows are inserted twice",
+    distractors: [
+      "Oracle rolls the rows back once the query restarts",
+      "The engine sees the rows and skips the replay",
+      "The commit log is rebuilt by reading the Oracle table"
+    ],
+    explain: "This is at-least-once in action. The engine only looks at its own commit log, which has no entry for the batch, so it replays it. A plain insert doesn't check whether the batch was already written, so the rows appear twice. To make it exactly-once you need an idempotent write, such as a MERGE on a key or a batch ID check."
+  },
+  {
+    q: "How does a Delta sink know to skip a replayed batch?",
+    correct: "Its log already holds the query ID and batch ID",
+    distractors: [
+      "It compares its row count with the source's count",
+      "It deletes the previous files before every write",
+      "It waits until the commit log entry is written"
+    ],
+    explain: "Each streaming write to Delta adds a txn marker with the query ID and batch ID, in the same atomic commit as the data files. Before writing, the sink checks the latest batch ID recorded for that query. If the incoming batch is not newer, the write is skipped. Row counts and deletes play no part in this check."
+  },
+  {
+    q: "A running count per county should write only the counties whose count changed in each batch. Which output mode fits?",
+    correct: "Update",
+    distractors: [
+      "Append",
+      "Complete",
+      "None, it is not possible"
+    ],
+    explain: "Update writes only the rows that changed in the current batch, which is the SCD Type 1 pattern. Complete would rewrite every county each time, like a truncate and reload. Append can't be used for a running aggregation without a watermark, because a count can still change later. Into a Delta table, update-style writes are usually done with foreachBatch and a MERGE."
+  },
+  {
+    q: "Which description matches Complete output mode?",
+    correct: "Truncate and reload the whole result each batch",
+    distractors: [
+      "Insert-only, so written rows never change again",
+      "Overwrite only the keys that changed this batch",
+      "Keep history rows with start and end dates"
+    ],
+    explain: "Complete rewrites the entire result table on every trigger, whether or not a row changed. It ends in the same state as SCD Type 1, but rebuilds everything each time, so it gets expensive as the result grows. Insert-only is Append, overwriting changed keys is Update, and history with dates is SCD Type 2, which none of the output modes give you."
+  },
+  {
+    q: "orders_0042.csv is already loaded when orders_0040.csv arrives late. Which approach still picks up orders_0040.csv?",
+    correct: "Auto Loader, as it records every file it read",
+    distractors: [
+      "The high-water mark, as 0040 has not been seen",
+      "Neither, as late files are always skipped",
+      "Both, as each one lists the whole folder"
+    ],
+    explain: "A high-water mark in etl_control only asks whether a file is newer than the last one loaded. 0040 sorts before 0042, so it is skipped forever. Auto Loader keeps the full list of processed files in the checkpoint and asks whether it has seen this exact file. It hasn't, so the late file is read."
+  },
+  {
+    q: "A Bronze pipeline must never stop for an unexpected column and must never lose that data. Which schema evolution mode fits?",
+    correct: "rescue",
+    distractors: [
+      "addNewColumns",
+      "failOnNewColumns",
+      "none"
+    ],
+    explain: "rescue keeps the schema fixed, so the stream never stops, and puts unexpected data into the _rescued_data column, so nothing is lost. addNewColumns is the default, but it stops the stream each time a new column appears until the query is restarted. failOnNewColumns stops until you change the schema yourself, and none silently drops the new columns."
+  },
+  {
+    q: "Where does Auto Loader keep the schema it inferred on the first run?",
+    correct: "In schemaLocation",
+    distractors: [
+      "In checkpointLocation",
+      "In the target _delta_log",
+      "In the offsets/ folder"
+    ],
+    explain: "Auto Loader writes the inferred schema to schemaLocation, adding a new version under _schemas/ each time it evolves. The checkpoint holds offsets, commits, and the list of processed files, not the schema. The target's _delta_log describes the Delta table, which is a separate thing. Keep schemaLocation and checkpointLocation on different paths."
+  },
+  {
+    q: "A backlog of 500 files has built up. What does trigger(availableNow=True) do?",
+    correct: "Processes the backlog in batches, then stops",
+    distractors: [
+      "Processes it all in one batch, then stops",
+      "Runs one batch per hour until stopped",
+      "Runs batches as fast as it can, forever"
+    ],
+    explain: "availableNow processes everything available when it starts, split into several micro-batches that respect limits such as maxFilesPerTrigger, and then the query terminates. The older trigger(once=True) forced everything into a single batch. A fixed interval or no trigger at all keeps the query running until you stop it."
+  }
+];
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+let questions = [];
+function build() {
+  questions = rawQ.map(q => {
+    const opts = shuffle([q.correct, ...q.distractors]);
+    return { q: q.q, opts, correct: opts.indexOf(q.correct), explain: q.explain };
+  });
+}
+
+let current = 0, score = 0, answered = false;
+
+function renderQ() {
+  const q = questions[current];
+  document.getElementById('quiz-area').innerHTML = `
+    <div class="q-progress">${current + 1} of ${questions.length}</div>
+    <div class="q-num">QUESTION ${current + 1}</div>
+    <div class="q-text">${q.q}</div>
+    <div class="q-options">
+      ${q.opts.map((o,i) => `<button class="q-opt" id="opt${i}" onclick="answer(${i})">${o}</button>`).join('')}
+    </div>
+    <div class="q-explain" id="explain">${q.explain}</div>
+    <button class="q-next" id="next-btn" onclick="nextQ()">${current + 1 === questions.length ? 'See score' : 'Next →'}</button>
+  `;
+  answered = false;
+}
+
+function answer(i) {
+  if (answered) return;
+  answered = true;
+  const q = questions[current];
+  document.querySelectorAll('.q-opt').forEach(o => o.disabled = true);
+  if (i === q.correct) { document.getElementById('opt'+i).classList.add('correct'); score++; }
+  else { document.getElementById('opt'+i).classList.add('wrong'); document.getElementById('opt'+q.correct).classList.add('reveal'); }
+  document.getElementById('explain').classList.add('show');
+  document.getElementById('next-btn').classList.add('show');
+}
+
+function nextQ() {
+  current++;
+  if (current >= questions.length) {
+    const pct = Math.round(score / questions.length * 100);
+    document.getElementById('quiz-area').innerHTML = `
+      <div class="q-done">
+        <div class="q-done-score">${score}/${questions.length}</div>
+        <div class="q-done-label">${pct >= 90 ? 'Vocabulary locked in. Ready for Day 20.' : pct >= 70 ? 'Solid. Reread the cards for the ones you missed.' : 'Go back through the Vocabulary and Trace tabs before Day 20.'}</div>
+        <button class="q-restart" onclick="restart()">Restart</button>
+      </div>`;
+  } else { renderQ(); }
+}
+
+function restart() { current = 0; score = 0; build(); renderQ(); }
+build();
+renderQ();
+</script>

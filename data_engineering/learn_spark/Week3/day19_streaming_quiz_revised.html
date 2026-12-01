@@ -1,0 +1,193 @@
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+.w { font-family: var(--font-sans); padding: 1rem 0; }
+p { font-size: 13px; color: var(--text-secondary); line-height: 1.7; margin-bottom: 0.6rem; }
+code { font-family: var(--font-mono); font-size: 12px; background: var(--surface-1); padding: 1px 5px; border-radius: 4px; color: var(--text-primary); }
+.q-progress { font-size: 12px; color: var(--text-muted); margin-bottom: 1rem; }
+.q-num { font-size: 11px; font-weight: 500; color: var(--text-secondary); letter-spacing: 0.04em; margin-bottom: 0.5rem; }
+.q-text { font-size: 14px; font-weight: 500; color: var(--text-primary); line-height: 1.6; margin-bottom: 1rem; }
+.q-options { display: flex; flex-direction: column; gap: 8px; margin-bottom: 1rem; }
+.q-opt { padding: 10px 14px; border: 0.5px solid var(--border-strong); border-radius: var(--radius); font-size: 13px; cursor: pointer; background: transparent; color: var(--text-primary); text-align: left; font-family: var(--font-sans); line-height: 1.5; }
+.q-opt:hover:not(:disabled) { background: var(--surface-1); }
+.q-opt.correct { background: var(--bg-success); border-color: var(--border-success); color: var(--text-success); }
+.q-opt.wrong { background: var(--bg-danger); border-color: var(--border-danger); color: var(--text-danger); }
+.q-opt.reveal { background: var(--bg-success); border-color: var(--border-success); color: var(--text-success); }
+.q-explain { background: var(--surface-1); border-radius: var(--radius); padding: 0.75rem 1rem; font-size: 13px; color: var(--text-secondary); line-height: 1.65; margin-bottom: 1rem; border-left: 3px solid var(--border-success); display: none; }
+.q-explain.show { display: block; }
+.q-next { padding: 8px 20px; border-radius: var(--radius); border: 0.5px solid var(--border-strong); background: transparent; font-size: 13px; cursor: pointer; color: var(--text-primary); font-family: var(--font-sans); display: none; }
+.q-next.show { display: inline-block; }
+.q-done { text-align: center; padding: 2rem 0; }
+.q-done-score { font-size: 28px; font-weight: 500; color: var(--text-primary); }
+.q-done-label { font-size: 14px; color: var(--text-secondary); margin: 0.5rem 0 1rem; }
+.q-restart { padding: 8px 20px; border-radius: var(--radius); border: 0.5px solid var(--border-strong); background: transparent; font-size: 13px; cursor: pointer; color: var(--text-primary); font-family: var(--font-sans); }
+</style>
+
+<div class="w">
+<div id="quiz-area"></div>
+</div>
+
+<script>
+const rawQuestions = [
+  {
+    q: "What does a checkpoint hold?",
+    correct: "An offset log and a commit log, kept per query",
+    distractors: [
+      "A full copy of every processed row, kept for replay",
+      "The inferred schema of the source files",
+      "A lock that stops two queries starting at once"
+    ],
+    explain: "The checkpoint is one folder per query. Its offset log records the plan for each micro-batch, and its commit log records which batches finished. It does not copy the data, and the schema goes to schemaLocation instead. Sharing one checkpoint between two queries corrupts both logs."
+  },
+  {
+    q: "What does schemaLocation hold in Auto Loader?",
+    correct: "The inferred schema, so later batches can detect changes",
+    distractors: [
+      "The offset log of files already processed",
+      "The Delta target table's schema for the Bronze layer",
+      "A copy of each file's header row"
+    ],
+    explain: "Auto Loader infers the schema from the first batch and stores it in schemaLocation. Later batches compare against that stored schema to spot new or changed columns. Progress tracking lives in the checkpointLocation, which is why the two paths must be different."
+  },
+  {
+    q: "Why does Spark refuse to infer a schema for a plain streaming file source?",
+    correct: "A stream has no complete sample to scan before the query starts",
+    distractors: [
+      "Inference is slower on streams, so Spark turns it off for speed",
+      "Inference only works on Kafka sources, not on file sources",
+      "Inference would overwrite the checkpoint on every restart"
+    ],
+    explain: "Batch inference reads a sample of a fixed dataset before the query runs. A stream is unbounded, so there is no complete sample, and new files may not match what was seen. You must declare the schema yourself, or use Auto Loader, which stores an inferred schema in schemaLocation."
+  },
+  {
+    q: "A backlog of 500 files has built up. Which trigger processes it in several micro-batches and then stops?",
+    correct: "trigger(availableNow=True)",
+    distractors: [
+      "trigger(once=True) with a single large batch",
+      "trigger(processingTime='1 hour') running forever",
+      "trigger(continuous='1 second') running forever"
+    ],
+    explain: "availableNow processes everything available when it starts, split across micro-batches that respect limits such as maxFilesPerTrigger, and then terminates. once=True also stops, but forces the whole backlog into one batch, which can cause memory problems. processingTime and continuous keep the query running indefinitely."
+  },
+  {
+    q: "lastProgress shows numInputRows at 0 for many batches in a row. What is the most likely cause?",
+    correct: "No new data is arriving at the source",
+    distractors: [
+      "The checkpoint was corrupted by an earlier run",
+      "The sink is silently rejecting every write",
+      "The trigger interval is too long to see any data"
+    ],
+    explain: "numInputRows counts the rows read in each micro-batch. Zero for many batches in a row means the source has nothing new, so you check the upstream producer first. A long trigger interval means fewer batches, not empty ones. A corrupted checkpoint or a failing sink would show as errors, not steady zeros."
+  },
+  {
+    q: "The offsets log has an entry for batch 6, but the commit log has no entry for batch 6. What happens on restart?",
+    correct: "Batch 6 is replayed with the same planned range",
+    distractors: [
+      "Batch 6 is skipped, and the next batch starts after its end",
+      "A new range is planned for batch 6 from the latest offsets",
+      "The whole query restarts from the first offset in the source"
+    ],
+    explain: "A plan without a matching commit means batch 6 was started but never finished. The engine rereads the exact range recorded in the offsets log and writes it again, with the same batch ID. Re-planning would risk reading different files, and restarting from zero would reprocess the whole source."
+  },
+  {
+    q: "Which output mode is NOT valid for a stateless filter and select query?",
+    correct: "Complete",
+    distractors: [
+      "Append",
+      "Update",
+      "All three are valid for this query"
+    ],
+    explain: "Stateless queries have no aggregation state, so there is no full result for Complete mode to rewrite. Append writes new rows only, and Update writes changed rows, which for a stateless query are just the new rows. Complete only makes sense for aggregations, where Spark maintains the whole result."
+  },
+  {
+    q: "A micro-batch can run twice after a crash. What makes the end result exactly-once?",
+    correct: "Replay plus a sink that ignores batches it already wrote",
+    distractors: [
+      "The engine deletes the sink's rows before each replay runs",
+      "The commit log is written first, so no batch runs twice",
+      "Each micro-batch is locked in memory until it commits"
+    ],
+    explain: "Exactly-once is not automatic. The engine replays an unfinished batch, so the same rows can reach the sink twice. The sink has to recognise a batch it already wrote and skip it, which Delta does by recording the query and batch ID. Without that check, a crash can still produce duplicates."
+  },
+  {
+    q: "Two streaming queries write to the same checkpoint folder. What is the consequence?",
+    correct: "Their offset and commit logs overwrite each other, corrupting recovery",
+    distractors: [
+      "Spark creates sub-folders automatically, so it is safe",
+      "The second query waits until the first one finishes",
+      "Both queries run, but only the first one's writes are kept"
+    ],
+    explain: "Each query writes its own offset and commit logs into its checkpoint. When two queries share a folder, each can read the other's positions and resume from the wrong place. The result is duplicate processing, skipped data, or a corrupted sink. Every streaming query needs its own unique checkpoint path."
+  },
+  {
+    q: "Which situation is the exam signal for choosing Auto Loader?",
+    correct: "Incrementally ingesting new files from cloud storage on Databricks",
+    distractors: [
+      "Reading a static table once for a monthly report",
+      "Publishing rows to a Kafka topic for downstream consumers",
+      "Joining two Delta tables that are both fully loaded"
+    ],
+    explain: "Auto Loader, which uses the cloudFiles format, is the Databricks pattern for picking up new files from cloud storage as they arrive. It scales through file notifications rather than full directory listings. The other three situations are batch reads, output to Kafka, or joins on static data, which do not need file tracking."
+  }
+];
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+let questions = [];
+function build() {
+  questions = rawQuestions.map(q => {
+    const opts = shuffle([q.correct, ...q.distractors]);
+    return { q: q.q, opts, correct: opts.indexOf(q.correct), explain: q.explain };
+  });
+}
+
+let current = 0, score = 0, answered = false;
+
+function renderQ() {
+  const q = questions[current];
+  document.getElementById('quiz-area').innerHTML = `
+    <div class="q-progress">${current + 1} of ${questions.length}</div>
+    <div class="q-num">QUESTION ${current + 1}</div>
+    <div class="q-text">${q.q}</div>
+    <div class="q-options">
+      ${q.opts.map((o,i) => `<button class="q-opt" id="opt${i}" onclick="answer(${i})">${o}</button>`).join('')}
+    </div>
+    <div class="q-explain" id="explain">${q.explain}</div>
+    <button class="q-next" id="next-btn" onclick="nextQ()">${current + 1 === questions.length ? 'See score' : 'Next →'}</button>
+  `;
+  answered = false;
+}
+
+function answer(i) {
+  if (answered) return;
+  answered = true;
+  const q = questions[current];
+  document.querySelectorAll('.q-opt').forEach(o => o.disabled = true);
+  if (i === q.correct) { document.getElementById('opt'+i).classList.add('correct'); score++; }
+  else { document.getElementById('opt'+i).classList.add('wrong'); document.getElementById('opt'+q.correct).classList.add('reveal'); }
+  document.getElementById('explain').classList.add('show');
+  document.getElementById('next-btn').classList.add('show');
+}
+
+function nextQ() {
+  current++;
+  if (current >= questions.length) {
+    const pct = Math.round(score / questions.length * 100);
+    document.getElementById('quiz-area').innerHTML = `
+      <div class="q-done">
+        <div class="q-done-score">${score}/${questions.length}</div>
+        <div class="q-done-label">${pct >= 90 ? 'Day 19 locked in. Ready for Day 20.' : pct >= 70 ? 'Solid. Reread the ones you missed before moving on.' : 'Revisit the Day 19 recap before Day 20.'}</div>
+        <button class="q-restart" onclick="restart()">Restart</button>
+      </div>`;
+  } else { renderQ(); }
+}
+
+function restart() { current = 0; score = 0; build(); renderQ(); }
+build();
+renderQ();
+</script>

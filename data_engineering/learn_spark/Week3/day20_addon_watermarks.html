@@ -1,0 +1,201 @@
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+.w { font-family: var(--font-sans, system-ui, sans-serif); padding: 1rem 0; color: var(--text-primary, #1f1e1d); }
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 1.5rem; }
+.tab { padding: 6px 13px; border-radius: var(--radius, 8px); border: 0.5px solid var(--border-strong, rgba(0,0,0,0.2)); font-size: 13px; cursor: pointer; background: transparent; color: var(--text-secondary, #5f5e5a); font-family: inherit; }
+.tab.active { background: var(--surface-1, #f5f4ef); color: var(--text-primary, #1f1e1d); font-weight: 500; }
+.panel { display: none; } .panel.active { display: block; }
+h3 { font-size: 15px; font-weight: 500; color: var(--text-primary, #1f1e1d); margin: 1.25rem 0 0.6rem; }
+h3:first-child { margin-top: 0; }
+p { font-size: 13px; color: var(--text-secondary, #5f5e5a); line-height: 1.7; margin-bottom: 0.6rem; }
+code { font-family: var(--font-mono, ui-monospace, monospace); font-size: 12px; background: var(--surface-1, #f5f4ef); padding: 1px 5px; border-radius: 4px; color: var(--text-primary, #1f1e1d); }
+pre { background: var(--surface-1, #f5f4ef); border: 0.5px solid var(--border, rgba(0,0,0,0.1)); border-radius: var(--radius, 8px); padding: 0.9rem; margin: 0.6rem 0; overflow-x: auto; }
+pre code { background: none; padding: 0; font-size: 11.5px; line-height: 1.7; }
+.card { background: var(--surface-1, #f5f4ef); border: 0.5px solid var(--border, rgba(0,0,0,0.1)); border-radius: 12px; padding: 0.85rem 1rem; margin-bottom: 0.75rem; }
+.card-title { font-size: 13px; font-weight: 500; color: var(--text-primary, #1f1e1d); margin-bottom: 4px; }
+.card-body { font-size: 12.5px; color: var(--text-secondary, #5f5e5a); line-height: 1.65; }
+.card-body + .card-body { margin-top: 6px; }
+.lbl { font-weight: 500; color: var(--text-primary, #1f1e1d); }
+.badge { display: inline-block; font-size: 11px; padding: 2px 7px; border-radius: var(--radius, 8px); font-weight: 500; margin-left: 6px; vertical-align: middle; }
+.b-warn { background: var(--bg-warning, #faeeda); color: var(--text-warning, #854f0b); }
+.b-bad { background: var(--bg-danger, #fcebeb); color: var(--text-danger, #a32d2d); }
+.b-good { background: var(--bg-success, #eaf3de); color: var(--text-success, #3b6d11); }
+.trap { padding: 0.65rem 0.9rem; margin-bottom: 0.6rem; font-size: 13px; line-height: 1.65; border-left: 3px solid; }
+.trap-bad { background: var(--bg-danger, #fcebeb); color: var(--text-danger, #a32d2d); border-color: var(--border-danger, #a32d2d); }
+.trap-warn { background: var(--bg-warning, #faeeda); color: var(--text-warning, #854f0b); border-color: var(--border-warning, #854f0b); }
+.trap-good { background: var(--bg-success, #eaf3de); color: var(--text-success, #3b6d11); border-color: var(--border-success, #3b6d11); }
+.trap b { font-weight: 500; }
+.tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; margin: 0.75rem 0; }
+.tbl th { text-align: left; padding: 6px 10px; font-size: 11px; font-weight: 500; color: var(--text-muted, #888780); border-bottom: 0.5px solid var(--border-strong, rgba(0,0,0,0.2)); }
+.tbl td { padding: 7px 10px; border-bottom: 0.5px solid var(--border, rgba(0,0,0,0.1)); color: var(--text-secondary, #5f5e5a); vertical-align: top; }
+.tbl td:first-child { color: var(--text-primary, #1f1e1d); font-weight: 500; }
+.must li { font-size: 13px; color: var(--text-secondary, #5f5e5a); line-height: 1.7; margin: 0 0 4px 1.2rem; }
+svg text { font-family: var(--font-sans, system-ui, sans-serif); }
+.sv-open { fill: var(--bg-success, #eaf3de); stroke: var(--border-success, #3b6d11); }
+.sv-closed { fill: var(--bg-neutral, #ecebe6); stroke: var(--border-strong, #9c9a92); }
+.sv-water { fill: var(--bg-accent, #e6f1fb); }
+.sv-line { stroke: var(--text-accent, #185fa5); }
+.sv-t { fill: var(--text-primary, #1f1e1d); font-size: 12px; }
+.sv-ts { fill: var(--text-secondary, #5f5e5a); font-size: 11px; }
+.sv-ta { fill: var(--text-accent, #185fa5); font-size: 12px; font-weight: 500; }
+</style>
+
+<div class="w">
+<div class="tabs">
+  <button class="tab active" onclick="show('summary', this)">Summary</button>
+  <button class="tab" onclick="show('diagram', this)">Diagram</button>
+  <button class="tab" onclick="show('analogies', this)">Analogies</button>
+  <button class="tab" onclick="show('traps', this)">Exam traps</button>
+  <button class="tab" onclick="show('corrections', this)">Corrections</button>
+  <button class="tab" onclick="show('must', this)">Must-know</button>
+</div>
+
+<!-- SUMMARY -->
+<div id="tab-summary" class="panel active">
+  <h3>Day 20, part 1: event time, state, watermarks</h3>
+  <p>Day 19 handled each order on its own. Day 20 handles results that depend on <b>other orders</b> and on <b>time</b>, such as "how many Cluj orders between 10:00 and 10:10?"</p>
+
+  <div class="card">
+    <div class="card-title">Event time vs processing time</div>
+    <div class="card-body"><span class="lbl">Event time:</span> when the order <em>happened</em>, a column in the data (<code>event_time</code>). <span class="lbl">Processing time:</span> when Spark <em>read</em> it, the wall clock.</div>
+    <div class="card-body">Windows use <b>event time</b>. Main takeaway: <b>the flow of data is the flow of time</b>. Rows land in windows by their own event time, so replay and reprocessing put them in the right windows (rows behind the watermark may still be dropped).</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">State store and unbounded state growth</div>
+    <div class="card-body"><span class="lbl">State store:</span> where running results (the count per window) live between micro-batches. In executor memory, saved in the checkpoint's <code>state/</code> folder.</div>
+    <div class="card-body"><span class="lbl">Unbounded state growth:</span> if windows never close, state only grows until the job slows down or runs out of memory.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Watermark <span class="badge b-warn">key concept</span></div>
+    <div class="card-body"><code>orders.withWatermark("event_time", "10 minutes")</code>: the column, then the <b>delay threshold</b>.</div>
+    <div class="card-body"><b>watermark = latest event time seen − delay threshold.</b> It rises only when a row with a newer event time arrives. The delay threshold is measured in event time.</div>
+    <div class="card-body">Recalculated at the <b>end</b> of a micro-batch and used in the <b>next</b> one. One watermark per query, checked against every open window.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">When a window closes</div>
+    <div class="card-body">A window closes when the watermark reaches its <b>end</b>. In append mode its final count is written then, and its state is freed.</div>
+    <div class="card-body">10-minute windows + 10-minute threshold: window 10:00–10:10 closes once a row with event time of <b>10:20</b> or later arrives. Window 10:10–10:20 needs <b>10:30</b> or later.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Late rows</div>
+    <div class="card-body">Not behind the watermark → <b>guaranteed</b> counted. Behind the watermark → <b>may be</b> dropped (no guarantee either way). Dropped silently, only from the stateful operation, and the raw row still exists in the source and Bronze.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Choosing the delay threshold: a trade-off</div>
+    <div class="card-body">Larger threshold → more late rows counted, but <b>more state</b> (open windows ≈ threshold ÷ window size + 1) and <b>higher latency</b> (append writes each final count about one threshold later).</div>
+  </div>
+
+  <h3>Batch trace (10-minute windows, 10-minute threshold, append)</h3>
+  <pre><code>Batch │ Rows (event_time)   │ Latest │ Water after │ What happens
+──────┼─────────────────────┼────────┼─────────────┼─────────────────────────────
+  0   │ 10:02, 10:04        │ 10:04  │ 09:54       │ window 1 = 2 (in state)
+  1   │ 10:08, 10:11        │ 10:11  │ 10:01       │ window 1 = 3, window 2 = 1
+  2   │ 10:15, 10:06 (late) │ 10:15  │ 10:05       │ 10:06 still counted: window 1 = 4
+  3   │ 10:22               │ 10:22  │ 10:12  ◄    │ water passes 10:10
+  4   │ (next batch)        │        │             │ window 1 closed → write "4"</code></pre>
+  <p>Batch 4 runs even with no new rows, but only because the water moved. If no newer rows arrive, nothing closes, however much real time passes.</p>
+</div>
+
+<!-- DIAGRAM -->
+<div id="tab-diagram" class="panel">
+  <h3>The windows on the wall, and the rising water</h3>
+  <svg viewBox="0 0 640 330" width="100%" role="img" aria-label="Time windows stacked on a wall with a waterline at 10:23: windows ending below it are closed, windows above it are open">
+    <rect x="100" y="139" width="240" height="171" class="sv-water"/>
+    <rect x="120" y="230" width="200" height="70" rx="4" class="sv-closed" stroke-width="1"/>
+    <text x="220" y="270" text-anchor="middle" class="sv-t">window 1 · closed</text>
+    <rect x="120" y="160" width="200" height="70" rx="4" class="sv-closed" stroke-width="1"/>
+    <text x="220" y="200" text-anchor="middle" class="sv-t">window 2 · closed</text>
+    <rect x="120" y="90" width="200" height="70" rx="4" class="sv-open" stroke-width="1"/>
+    <text x="220" y="130" text-anchor="middle" class="sv-t">window 3 · open</text>
+    <rect x="120" y="20" width="200" height="70" rx="4" class="sv-open" stroke-width="1"/>
+    <text x="220" y="60" text-anchor="middle" class="sv-t">window 4 · open</text>
+    <text x="108" y="304" text-anchor="end" class="sv-ts">10:00</text>
+    <text x="108" y="234" text-anchor="end" class="sv-ts">10:10</text>
+    <text x="108" y="164" text-anchor="end" class="sv-ts">10:20</text>
+    <text x="108" y="94" text-anchor="end" class="sv-ts">10:30</text>
+    <text x="108" y="24" text-anchor="end" class="sv-ts">10:40</text>
+    <line x1="100" y1="139" x2="340" y2="139" class="sv-line" stroke-width="2" stroke-dasharray="6 4"/>
+    <text x="350" y="135" class="sv-ta">watermark 10:23</text>
+    <text x="350" y="152" class="sv-ts">= latest event_time 10:33 − 10 min</text>
+    <text x="350" y="215" class="sv-ts">ends below the water → closed,</text>
+    <text x="350" y="231" class="sv-ts">count written, state freed</text>
+    <text x="350" y="60" class="sv-ts">ends above the water → open,</text>
+    <text x="350" y="76" class="sv-ts">still accepts on-time rows</text>
+    <text x="350" y="290" class="sv-ts">The water rises only when a row with</text>
+    <text x="350" y="306" class="sv-ts">a newer event_time arrives. Never with the clock.</text>
+  </svg>
+  <p>Read it as: windows stacked by event time, the watermark as the water level. Whatever ends below the water is finished.</p>
+</div>
+
+<!-- ANALOGIES -->
+<div id="tab-analogies" class="panel">
+  <h3>Concept → what you already know</h3>
+  <table class="tbl">
+    <tr><th>Concept</th><th>Analogy</th><th>Where it breaks</th></tr>
+    <tr><td>Event time vs processing time</td><td>Banking: transaction date vs booking (posting) date</td><td>Value date (data valutei) is a third date, for interest. Not the same as either</td></tr>
+    <tr><td>Window</td><td>Oracle: <code>GROUP BY</code> on a 10-minute time bucket</td><td>A streaming window stays open across micro-batches until the watermark closes it</td></tr>
+    <tr><td>Watermark</td><td>Oracle segment high-water mark; your <code>etl_control</code> high-water mark</td><td>Spark's watermark deliberately trails the latest event by the delay threshold</td></tr>
+    <tr><td>Watermark closing windows</td><td>Month-end close: books for a period are closed at a cut-off</td><td>Banks close by calendar. Spark's cut-off moves only when newer data arrives</td></tr>
+    <tr><td>Delay threshold</td><td>A grace period</td><td>Measured in event time, not real time. Can last seconds or days in real life</td></tr>
+    <tr><td>Unbounded state growth</td><td>A temp or undo tablespace never released because a session holds it open</td><td>Grows in executor memory and the checkpoint, not in a tablespace</td></tr>
+    <tr><td>Late row dropped</td><td>Informatica: a Filter transformation (silent), not a reject file</td><td>Only "may be" dropped, and only from the stateful operation</td></tr>
+  </table>
+</div>
+
+<!-- TRAPS -->
+<div id="tab-traps" class="panel">
+  <h3>Exam traps from today</h3>
+  <div class="trap trap-bad"><b>The watermark is driven by data, not the clock.</b> If no new rows arrive, the watermark doesn't move and windows stay open, even for hours. "Closes at 10:20" means "once an event time after 10:20 arrives".</div>
+  <div class="trap trap-bad"><b>"May be dropped" ≠ "is dropped".</b> Rows behind the watermark are not guaranteed to be dropped. Rows within the threshold are guaranteed to be counted.</div>
+  <div class="trap trap-warn"><b>No quarantine for late rows.</b> Quarantine belongs to Lakeflow expectations. <code>_rescued_data</code> belongs to Auto Loader. Late rows are silently left out of the aggregation.</div>
+  <div class="trap trap-warn"><b>The window doesn't grow.</b> Window 10:00–10:10 counts only event times 10:00–10:10. The threshold changes when it closes, not what it contains.</div>
+  <div class="trap trap-warn"><b>Only a newer event time moves the watermark.</b> A row inside an open window that isn't the newest leaves the watermark where it is.</div>
+  <div class="trap trap-good"><b>Empty windows produce no rows.</b> Spark doesn't write zero counts for windows with no orders.</div>
+</div>
+
+<!-- CORRECTIONS -->
+<div id="tab-corrections" class="panel">
+  <h3>I thought X → actually Y, because Z</h3>
+  <div class="card"><div class="card-body"><span class="lbl">Window closing:</span> I thought window 2 gets written at 10:50 on the clock, with zero counts if empty → actually it's written only when a row with event time after 10:50 arrives, and empty windows produce nothing → because the watermark is computed from the data, not the clock.</div></div>
+  <div class="card"><div class="card-body"><span class="lbl">Window size:</span> I thought the window becomes 10:00–10:20 (window + threshold) → actually the window stays 10:00–10:10, and 10:20 is its closing point → because the threshold controls when it closes, not what it contains.</div></div>
+  <div class="card"><div class="card-body"><span class="lbl">Late rows:</span> I thought late rows go to quarantine → actually they may be silently dropped from the aggregation → because quarantine is a Lakeflow expectations feature, not a watermark one.</div></div>
+  <div class="card"><div class="card-body"><span class="lbl">What moves the watermark:</span> I thought any row inside an open window moves it → actually only a row with a newer event time than any seen → because the watermark is the latest event time minus the threshold.</div></div>
+  <div class="card"><div class="card-body"><span class="lbl">At-least-once vs exactly-once:</span> I thought at-least-once is the reading side and exactly-once the writing side → actually both describe how often a record lands in the sink → because replay causes repeats (at-least-once) and an idempotent sink removes them (exactly-once).</div></div>
+  <div class="card"><div class="card-body"><span class="lbl">Update mode:</span> I thought Update ≈ SCD Type 0 → actually Update ≈ SCD Type 1, Append ≈ Type 0 → because Update overwrites the changed keys.</div></div>
+  <div class="card"><div class="card-body"><span class="lbl">Accumulators (Day 17):</span> I thought an over-count meant duplicate data → actually tasks re-ran (retry, speculative copy, or recomputation of an uncached DataFrame) → because accumulator updates in transformations are at-least-once.</div></div>
+  <div class="card"><div class="card-body"><span class="lbl">Ranking (Day 13):</span> I thought rank gives 1, 2 on a tie → actually rank and dense_rank both give 1, 1, then rank gives 3 and dense_rank 2. row_number gives 1, 2 → same as Oracle's analytic functions.</div></div>
+</div>
+
+<!-- MUST-KNOW -->
+<div id="tab-must" class="panel">
+  <h3>Must-know facts</h3>
+  <ul class="must">
+    <li><code>withWatermark("event_time", "10 minutes")</code>: event-time column, then the delay threshold.</li>
+    <li>Watermark = latest event time seen − delay threshold.</li>
+    <li>Recalculated at the end of a micro-batch, used in the next one.</li>
+    <li>It moves only when a row with a newer event time arrives, never with the clock.</li>
+    <li>One watermark per query, checked against every open window.</li>
+    <li>A window closes when the watermark passes its end. Append writes its final count then.</li>
+    <li>Within the threshold: guaranteed counted. Behind the watermark: may be dropped.</li>
+    <li>Dropped rows are counted in <code>lastProgress</code> → <code>stateOperators</code> → <code>numRowsDroppedByWatermark</code>.</li>
+    <li>State lives in the state store and the checkpoint's <code>state/</code> folder.</li>
+    <li>Open windows ≈ threshold ÷ window size + 1. Bigger threshold = more state and later final counts.</li>
+  </ul>
+  <p>Sources: Apache Spark Structured Streaming Programming Guide (handling late data and watermarking); Databricks exam guide, Data Engineer Professional, 9 Oct 2026.</p>
+</div>
+</div>
+
+<script>
+function show(name, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  btn.classList.add('active');
+}
+</script>

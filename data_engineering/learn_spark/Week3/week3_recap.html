@@ -1621,7 +1621,7 @@ df.<span class="fn">groupBy</span>(
   </div>
 
   <h3 id="stateful-watermark">Watermarks</h3>
-  <pre><span class="cm"># Tell Spark to wait up to 10 minutes for late data</span>
+  <pre><span class="cm"># Delay threshold of 10 minutes, measured in EVENT time (not a wall-clock wait)</span>
 df.<span class="fn">withWatermark</span>(<span class="str">"event_time"</span>, <span class="str">"10 minutes"</span>) \
   .<span class="fn">groupBy</span>(<span class="fn">window</span>(<span class="str">"event_time"</span>, <span class="str">"5 minutes"</span>)) \
   .<span class="fn">count</span>()</pre>
@@ -1629,7 +1629,7 @@ df.<span class="fn">withWatermark</span>(<span class="str">"event_time"</span>, 
   <div class="card-grid">
     <div class="card accent">
       <div class="card-title">Watermark formula</div>
-      <div class="card-body"><strong>watermark = max(event_time seen so far) &minus; delay</strong><br>Data with event_time &lt; watermark is <em>dropped</em>.</div>
+      <div class="card-body"><strong>watermark = max(event_time seen so far) &minus; delay</strong><br>Rows behind the watermark <em>may</em> be dropped (not guaranteed). Rows within the threshold are <em>guaranteed</em> counted.</div>
     </div>
     <div class="card blue">
       <div class="card-title">Purpose</div>
@@ -1642,7 +1642,7 @@ df.<span class="fn">withWatermark</span>(<span class="str">"event_time"</span>, 
   </div>
 
   <div class="callout warn">
-    <strong>Watermark drop condition:</strong> An event is dropped (not counted) if its <code>event_time &lt; max_event_time_seen &minus; delay</code>. The delay is your tolerance for late arrivals — set it based on your data's typical lateness.
+    <strong>Watermark drop condition:</strong> An event <em>may</em> be dropped (not counted) if its <code>event_time</code> is behind <code>max_event_time_seen &minus; delay</code>; Spark only guarantees to count events within the threshold. The delay is your tolerance for late arrivals — set it based on your data's typical lateness.
   </div>
 
   <div class="table-wrap">
@@ -1659,6 +1659,75 @@ df.<span class="fn">withWatermark</span>(<span class="str">"event_time"</span>, 
         <tr><td>update</td><td>Yes/No</td><td>Optional</td><td><span class="tag tag-green">Valid</span></td></tr>
       </tbody>
     </table>
+  </div>
+
+
+  <h3 id="stateful-watermark-mechanics">Watermark mechanics — driven by data, not the clock</h3>
+  <div class="card-grid">
+    <div class="card accent">
+      <div class="card-title">What moves it</div>
+      <div class="card-body">Only a row with a <strong>newer event time</strong> than any seen. Recalculated at the <strong>end</strong> of a micro-batch, used in the <strong>next</strong> one. One watermark per query, checked against every open window.</div>
+    </div>
+    <div class="card blue">
+      <div class="card-title">When a window closes</div>
+      <div class="card-body">When the watermark reaches the window's <strong>end</strong>. In append mode its final count is written then and its state is freed. 10-min windows + 10-min threshold: 10:00&ndash;10:10 closes once an event time of 10:20 or later arrives.</div>
+    </div>
+    <div class="card green">
+      <div class="card-title">Threshold trade-off</div>
+      <div class="card-body">Bigger threshold &rarr; fewer late rows dropped, but <strong>more state</strong> (open windows &asymp; threshold &divide; window size + 1) and <strong>later</strong> final counts in append mode.</div>
+    </div>
+  </div>
+
+  <pre><code>Batch | Rows (event_time)   | Latest | Water after | What happens
+------+---------------------+--------+-------------+------------------------------
+  0   | 10:02, 10:04        | 10:04  | 09:54       | window 1 = 2 (in state)
+  1   | 10:08, 10:11        | 10:11  | 10:01       | window 1 = 3, window 2 = 1
+  2   | 10:15, 10:06 (late) | 10:15  | 10:05       | 10:06 still counted: window 1 = 4
+  3   | 10:22               | 10:22  | 10:12  &lt;-   | water passes 10:10
+  4   | (no new rows)       |        |             | window 1 closed -&gt; write "4"</code></pre>
+  <p>Batch 4 runs with no new rows only because the water already moved. If no newer rows arrive, nothing closes, however much real time passes. Empty windows produce <strong>no</strong> rows (no zero counts).</p>
+
+  <svg viewBox="0 0 640 330" width="100%" style="max-width:640px" role="img" aria-label="Time windows stacked on a wall with a waterline at 10:23: windows ending below it are closed, windows above it are open">
+    <rect x="100" y="139" width="240" height="171" fill="#e6f1fb"/>
+    <rect x="120" y="230" width="200" height="70" rx="4" fill="#ecebe6" stroke="#9c9a92"/>
+    <text x="220" y="270" text-anchor="middle" font-size="12" fill="#1f1e1d">window 1 · closed</text>
+    <rect x="120" y="160" width="200" height="70" rx="4" fill="#ecebe6" stroke="#9c9a92"/>
+    <text x="220" y="200" text-anchor="middle" font-size="12" fill="#1f1e1d">window 2 · closed</text>
+    <rect x="120" y="90" width="200" height="70" rx="4" fill="#eaf3de" stroke="#3b6d11"/>
+    <text x="220" y="130" text-anchor="middle" font-size="12" fill="#1f1e1d">window 3 · open</text>
+    <rect x="120" y="20" width="200" height="70" rx="4" fill="#eaf3de" stroke="#3b6d11"/>
+    <text x="220" y="60" text-anchor="middle" font-size="12" fill="#1f1e1d">window 4 · open</text>
+    <text x="108" y="304" text-anchor="end" font-size="11" fill="#5f5e5a">10:00</text>
+    <text x="108" y="234" text-anchor="end" font-size="11" fill="#5f5e5a">10:10</text>
+    <text x="108" y="164" text-anchor="end" font-size="11" fill="#5f5e5a">10:20</text>
+    <text x="108" y="94" text-anchor="end" font-size="11" fill="#5f5e5a">10:30</text>
+    <text x="108" y="24" text-anchor="end" font-size="11" fill="#5f5e5a">10:40</text>
+    <line x1="100" y1="139" x2="340" y2="139" stroke="#185fa5" stroke-width="2" stroke-dasharray="6 4"/>
+    <text x="350" y="135" font-size="12" font-weight="600" fill="#185fa5">watermark 10:23</text>
+    <text x="350" y="152" font-size="11" fill="#5f5e5a">= latest event_time 10:33 − 10 min</text>
+    <text x="350" y="215" font-size="11" fill="#5f5e5a">ends below the water → closed,</text>
+    <text x="350" y="231" font-size="11" fill="#5f5e5a">count written, state freed</text>
+    <text x="350" y="60" font-size="11" fill="#5f5e5a">ends above the water → open,</text>
+    <text x="350" y="76" font-size="11" fill="#5f5e5a">still accepts on-time rows</text>
+    <text x="350" y="290" font-size="11" fill="#5f5e5a">The water rises only when a row with</text>
+    <text x="350" y="306" font-size="11" fill="#5f5e5a">a newer event_time arrives. Never with the clock.</text>
+  </svg>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Concept</th><th>Analogy</th><th>Where it breaks</th></tr></thead>
+      <tbody>
+        <tr><td>Event vs processing time</td><td>Banking: transaction date vs posting date</td><td>Value date is a third date, for interest</td></tr>
+        <tr><td>Watermark</td><td>Oracle high-water mark; an <code>etl_control</code> high-water mark</td><td>Spark's watermark deliberately trails the latest event by the threshold</td></tr>
+        <tr><td>Window closing</td><td>Month-end close at a cut-off</td><td>Banks close by calendar; Spark's cut-off moves only with newer data</td></tr>
+        <tr><td>Unbounded state</td><td>Undo/temp tablespace held by an open session</td><td>Grows in executor memory and the checkpoint, not a tablespace</td></tr>
+        <tr><td>Late row dropped</td><td>Informatica Filter (silent), not a reject file</td><td>Only <em>may</em> be dropped, and only from the stateful operation</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout warn">
+    <strong>Exam traps:</strong> the watermark never uses the wall clock &middot; &ldquo;may be dropped&rdquo; &ne; &ldquo;is dropped&rdquo; &middot; no quarantine for late rows (quarantine = Lakeflow expectations; <code>_rescued_data</code> = Auto Loader) &middot; the window doesn't grow by the threshold &middot; dropped rows show in <code>lastProgress.stateOperators[].numRowsDroppedByWatermark</code>.
   </div>
 
   <h3 id="stateful-foreach">foreachBatch</h3>

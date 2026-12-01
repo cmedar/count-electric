@@ -1,0 +1,153 @@
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+.w { font-family: var(--font-sans); padding: 1rem 0; }
+p { font-size: 13px; color: var(--text-secondary); line-height: 1.7; margin-bottom: 0.6rem; }
+code { font-family: var(--font-mono); font-size: 12px; background: var(--surface-1); padding: 1px 5px; border-radius: 4px; color: var(--text-primary); }
+.q-progress { font-size: 12px; color: var(--text-muted); margin-bottom: 1rem; }
+.q-num { font-size: 11px; font-weight: 500; color: var(--text-secondary); letter-spacing: 0.04em; margin-bottom: 0.5rem; }
+.q-text { font-size: 14px; font-weight: 500; color: var(--text-primary); line-height: 1.6; margin-bottom: 1rem; }
+.q-options { display: flex; flex-direction: column; gap: 8px; margin-bottom: 1rem; }
+.q-opt { padding: 10px 14px; border: 0.5px solid var(--border-strong); border-radius: var(--radius); font-size: 13px; cursor: pointer; background: transparent; color: var(--text-primary); text-align: left; font-family: var(--font-sans); line-height: 1.5; }
+.q-opt:hover:not(:disabled) { background: var(--surface-1); }
+.q-opt.correct { background: var(--bg-success); border-color: var(--border-success); color: var(--text-success); }
+.q-opt.wrong { background: var(--bg-danger); border-color: var(--border-danger); color: var(--text-danger); }
+.q-opt.reveal { background: var(--bg-success); border-color: var(--border-success); color: var(--text-success); }
+.q-explain { background: var(--surface-1); border-radius: var(--radius); padding: 0.75rem 1rem; font-size: 13px; color: var(--text-secondary); line-height: 1.65; margin-bottom: 1rem; border-left: 3px solid var(--border-success); display: none; }
+.q-explain.show { display: block; }
+.q-next { padding: 8px 20px; border-radius: var(--radius); border: 0.5px solid var(--border-strong); background: transparent; font-size: 13px; cursor: pointer; color: var(--text-primary); font-family: var(--font-sans); display: none; }
+.q-next.show { display: inline-block; }
+.q-done { text-align: center; padding: 2rem 0; }
+.q-done-score { font-size: 28px; font-weight: 500; color: var(--text-primary); }
+.q-done-label { font-size: 14px; color: var(--text-secondary); margin: 0.5rem 0 1rem; }
+.q-restart { padding: 8px 20px; border-radius: var(--radius); border: 0.5px solid var(--border-strong); background: transparent; font-size: 13px; cursor: pointer; color: var(--text-primary); font-family: var(--font-sans); }
+</style>
+
+<div class="w">
+<div id="quiz-area"></div>
+</div>
+
+<script>
+const rawQuestions = [
+  {
+    q: "The last row seen has event_time 11:40, with a 15-minute delay threshold. The 11:15–11:30 window is still open. Then no rows arrive for an hour. What happens to that window?",
+    correct: "It stays open until newer rows arrive",
+    distractors: ["It closes once 11:45 passes on the clock", "It is written with its current count", "It closes after 15 real minutes pass"],
+    explain: "The watermark is 11:40 − 15 = 11:25, still before the window end of 11:30. It rises only when a row with a newer event time arrives, so an hour of real time changes nothing. 11:45 is the event time needed to close the window, not a time on the clock. In append mode nothing is written while the window is open."
+  },
+  {
+    q: "Hourly windows with a 20-minute delay threshold. Which event times belong to the 09:00–10:00 window?",
+    correct: "09:00 up to 10:00",
+    distractors: ["09:00 up to 10:20", "08:40 up to 10:00", "08:40 up to 10:20"],
+    explain: "A window contains only rows whose event time falls inside it, so 09:00 up to 10:00. The threshold changes when the window closes (once an event time after 10:20 arrives), not what it contains. The options with 10:20 stretch the window by the threshold, and the options starting at 08:40 shift it backwards."
+  },
+  {
+    q: "Which statement about at-least-once and exactly-once is accurate?",
+    correct: "Both describe how often a record lands in the sink",
+    distractors: ["At-least-once is about reading, exactly-once about writing", "Exactly-once is guaranteed by the checkpoint alone", "At-least-once means no record is ever written twice"],
+    explain: "Both are end-to-end guarantees about the sink: one or more times versus exactly one time. Replay gives at-least-once, and an idempotent sink on top gives exactly-once. The checkpoint alone can't prevent a duplicate write, because the sink must skip a batch it already wrote. At-least-once allows duplicates. It only promises nothing is lost."
+  },
+  {
+    q: "The latest event_time seen is 14:30, with a 10-minute threshold. A row with event_time 14:22 arrives, then one with 14:36. What is the watermark after both?",
+    correct: "14:26",
+    distractors: ["14:12", "14:20", "14:36"],
+    explain: "The 14:22 row is not newer than 14:30, so it doesn't move the watermark. The 14:36 row is newer, so the watermark becomes 14:36 − 10 = 14:26. 14:12 subtracts from the older row, 14:20 is the old watermark from 14:30, and 14:36 forgets to subtract the threshold."
+  },
+  {
+    q: "A row arrives far behind the watermark of a windowed count. What happens to it?",
+    correct: "It may be left out of the count silently",
+    distractors: ["It is sent to a quarantine table for review", "It is stored in the _rescued_data column", "It raises an error and stops the stream"],
+    explain: "Rows behind the watermark may be dropped from the stateful aggregation, with no error and no reject table. 'May' matters: it's not guaranteed either way. Quarantine belongs to Lakeflow expectations, and _rescued_data is Auto Loader's column for data that doesn't fit the schema. The stream keeps running."
+  },
+  {
+    q: "A stream writes per-county totals, overwriting only the counties that changed in each batch. Which pair matches?",
+    correct: "Update mode, like SCD Type 1",
+    distractors: ["Append mode, like SCD Type 0", "Complete mode, like SCD Type 1", "Update mode, like SCD Type 2"],
+    explain: "Update writes only changed rows and overwrites the old value for that key, like SCD Type 1. Append writes rows once and never changes them, like Type 0. Complete rewrites the whole result every batch, a full refresh. No output mode keeps history, so Type 2 needs foreachBatch with a MERGE."
+  },
+  {
+    q: "Order amounts are 900, 900 and 700. What does dense_rank() give the 700 row, ordered by amount descending?",
+    correct: "2",
+    distractors: ["1", "3", "4"],
+    explain: "Both 900 rows get 1, and dense_rank() leaves no gap, so 700 gets 2. rank() would give 3, because two rows are ahead of it. row_number() would give 1, 2, 3, breaking the tie arbitrarily. This matches Oracle's analytic functions exactly."
+  },
+  {
+    q: "An accumulator inside a UDF counts invalid rows. The DataFrame isn't cached, and two separate actions run on it. What is the likely result?",
+    correct: "The count is roughly doubled",
+    distractors: ["The count is exactly correct", "The second action resets it", "Spark raises an error"],
+    explain: "Without caching, each action recomputes the DataFrame, so the UDF runs twice and the accumulator is incremented twice. Updates inside transformations are at-least-once. Only updates inside actions like foreach are applied once per task. Accumulators are never reset between actions, and Spark raises no error."
+  },
+  {
+    q: "You raise the delay threshold from 5 to 20 minutes on a windowed count in append mode. What changes?",
+    correct: "More state, and final counts arrive later",
+    distractors: ["Less state, and final counts arrive sooner", "More late rows are dropped from counts", "Windows become 20 minutes wider"],
+    explain: "Windows stay open longer, so more of them sit in the state store, and in append mode each final count is written about one threshold later. In exchange, fewer late rows are dropped, not more. Window size is set by window(), not by the threshold, so windows don't get wider."
+  },
+  {
+    q: "You reprocess last month's order files in one hour of real time. Why do event-time windows still give correct counts?",
+    correct: "Rows land by their own event_time",
+    distractors: ["Spark slows reading to match the clock", "The checkpoint stores last month's clock", "Windows use when Spark read each row"],
+    explain: "Each row is placed in a window by its event_time column, so it doesn't matter when or how fast Spark reads it. (Rows behind the watermark may still be dropped, so this is about window placement, not a bit-for-bit guarantee.) Spark doesn't slow down to match a clock, and the checkpoint stores offsets and state, not clock times. Using read time would be processing time, which would squeeze a month into one hour of windows."
+  }
+];
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+let questions = [];
+function build() {
+  questions = rawQuestions.map(q => {
+    const opts = shuffle([q.correct, ...q.distractors]);
+    return { q: q.q, opts, correct: opts.indexOf(q.correct), explain: q.explain };
+  });
+}
+
+let current = 0, score = 0, answered = false;
+
+function renderQ() {
+  const q = questions[current];
+  document.getElementById('quiz-area').innerHTML = `
+    <div class="q-progress">${current + 1} of ${questions.length}</div>
+    <div class="q-num">QUESTION ${current + 1}</div>
+    <div class="q-text">${q.q}</div>
+    <div class="q-options">
+      ${q.opts.map((o,i) => `<button class="q-opt" id="opt${i}" onclick="answer(${i})">${o}</button>`).join('')}
+    </div>
+    <div class="q-explain" id="explain">${q.explain}</div>
+    <button class="q-next" id="next-btn" onclick="nextQ()">${current + 1 === questions.length ? 'See score' : 'Next →'}</button>
+  `;
+  answered = false;
+}
+
+function answer(i) {
+  if (answered) return;
+  answered = true;
+  const q = questions[current];
+  document.querySelectorAll('.q-opt').forEach(o => o.disabled = true);
+  if (i === q.correct) { document.getElementById('opt'+i).classList.add('correct'); score++; }
+  else { document.getElementById('opt'+i).classList.add('wrong'); document.getElementById('opt'+q.correct).classList.add('reveal'); }
+  document.getElementById('explain').classList.add('show');
+  document.getElementById('next-btn').classList.add('show');
+}
+
+function nextQ() {
+  current++;
+  if (current >= questions.length) {
+    const pct = Math.round(score / questions.length * 100);
+    document.getElementById('quiz-area').innerHTML = `
+      <div class="q-done">
+        <div class="q-done-score">${score}/${questions.length}</div>
+        <div class="q-done-label">${pct >= 90 ? 'Status check passed. Ready for Day 20 part 2.' : pct >= 70 ? 'Solid. Reread the ones you missed before moving on.' : 'Revisit the Day 20 add-on and the error log first.'}</div>
+        <button class="q-restart" onclick="restart()">Restart</button>
+      </div>`;
+  } else { renderQ(); }
+}
+
+function restart() { current = 0; score = 0; build(); renderQ(); }
+build();
+renderQ();
+</script>
